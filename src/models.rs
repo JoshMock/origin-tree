@@ -13,7 +13,7 @@
 use serde::{Deserialize, Serialize};
 
 /// A person as a whole, independent of any single record's spelling.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Person {
     /// Stable identifier. Content-hashed in task 1.3, not sequential.
     pub person_id: String,
@@ -28,7 +28,7 @@ pub struct Person {
 }
 
 /// One recorded spelling of a person's name, with the window it was used.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PersonName {
     pub person_id: String,
     pub name: String,
@@ -42,7 +42,7 @@ pub struct PersonName {
 }
 
 /// A place that can change name and administrative parent over time.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Place {
     pub place_id: String,
     pub name: String,
@@ -55,7 +55,7 @@ pub struct Place {
 
 /// Something that happened. Custom GEDCOM event types land here as `type`
 /// values rather than being dropped.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Event {
     pub event_id: String,
     /// GEDCOM tag or custom type text, e.g. `BIRT`, `MARR`, `Enslavement Article`.
@@ -66,7 +66,7 @@ pub struct Event {
 }
 
 /// A person's role in an event.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Participation {
     pub event_id: String,
     pub person_id: String,
@@ -75,7 +75,7 @@ pub struct Participation {
 }
 
 /// The working graph edge, derived from assertions.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Relationship {
     pub subject_id: String,
     pub predicate: String,
@@ -86,7 +86,7 @@ pub struct Relationship {
 }
 
 /// An evidence-backed claim. The unit the report cites.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Assertion {
     /// Content hash over (subject, predicate, object, source). Stable across loads.
     pub assertion_id: String,

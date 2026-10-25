@@ -5,3 +5,4 @@
 //! types are the interchange shape for JSON Schema later.
 
 pub mod models;
+pub mod schema;

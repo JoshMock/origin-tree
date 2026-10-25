@@ -24,6 +24,8 @@ enum Command {
         #[arg(long, default_value = "ort.duckdb")]
         database: PathBuf,
     },
+    /// Print the canonical schema as SQL DDL.
+    Schema,
     /// Answer questions from the local database.
     Serve {
         /// Database file to open.
@@ -39,24 +41,38 @@ fn main() -> Result<()> {
 
     match cli.command {
         Command::Init { database } => init(&database),
+        Command::Schema => schema(),
         Command::Serve { database } => serve(&database),
         Command::Probe => probe(),
     }
 }
 
-/// Create an empty database and report where it landed.
-///
-/// The canonical schema arrives in task 1.2; this command exists now so the
-/// scaffold's definition of done (`ort --help` on a clean clone) has something
-/// to run.
+/// Print the canonical schema. Pipe it into anything that speaks SQL.
+fn schema() -> Result<()> {
+    print!("{}", ort::schema::ddl());
+    Ok(())
+}
+
+/// Create the database and apply the canonical schema.
 fn init(database: &PathBuf) -> Result<()> {
     let conn = duckdb::Connection::open(database)
         .with_context(|| format!("opening database at {}", database.display()))?;
     let version: String = conn
         .query_row("SELECT version()", [], |row| row.get(0))
         .context("asking DuckDB for its version")?;
-    println!("initialised {} (DuckDB {version})", database.display());
-    println!("canonical schema lands in task 1.2");
+    conn.execute_batch(&ort::schema::ddl())
+        .context("applying the canonical schema")?;
+    let tables: i64 = conn
+        .query_row(
+            "SELECT count(*) FROM duckdb_tables() WHERE table_name NOT LIKE 'duckdb_%'",
+            [],
+            |row| row.get(0),
+        )
+        .context("counting canonical tables")?;
+    println!(
+        "initialised {} (DuckDB {version}, {tables} canonical tables)",
+        database.display()
+    );
     Ok(())
 }
 
