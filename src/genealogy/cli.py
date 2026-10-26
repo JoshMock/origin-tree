@@ -1,13 +1,13 @@
 """The ``genealogy`` command line.
 
-Phase 1 walking skeleton: create the local database and apply the canonical
-schema, emit the DDL, probe the DuckDB build, and stub the server the plan
-promises. ``serve`` arrives with the query layer in task 1.5.
+Phase 1 walking skeleton: create the local database and apply the canonical schema, emit the DDL,
+probe the DuckDB build, ingest a GEDCOM, and answer "why do you believe this?" for a person.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -76,15 +76,53 @@ def ingest(gedcom: Path, source_id: str, database: Path) -> int:
     return 0
 
 
-def serve(database: Path) -> int:
-    """Answer questions from the local database. Stub until task 1.5."""
+def _open_query(database: Path):
     if not database.exists():
         print(
             f"error: {database} does not exist; run `genealogy init --database {database}` first",
             file=sys.stderr,
         )
+        return None
+    return _connect(database)
+
+
+def person(person_id: str, database: Path) -> int:
+    """Print every assertion about one person, each traced to its source record."""
+    from .query import person_report
+
+    conn = _open_query(database)
+    if conn is None:
         return 1
-    print("serve arrives with the query layer in task 1.5")
+    try:
+        report = person_report(conn, person_id)
+    finally:
+        conn.close()
+    if report is None:
+        print(f"error: no person with id {person_id}", file=sys.stderr)
+        print("run `genealogy persons` to list ids", file=sys.stderr)
+        return 1
+    print(report)
+    return 0
+
+
+def persons(database: Path) -> int:
+    """List every person, so the opaque ids are discoverable."""
+    from .query import _sex_label, list_people
+
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    try:
+        rows = list_people(conn)
+    finally:
+        conn.close()
+    if not rows:
+        print("no people in this database; run `genealogy ingest` first")
+        return 0
+    for pid, name, sex, birth, _death in rows:
+        details = " ".join(x for x in [_sex_label(sex) or "", birth or ""] if x)
+        suffix = f"  ({details})" if details else ""
+        print(f"{pid}  {name}{suffix}")
     return 0
 
 
@@ -107,11 +145,26 @@ def main(argv: list[str] | None = None) -> int:
     p_ingest.add_argument("--source-id", required=True, help="catalog id for the file, e.g. waugh-ged")
     p_ingest.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
-    p_serve = sub.add_parser("serve", help="answer questions from the local database")
-    p_serve.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+    p_person = sub.add_parser("person", help="print every assertion about one person")
+    p_person.add_argument("person_id")
+    p_person.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
+    p_persons = sub.add_parser("persons", help="list every person in the database")
+    p_persons.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
     args = parser.parse_args(argv)
+    try:
+        return _dispatch(args, parser)
+    except BrokenPipeError:
+        # `genealogy persons | head` closes stdout early; that is not an error.
+        try:
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        except OSError:
+            pass
+        return 0
 
+
+def _dispatch(args, parser) -> int:
     if args.command == "init":
         return init(args.database)
     if args.command == "schema":
@@ -120,8 +173,10 @@ def main(argv: list[str] | None = None) -> int:
         return probe()
     if args.command == "ingest":
         return ingest(args.gedcom, args.source_id, args.database)
-    if args.command == "serve":
-        return serve(args.database)
+    if args.command == "person":
+        return person(args.person_id, args.database)
+    if args.command == "persons":
+        return persons(args.database)
     parser.error(f"unknown command {args.command}")
     return 2
 

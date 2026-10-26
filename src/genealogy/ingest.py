@@ -116,7 +116,6 @@ def _name_rows(record: Node, person_id: str, source_id: str, result: IngestResul
         raw = name_node.value.strip()
         given = name_node.child("GIVN")
         surname = name_node.child("SURN")
-        name_id = _hash("name", person_id, raw)
         result.names.append(
             {
                 "person_id": person_id,
@@ -126,8 +125,10 @@ def _name_rows(record: Node, person_id: str, source_id: str, result: IngestResul
                 "source_id": source_id,
             }
         )
+        # object_id carries the name text, not a row id: ``person_name`` has no id column, and a
+        # claim about a value is closer to the assertion model than a claim about a row.
         result.assertions.append(
-            _assertion(person_id, "has_name", name_id, source_id, f"{record.line.xref} INDI", "gedcom_import")
+            _assertion(person_id, "has_name", raw, source_id, f"{record.line.xref} INDI", "gedcom_import")
         )
 
 
