@@ -145,6 +145,38 @@ def link(person_a: str, person_b: str, source_id: str, database: Path,
     return 0
 
 
+def wikidata(qids: list[str], manifest: Path, database: Path, timeout: int) -> int:
+    """Fetch Wikidata entities and load their claims as assertions."""
+    from .ingest import insert
+    from .wikidata import ingest_qids
+
+    if not manifest.exists():
+        print(f"error: manifest {manifest} does not exist", file=sys.stderr)
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        result = ingest_qids(qids, manifest, timeout)
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    conn = _connect(database)
+    try:
+        insert(conn, result, "wikidata")
+    except Exception as exc:
+        print(f"error: inserting rows failed: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+    counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
+    print(f"ingested {len(qids)} Wikidata entities: {counts}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="genealogy",
@@ -180,6 +212,12 @@ def main(argv: list[str] | None = None) -> int:
     p_link.add_argument("--source-record-id", default=None, help="optional pointer into the asserting source")
     p_link.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_wd = sub.add_parser("wikidata", help="fetch Wikidata entities and load their claims")
+    p_wd.add_argument("qids", nargs="+", help="one or more Wikidata QIDs, e.g. Q42 Q350")
+    p_wd.add_argument("--manifest", type=Path, default=Path("sources/wikidata.yaml"))
+    p_wd.add_argument("--timeout", type=int, default=30)
+    p_wd.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     args = parser.parse_args(argv)
     try:
         return _dispatch(args, parser)
@@ -205,6 +243,8 @@ def _dispatch(args, parser) -> int:
         return person(args.person_id, args.database)
     if args.command == "persons":
         return persons(args.database)
+    if args.command == "wikidata":
+        return wikidata(args.qids, args.manifest, args.database, args.timeout)
     if args.command == "link":
         return link(
             args.person_a,

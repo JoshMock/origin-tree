@@ -17,7 +17,8 @@ SELECT a.predicate, a.object_id, a.source_id, a.source_record_id, a.confidence, 
        e.type AS event_type, e.date_start AS event_date, p.name AS place_name
 FROM assertion a
 LEFT JOIN event e ON a.predicate = 'has_event' AND e.event_id = a.object_id
-LEFT JOIN place p ON e.place_id = p.place_id
+LEFT JOIN place p ON (a.predicate = 'has_event' AND e.place_id = p.place_id)
+                  OR (a.predicate IN ('birthplace', 'deathplace') AND p.place_id = a.object_id)
 WHERE a.subject_id = ?
 ORDER BY a.predicate, e.date_start, a.object_id
 """
@@ -33,6 +34,15 @@ _LABELS = {
     "has_name": "name",
     "has_event": "event",
     "has_relationship": "relationship",
+    "has_sex": "sex",
+    "birth_date": "born",
+    "death_date": "died",
+    "birthplace": "born at",
+    "deathplace": "died at",
+    "father": "father",
+    "mother": "mother",
+    "spouse": "spouse",
+    "occupation": "occupation",
 }
 
 
@@ -56,6 +66,10 @@ def _describe_claim(row: tuple) -> str:
             parts.append(str(place))
         return " — ".join(parts)
     if predicate == "has_name":
+        return str(obj)
+    if predicate in ("birthplace", "deathplace") and place:
+        return str(place)
+    if predicate in _LABELS:
         return str(obj)
     return f"{predicate}: {obj}"
 
@@ -84,7 +98,7 @@ def person_report(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None
         predicate, _obj, source, record, confidence, method = claim[:6]
         lines.append(f"  {_label(predicate):<12} {_describe_claim(claim)}")
         pointer = f"{record} " if record else ""
-        lines.append(f"      source {source} [gedcom_record] {pointer}({confidence}, {method})".rstrip())
+        lines.append(f"      source {source} [record] {pointer}({confidence}, {method})".rstrip())
     sources = {c[2] for c in claims}
     lines.append("")
     lines.append(f"{len(claims)} claims from {len(sources)} source(s)")

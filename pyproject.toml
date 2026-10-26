@@ -9,6 +9,7 @@ authors = [{ name = "Josh Mock" }]
 dependencies = [
     "duckdb>=1.0",
     "pydantic>=2.7",
+    "pyyaml>=6.0.3",
 ]
 
 [project.scripts]

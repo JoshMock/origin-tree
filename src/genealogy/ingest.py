@@ -166,7 +166,14 @@ def _event_rows(record: Node, person_id: str, source_id: str, result: IngestResu
         )
 
 
-def _assertion(subject: str, predicate: str, obj: str, source_id: str, record_id: str, method: str) -> dict:
+def _assertion(
+    subject: str,
+    predicate: str,
+    obj: str,
+    source_id: str,
+    record_id: str | None,
+    method: str,
+) -> dict:
     return {
         "assertion_id": _hash(subject, predicate, obj, source_id),
         "subject_id": subject,

@@ -39,6 +39,7 @@ uv run genealogy ingest --gedcom path/to/file.ged --source-id my-gedcom
 uv run genealogy persons                          # list ids
 uv run genealogy person <id>                      # every claim, with its source
 uv run genealogy link <id> <id> --source-id curator:you   # these two are one person
+uv run genealogy wikidata Q42                     # fetch Wikidata entities as assertions
 uv run genealogy schema | head        # the DDL, as text
 uv run pytest
 ```

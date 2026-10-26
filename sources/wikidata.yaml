@@ -1,0 +1,69 @@
+# Wikidata — the identifier graph a genealogy system hangs off.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. The adapter in src/genealogy/wikidata.py
+# reads this file and does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the per-entity API (wbgetentities), not SPARQL. A probe on
+# 2026-10-26 measured a simple SPARQL query at 202-707 ms, but adding the
+# prov:wasDerivedFrom join to retrieve reference records pushed it past 40 s.
+# wbgetentities returned Q42 (315 claims) in 582 ms with its references intact,
+# so per-entity fetch is the viable path for a laptop demo. Bulk dumps are not
+# used: ~100 GB for a PoC that needs a handful of entities.
+id: wikidata
+title: Wikidata
+kind: source
+provider: Wikimedia Foundation
+acquisition:
+  method: api
+  urls:
+    - https://www.wikidata.org/w/api.php
+  params:
+    action: wbgetentities
+    props: claims|labels|aliases
+    languages: en
+    languagefallback: "1"
+    format: json
+  auth: none
+  size_estimate: 100–300 KB per entity; bulk dumps ~100 GB and not used
+  refresh: continuous
+coverage:
+  dates: all
+  places: worldwide
+  entities: [person, place, event, organization]
+licence:
+  status: open
+  id: cc0-1.0
+  url: https://www.wikidata.org/wiki/Wikidata:Licensing
+  note: >-
+    Entity data is CC0. The sources Wikidata cites are not — each claim's reference
+    keeps its own rights and is carried forward as the assertion's source_record_id,
+    so the citation trail points at the original authority rather than at Wikidata.
+schema:
+  entity:
+    - {name: qid, type: string}
+    - {name: label, type: string}
+    - {name: description, type: string}
+  # Wikidata property -> canonical predicate. `column` means the value also fills a
+  # person column; `entity: true` means the value is a QID resolved to a label.
+  claims:
+    P569: {predicate: birth_date, column: birth_date, type: date}
+    P570: {predicate: death_date, column: death_date, type: date}
+    P19: {predicate: birthplace, type: entity, place: true}
+    P20: {predicate: deathplace, type: entity, place: true}
+    P22: {predicate: father, type: entity}
+    P25: {predicate: mother, type: entity}
+    P26: {predicate: spouse, type: entity}
+    P106: {predicate: occupation, type: entity}
+  sex_property: P21
+  sex_values:
+    Q6581097: M
+    Q6581072: F
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic: a person_link row records the equivalence
+      and names who asserted it. Matching thresholds are a product decision, not a default.
+provenance:
+  required: true
+  record_pointer: claim reference URL (P854), falling back to the stated-in entity (P248)
