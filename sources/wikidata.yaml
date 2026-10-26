@@ -59,6 +59,9 @@ schema:
   sex_values:
     Q6581097: M
     Q6581072: F
+  # The scheme this entity id belongs to, recorded as a person_identifier row so
+  # identity resolution can recognise the same individual across sources.
+  identifier_scheme: wikidata
 joins:
   - target: gedcom
     via: >-

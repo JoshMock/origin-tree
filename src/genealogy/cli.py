@@ -145,6 +145,98 @@ def link(person_a: str, person_b: str, source_id: str, database: Path,
     return 0
 
 
+def identify(person_id: str, scheme: str, value: str, source_id: str, database: Path) -> int:
+    """Attach an external identifier to a person."""
+    from .identity import add_identifier
+
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    try:
+        add_identifier(conn, person_id, scheme, value, source_id)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+    print(f"{person_id} is {scheme} {value}")
+    return 0
+
+
+def resolve(recipe: Path, database: Path) -> int:
+    """Run a join recipe and propose candidates. Never merges anything."""
+    from .identity import resolve as run_recipe
+
+    if not recipe.exists():
+        print(f"error: no recipe at {recipe}", file=sys.stderr)
+        return 1
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    try:
+        proposed = run_recipe(conn, recipe)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+    if not proposed:
+        print("no new candidates; every match is already proposed or decided")
+        return 0
+    for candidate in proposed:
+        print(
+            f"{candidate['candidate_id']}  score {candidate['score']:.2f}  "
+            f"{candidate['evidence']}"
+        )
+        print(f"    {candidate['left_person_id']} ~ {candidate['right_person_id']}")
+    print(f"\n{len(proposed)} candidate(s). Review with `genealogy candidates`.")
+    return 0
+
+
+def candidates(decision: str | None, database: Path) -> int:
+    """List proposed equivalences and their review state."""
+    from .identity import list_candidates
+
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    try:
+        rows = list_candidates(conn, decision)
+    finally:
+        conn.close()
+    if not rows:
+        print("no candidates; run `genealogy resolve` first")
+        return 0
+    for cid, left, left_name, right, right_name, score, method, evidence, state in rows:
+        print(f"{cid}  score {score:.2f}  [{state}]  ({method})")
+        print(f"    {left_name or '(unnamed)'}  {left}")
+        print(f"    {right_name or '(unnamed)'}  {right}")
+        print(f"    why: {evidence}")
+    print(f"\n{len(rows)} candidate(s). Decide with `genealogy decide <id> accept|reject`.")
+    return 0
+
+
+def decide(candidate_id: str, decision: str, source_id: str | None, database: Path) -> int:
+    """Accept or reject a candidate. Accepting writes the person_link."""
+    from .identity import decide as record_decision
+
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    try:
+        record_decision(conn, candidate_id, decision, source_id)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+    if decision == "accepted":
+        print(f"accepted {candidate_id}: linked, and the report will now show both sides")
+    else:
+        print(f"rejected {candidate_id}: it will not be proposed again")
+    return 0
+
+
 def wikidata(qids: list[str], manifest: Path, database: Path, timeout: int) -> int:
     """Fetch Wikidata entities and load their claims as assertions."""
     from .ingest import insert
@@ -218,6 +310,35 @@ def main(argv: list[str] | None = None) -> int:
     p_wd.add_argument("--timeout", type=int, default=30)
     p_wd.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_identify = sub.add_parser("identify", help="attach an external identifier to a person")
+    p_identify.add_argument("person_id")
+    p_identify.add_argument("--scheme", required=True, help="wikidata, familysearch, loc, viaf")
+    p_identify.add_argument("--value", required=True, help="the identifier itself, e.g. Q42")
+    p_identify.add_argument("--source-id", required=True, help="who asserts this identifier")
+    p_identify.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
+    p_resolve = sub.add_parser("resolve", help="run a join recipe and propose candidates")
+    p_resolve.add_argument(
+        "--recipe",
+        type=Path,
+        default=Path("joins/identity/deterministic.yaml"),
+    )
+    p_resolve.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
+    p_cand = sub.add_parser("candidates", help="list proposed equivalences and their review state")
+    p_cand.add_argument(
+        "--decision",
+        default="pending",
+        choices=["pending", "accepted", "rejected", "all"],
+    )
+    p_cand.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
+    p_decide = sub.add_parser("decide", help="accept or reject a candidate")
+    p_decide.add_argument("candidate_id")
+    p_decide.add_argument("decision", choices=["accept", "reject"])
+    p_decide.add_argument("--source-id", default=None, help="required to accept: a link names who asserted it")
+    p_decide.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     args = parser.parse_args(argv)
     try:
         return _dispatch(args, parser)
@@ -245,6 +366,15 @@ def _dispatch(args, parser) -> int:
         return persons(args.database)
     if args.command == "wikidata":
         return wikidata(args.qids, args.manifest, args.database, args.timeout)
+    if args.command == "identify":
+        return identify(args.person_id, args.scheme, args.value, args.source_id, args.database)
+    if args.command == "resolve":
+        return resolve(args.recipe, args.database)
+    if args.command == "candidates":
+        return candidates(None if args.decision == "all" else args.decision, args.database)
+    if args.command == "decide":
+        decision = "accepted" if args.decision == "accept" else "rejected"
+        return decide(args.candidate_id, decision, args.source_id, args.database)
     if args.command == "link":
         return link(
             args.person_a,

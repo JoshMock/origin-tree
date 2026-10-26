@@ -24,8 +24,10 @@ into those tables as one assertion per fact; `genealogy person <id>` prints ever
 person with the source record it came from. `genealogy link` records that two person ids are the
 same individual, so a second dataset can attach evidence to a person it did not introduce. Persons
 and events carry no `source_id` — they are derived from assertions, which is what makes that merge
-possible without arbitrating ownership. Nothing here is useful to a genealogist yet, but the
-provenance spine works end to end.
+possible without arbitrating ownership. External identifiers (`genealogy identify`) and join recipes
+(`genealogy resolve`) propose candidate equivalences; a candidate is never a merge, and only a human
+decision (`genealogy decide`) turns one into a link. Nothing here is useful to a genealogist yet, but
+the provenance spine works end to end.
 
 ## Build
 
@@ -40,6 +42,10 @@ uv run genealogy persons                          # list ids
 uv run genealogy person <id>                      # every claim, with its source
 uv run genealogy link <id> <id> --source-id curator:you   # these two are one person
 uv run genealogy wikidata Q42                     # fetch Wikidata entities as assertions
+uv run genealogy identify <id> --scheme wikidata --value Q42 --source-id curator:you
+uv run genealogy resolve                           # propose candidate equivalences
+uv run genealogy candidates                        # review them
+uv run genealogy decide <candidate_id> accept --source-id curator:you
 uv run genealogy schema | head        # the DDL, as text
 uv run pytest
 ```

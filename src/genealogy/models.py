@@ -137,10 +137,60 @@ class PersonLink(BaseModel):
     created_at: str
 
 
+class PersonIdentifier(BaseModel):
+    """An external identifier hanging off a local person.
+
+    The architecture is explicit that a vendor id is never the primary key: the
+    local ``person_id`` stays, and identifiers attach to it. That is what lets a
+    GEDCOM person and a Wikidata entity be recognised as the same individual
+    without either system owning the row.
+
+    ``scheme`` names the identifier system (``wikidata``, ``familysearch``,
+    ``loc``, ``viaf``). Whether a scheme is safe to match on globally is not
+    decided here — it is declared in the join recipe, because GEDCOM xrefs are
+    source-scoped and two files both containing ``@I1@`` are not the same person.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    person_id: str
+    scheme: str = Field(description="Identifier system, e.g. wikidata, familysearch, loc, viaf.")
+    value: str = Field(description="The identifier itself, e.g. Q42.")
+    source_id: str = Field(description="Which source asserted this identifier.")
+    created_at: str
+
+
+class MatchCandidate(BaseModel):
+    """A proposed equivalence between two person ids, awaiting a human decision.
+
+    Deliberately *not* a link. The architecture says the output of resolution is a
+    candidate a person accepts or rejects, never an automatic merge, so this table
+    and ``person_link`` are different things: candidates are machine output,
+    links are human decisions.
+
+    ``evidence`` is required rather than optional, so the schema itself refuses a
+    candidate that cannot say why it exists.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    candidate_id: str = Field(description="Content hash over (left, right, recipe).")
+    left_person_id: str
+    right_person_id: str
+    score: float = Field(description="1.0 for an exact identifier match; scored recipes land lower.")
+    method: str = Field(description="How the candidate was produced, e.g. exact_identifier.")
+    evidence: str = Field(description="Why these two look like one person. Required: no silent candidates.")
+    recipe_id: str = Field(description="Which join recipe produced this, so it can be re-run.")
+    decision: str = Field(description="pending, accepted, or rejected. Re-running the recipe never resurrects a decision.")
+    created_at: str
+
+
 #: Canonical tables in dependency-free order. ``schema.py`` turns this into DDL.
 TABLES: tuple[tuple[str, type[BaseModel]], ...] = (
     ("person", Person),
+    ("person_identifier", PersonIdentifier),
     ("person_link", PersonLink),
+    ("match_candidate", MatchCandidate),
     ("person_name", PersonName),
     ("place", Place),
     ("event", Event),

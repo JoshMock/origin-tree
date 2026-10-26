@@ -1,0 +1,23 @@
+# The first join recipe. Deterministic identity resolution: no scoring, no
+# guessing, no thresholds — two people carrying the same identifier value under
+# the same scheme are the same individual.
+#
+# `schemes` is the part worth reading twice. It lists only identifier systems that
+# are globally unique. A GEDCOM xref is scoped to its own file, so two sources
+# both containing `@I1@` are strangers, not the same person; matching on that
+# scheme would merge unrelated families. Adding a scheme here is a claim that its
+# values are unique across every dataset in the world, so it is a deliberate act.
+#
+# The output is candidates, not links. Accepting one is a human decision and
+# writes a person_link row naming who asserted it.
+id: exact-identifier
+kind: join
+title: Deterministic identity resolution on external identifiers
+strategy: exact_identifier
+score: 1.0
+schemes:
+  - wikidata
+  - familysearch
+  - loc
+  - viaf
+output: candidate

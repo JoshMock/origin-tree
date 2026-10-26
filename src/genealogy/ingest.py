@@ -74,6 +74,7 @@ class IngestResult:
     events: list[dict] = field(default_factory=list)
     participations: list[dict] = field(default_factory=list)
     relationships: list[dict] = field(default_factory=list)
+    identifiers: list[dict] = field(default_factory=list)
     assertions: list[dict] = field(default_factory=list)
     skipped_tags: dict[str, int] = field(default_factory=dict)
 
@@ -86,6 +87,7 @@ class IngestResult:
             "events": len(self.events),
             "participations": len(self.participations),
             "relationships": len(self.relationships),
+            "identifiers": len(self.identifiers),
             "assertions": len(self.assertions),
         }
 
@@ -232,6 +234,7 @@ def insert(conn, result: IngestResult, source_id: str) -> None:
         "event": result.events,
         "participation": result.participations,
         "relationship": result.relationships,
+        "person_identifier": result.identifiers,
         "assertion": result.assertions,
     }
     for table, rows in tables.items():

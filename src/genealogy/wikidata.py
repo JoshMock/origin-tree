@@ -244,6 +244,17 @@ def normalise(
                 "death_date": death_date,
             }
         )
+        scheme = manifest.get("schema", {}).get("identifier_scheme")
+        if scheme:
+            result.identifiers.append(
+                {
+                    "person_id": person_id,
+                    "scheme": scheme,
+                    "value": qid,
+                    "source_id": source,
+                    "created_at": _now(),
+                }
+            )
         result.names.append(
             {
                 "person_id": person_id,
