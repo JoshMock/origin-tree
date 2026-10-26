@@ -126,6 +126,25 @@ def persons(database: Path) -> int:
     return 0
 
 
+def link(person_a: str, person_b: str, source_id: str, database: Path,
+         method: str, confidence: str, source_record_id: str | None) -> int:
+    """Record that two person ids are the same individual."""
+    from .links import add_link
+
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    try:
+        link_id = add_link(conn, person_a, person_b, source_id, method, confidence, source_record_id)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+    print(f"linked {person_a} and {person_b} as the same individual ({link_id})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="genealogy",
@@ -152,6 +171,15 @@ def main(argv: list[str] | None = None) -> int:
     p_persons = sub.add_parser("persons", help="list every person in the database")
     p_persons.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_link = sub.add_parser("link", help="record that two person ids are the same individual")
+    p_link.add_argument("person_a")
+    p_link.add_argument("person_b")
+    p_link.add_argument("--source-id", required=True, help="who asserts the link, e.g. curator:josh")
+    p_link.add_argument("--method", default="manual_curated", help="how the equivalence was established")
+    p_link.add_argument("--confidence", default="asserted", choices=["asserted", "inferred", "conflicting"])
+    p_link.add_argument("--source-record-id", default=None, help="optional pointer into the asserting source")
+    p_link.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     args = parser.parse_args(argv)
     try:
         return _dispatch(args, parser)
@@ -177,6 +205,16 @@ def _dispatch(args, parser) -> int:
         return person(args.person_id, args.database)
     if args.command == "persons":
         return persons(args.database)
+    if args.command == "link":
+        return link(
+            args.person_a,
+            args.person_b,
+            args.source_id,
+            args.database,
+            args.method,
+            args.confidence,
+            args.source_record_id,
+        )
     parser.error(f"unknown command {args.command}")
     return 2
 

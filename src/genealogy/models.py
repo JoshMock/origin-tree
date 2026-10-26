@@ -1,6 +1,6 @@
 """Canonical schema v0, authored as Pydantic models.
 
-Mirrors the seven tables in ``genealogy/architecture/canonical-schema.md``.
+Mirrors the canonical tables in ``genealogy/architecture/canonical-schema.md``.
 Dates are strings on purpose: GEDCOM dates are fuzzy ("ABT 1820", "BET 1850 AND
 1860"), and parsing them is its own task with its own failure modes. Storing the
 original text keeps the evidence intact until the parser exists.
@@ -115,9 +115,32 @@ class Assertion(BaseModel):
     created_at: str
 
 
+class PersonLink(BaseModel):
+    """An explicit claim that two person ids denote the same individual.
+
+    v0 carries curated links only: a person (or a later pipeline) asserts the
+    equivalence and the row records who asserted it. No matching algorithm runs
+    here — identity-resolution thresholds are a deliberate human decision, not a
+    default. Pairs are stored in ascending id order so one link cannot be
+    recorded twice in mirror image.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    link_id: str = Field(description="Content hash over (person_a, person_b, source).")
+    person_a_id: str
+    person_b_id: str
+    method: str = Field(description="How the equivalence was established, e.g. manual_curated.")
+    confidence: str = Field(description="asserted, inferred, or conflicting.")
+    source_id: str = Field(description="Who asserts the link: a curator or a dataset.")
+    source_record_id: str | None = Field(default=None, description="Optional pointer into the asserting source.")
+    created_at: str
+
+
 #: Canonical tables in dependency-free order. ``schema.py`` turns this into DDL.
 TABLES: tuple[tuple[str, type[BaseModel]], ...] = (
     ("person", Person),
+    ("person_link", PersonLink),
     ("person_name", PersonName),
     ("place", Place),
     ("event", Event),

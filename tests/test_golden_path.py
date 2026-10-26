@@ -87,6 +87,49 @@ def test_the_answer_survives_a_fresh_connection(database):
     assert first == second
 
 
+def test_second_source_attaches_evidence_to_a_linked_person(tmp_path):
+    """The point of leaving Person derived: a second dataset accumulates evidence.
+
+    The same fixture is loaded twice under two source ids, which is what a real
+    second dataset looks like before identity resolution — the same individual
+    under two ids. A curated link says they are one person, and the report on
+    either id shows the other's evidence.
+    """
+    from genealogy.links import add_link
+
+    path = tmp_path / "two-sources.duckdb"
+    conn = duckdb.connect(str(path))
+    try:
+        conn.execute(ddl())
+        insert(conn, ingest_file(FIXTURE, "source-a"), "source-a")
+        insert(conn, ingest_file(FIXTURE, "source-b"), "source-b")
+        a_id = conn.execute(
+            "SELECT DISTINCT subject_id FROM assertion WHERE source_id = 'source-a' ORDER BY 1 LIMIT 1"
+        ).fetchone()[0]
+        # The same person from the second source: same name, different id.
+        name = conn.execute("SELECT canonical_name FROM person WHERE person_id = ?", [a_id]).fetchone()[0]
+        b_id = conn.execute(
+            "SELECT person_id FROM person WHERE canonical_name = ? AND person_id <> ?",
+            [name, a_id],
+        ).fetchone()[0]
+        assert a_id != b_id, "source-scoped ids should differ for the same person"
+        add_link(conn, a_id, b_id, "curator:josh")
+        report = person_report(conn, a_id)
+        assert report is not None
+    finally:
+        conn.close()
+    assert "Same individual as" in report
+    assert b_id in report
+    assert "source curator:josh [person_link]" in report
+    # Both sources' evidence exists and stays attached to its own id.
+    conn = duckdb.connect(str(path))
+    try:
+        counts = dict(conn.execute("SELECT source_id, count(*) FROM assertion GROUP BY 1").fetchall())
+    finally:
+        conn.close()
+    assert counts["source-a"] > 0 and counts["source-b"] > 0
+
+
 def test_person_id_is_stable_across_reingest(tmp_path):
     """Re-running the import must produce the same id, or citations would break on rebuild."""
     ids = []

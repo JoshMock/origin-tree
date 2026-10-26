@@ -88,7 +88,43 @@ def person_report(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None
     sources = {c[2] for c in claims}
     lines.append("")
     lines.append(f"{len(claims)} claims from {len(sources)} source(s)")
+    linked = _linked_people(conn, pid)
+    if linked:
+        lines.append("")
+        lines.append("Same individual as")
+        for other_id, other_name, method, confidence, count, link_source in linked:
+            lines.append(f"      {other_name}  ({method}, {confidence})")
+            lines.append(f"      person_id {other_id} — {count} claim(s)")
+            lines.append(f"      source {link_source} [person_link]")
+        lines.append("      run `genealogy person <person_id>` on a linked id to read its claims")
     return "\n".join(lines)
+
+
+_LINKED_SQL = """
+SELECT l.link_id,
+       CASE WHEN l.person_a_id = ? THEN l.person_b_id ELSE l.person_a_id END AS other_id,
+       p.canonical_name,
+       l.method,
+       l.confidence,
+       l.source_id
+FROM person_link l
+LEFT JOIN person p
+  ON p.person_id = CASE WHEN l.person_a_id = ? THEN l.person_b_id ELSE l.person_a_id END
+WHERE l.person_a_id = ? OR l.person_b_id = ?
+ORDER BY l.method, p.canonical_name
+"""
+
+
+def _linked_people(conn: duckdb.DuckDBPyConnection, person_id: str) -> list[tuple]:
+    """Linked persons with their claim count, so the report shows where evidence accumulates."""
+    rows = conn.execute(_LINKED_SQL, [person_id, person_id, person_id, person_id]).fetchall()
+    out = []
+    for _link_id, other_id, name, method, confidence, link_source in rows:
+        count = conn.execute(
+            "SELECT count(*) FROM assertion WHERE subject_id = ?", [other_id]
+        ).fetchone()[0]
+        out.append((other_id, name or "(unnamed)", method, confidence, count, link_source))
+    return out
 
 
 def list_people(conn: duckdb.DuckDBPyConnection) -> list[tuple]:

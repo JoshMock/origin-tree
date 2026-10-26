@@ -18,10 +18,13 @@ formats, runnable on your own machine. The public knowledge never goes behind a 
 
 ## Status
 
-Walking skeleton. The seven canonical tables are authored as Pydantic models and emitted as SQL
-DDL; `genealogy init` creates a local DuckDB database and applies them; `genealogy ingest` loads a
-GEDCOM into those tables as one assertion per fact; `genealogy person <id>` prints every claim about
-a person with the source record it came from. Nothing here is useful to a genealogist yet, but the
+Walking skeleton. The canonical tables are authored as Pydantic models and emitted as SQL DDL;
+`genealogy init` creates a local DuckDB database and applies them; `genealogy ingest` loads a GEDCOM
+into those tables as one assertion per fact; `genealogy person <id>` prints every claim about a
+person with the source record it came from. `genealogy link` records that two person ids are the
+same individual, so a second dataset can attach evidence to a person it did not introduce. Persons
+and events carry no `source_id` — they are derived from assertions, which is what makes that merge
+possible without arbitrating ownership. Nothing here is useful to a genealogist yet, but the
 provenance spine works end to end.
 
 ## Build
@@ -35,6 +38,7 @@ uv run genealogy init --database genealogy.duckdb
 uv run genealogy ingest --gedcom path/to/file.ged --source-id my-gedcom
 uv run genealogy persons                          # list ids
 uv run genealogy person <id>                      # every claim, with its source
+uv run genealogy link <id> <id> --source-id curator:you   # these two are one person
 uv run genealogy schema | head        # the DDL, as text
 uv run pytest
 ```
