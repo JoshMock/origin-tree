@@ -5,9 +5,13 @@ Dates are strings on purpose: GEDCOM dates are fuzzy ("ABT 1820", "BET 1850 AND
 1860"), and parsing them is its own task with its own failure modes. Storing the
 original text keeps the evidence intact until the parser exists.
 
-Every table carries a ``source_id``; ``Assertion`` carries the record-level
-pointer. That is the provenance claim the product rests on: a row without a
-source is visibly unsourced rather than silently trusted.
+``Person`` and ``Event`` are deliberately *derived*: they carry no ``source_id``
+and no single owner. A person is an assembly of assertions about them, so the
+same person described by two datasets accumulates evidence instead of being
+claimed by whichever source loaded first. Provenance lives on ``Assertion``
+(plus ``PersonName`` and ``Relationship``, themselves derived from assertions),
+and "where did this come from?" is answered by joining through the assertion
+table. See decision 8 in the plan.
 
 ``schema.py`` generates SQL DDL from these models and a test asserts the two
 cannot drift.

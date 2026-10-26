@@ -17,8 +17,14 @@ was the one that pointed at a newspaper. Any ``EVEN`` record becomes an event wh
 comparable to the old one. ``assertion_id`` hashes (subject, predicate, object, source) — the spike's
 sequential ids broke as soon as the load order changed.
 
-Placeholder for v0: an event's ``source_id`` lives on the assertion that links the person to it,
-because the approved ``Event`` model has no ``source_id`` field. Flagged as a schema question.
+An event's ``source_id`` lives on the assertion that links the person to it, because ``Event`` — like
+``Person`` — is a derived entity with no single owner. That is a deliberate design choice, not a gap:
+provenance belongs on the assertion so that a second dataset describing the same person adds evidence
+rather than fighting over who owns the row. See decision 8 in the plan.
+
+Known v0 limitation: ``person_id`` is hashed from ``(source, local record id)``, so the same person in
+two datasets gets two ids until identity resolution exists. Source-scoped ids are honest for a
+single-source import; they are not yet a merge story.
 """
 
 from __future__ import annotations
