@@ -1,0 +1,21 @@
+#!/usr/bin/env sh
+# Fast guardrails, on every commit. Seconds, no network, no model.
+#
+# These are the invariants that fail silently if a human has to remember them: an
+# unregistered model has no table and its rows vanish without an error. Keep this
+# hook cheap — a slow pre-commit hook gets bypassed, and a bypassed hook guards
+# nothing. The full suite (ruff + pytest) runs on pre-push.
+#
+#   bypass once:  git commit --no-verify
+#   uninstall:    git config --unset core.hooksPath
+set -e
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+if ! command -v uv >/dev/null 2>&1; then
+    echo "pre-commit: uv not found, so the guardrails cannot run." >&2
+    echo "pre-commit: install uv, or bypass once with --no-verify." >&2
+    exit 1
+fi
+
+uv run --quiet python scripts/checks.py

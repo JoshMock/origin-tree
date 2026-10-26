@@ -29,6 +29,21 @@ possible without arbitrating ownership. External identifiers (`genealogy identif
 decision (`genealogy decide`) turns one into a link. Nothing here is useful to a genealogist yet, but
 the provenance spine works end to end.
 
+## Guardrails
+
+`uv run python scripts/checks.py` enforces the repo's invariants mechanically (registered
+tables, manifest licences, candidate-only recipes, no hardcoded endpoints, parameterized
+SQL, print discipline, a test file per module). `--full` adds ruff and pytest.
+
+A fresh clone must enable the hooks once:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+`AGENTS.md` is the contract for anyone changing this repo: the invariants, the rules no
+check can enforce, and the review step before pushing.
+
 ## Build
 
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).

@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+# Full guardrails, on push. Adds ruff and the test suite to the fast checks.
+#
+# Push is the last gate before work becomes shared, so it is the right place to
+# spend a few seconds on the whole suite. The LLM review step is NOT here: it costs
+# money, needs the network, and is not deterministic. It runs before this, via
+# scripts/review.sh — see AGENTS.md.
+#
+#   bypass once:  git push --no-verify
+set -e
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+if ! command -v uv >/dev/null 2>&1; then
+    echo "pre-push: uv not found, so the guardrails cannot run." >&2
+    echo "pre-push: install uv, or bypass once with --no-verify." >&2
+    exit 1
+fi
+
+uv run --quiet python scripts/checks.py --full
