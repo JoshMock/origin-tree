@@ -1,3 +1,6 @@
-/target
-/ort.duckdb
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.duckdb
 /data

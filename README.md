@@ -1,11 +1,15 @@
 # Origin Tree
 
-A genealogy data layer that keeps provenance on every assertion. Take a GEDCOM (or a
-society's spreadsheet export), land it in canonical tables where every fact carries the record
-it came from, join it against open sources, and emit a report you can check line by line.
+> **Working name.** "Origin Tree" is provisional, not the final product name. The CLI is
+> `genealogy`. No domains are bought and no trademark clearance has been run while the name is
+> provisional.
 
-This repository contains **recipes, not datasets**. Source files stay where their licences
-live and are fetched at build time.
+A genealogy data layer that keeps provenance on every assertion. Take a GEDCOM (or a society's
+spreadsheet export), land it in canonical tables where every fact carries the record it came
+from, join it against open sources, and emit a report you can check line by line.
+
+This repository contains **recipes, not datasets**. Source files stay where their licences live
+and are fetched at build time — which is also why the GPL-3.0 demo GEDCOM is not vendored here.
 
 ## The promise
 
@@ -14,27 +18,45 @@ formats, runnable on your own machine. The public knowledge never goes behind a 
 
 ## Status
 
-Walking skeleton. `ort init` creates a local DuckDB database; the canonical schema, GEDCOM
-ingestion, and the person query land in tasks 1.2–1.5. Nothing here is useful yet.
+Walking skeleton. The seven canonical tables are authored as Pydantic models and emitted as SQL
+DDL; `genealogy init` creates a local DuckDB database and applies them. GEDCOM ingestion and the
+person query land in tasks 1.4–1.5. Nothing here is useful yet.
 
 ## Build
 
-Requires a stable Rust toolchain (1.85+) and a C++ toolchain for the bundled DuckDB build.
+Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```sh
-cargo build --release
-./target/release/ort --help
-./target/release/ort init --database ort.duckdb
+uv sync
+uv run genealogy --help
+uv run genealogy init --database genealogy.duckdb
+uv run genealogy schema | head        # the DDL, as text
+uv run pytest
 ```
 
-The first build compiles DuckDB and takes several minutes.
+## Layout
+
+```text
+src/genealogy/        the Python package
+  models.py           canonical schema, authored as Pydantic models
+  schema.py           SQL DDL generated from those models
+  cli.py              the genealogy command line
+tests/                schema drift guard and model round-trips
+sources/              one YAML per source dataset
+schemas/              per-source field mappings
+transforms/           normalisation logic
+joins/                join recipes and identifier bridges
+pipelines/            end-to-end pipelines
+examples/             worked examples on public data
+catalog/              generated catalog artifacts
+```
 
 ## Licence
 
-Code is Apache-2.0 (see [LICENSE](LICENSE)). The catalog and any data this project publishes
-are CC0 1.0. Demo datasets keep their own licences and are never vendored here.
+Code is Apache-2.0 (see [LICENSE](LICENSE)). The catalog and any data this project publishes are
+CC0 1.0. Demo datasets keep their own licences and are never vendored here.
 
-## The name
+## Why "Origin Tree"
 
-An origin tree is the graph of every line of descent from a common ancestor — the shape this
-data layer is built to hold. The CLI is `ort`, the domain is `origin-tree.dev`.
+An origin tree is the graph of every line of descent from a common ancestor — the shape this data
+layer is built to hold. The name is provisional while the product is still finding its shape.
