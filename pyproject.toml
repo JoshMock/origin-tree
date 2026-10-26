@@ -16,7 +16,10 @@ dependencies = [
 genealogy = "genealogy.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8.0"]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.17.2",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -27,3 +30,35 @@ packages = ["src/genealogy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+# A curated set, not "everything". Rules are only worth enabling if the repo will
+# actually keep them green: an ignored linter is worse than no linter, because it
+# trains the reader to skim past the output.
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "W",   # pycodestyle warnings
+    "I",   # import order
+    "UP",  # pyupgrade — keep the code on the language version we claim
+    "B",   # bugbear — real bugs, not style
+    "C4",  # comprehension misuse
+    "SIM", # simplifiable code
+    "PTH", # pathlib over os.path
+    "RET", # return discipline
+    "RUF",
+]
+ignore = [
+    # Ruff's default line-length limit fights the long explanatory strings this repo
+    # uses for provenance evidence. Wrapped prose is the fix; truncation is not.
+    "E501",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# The guardrail script exists to shell out and report, so blind catches there are the
+# point: a check that raises must be reported, never silently pass.
+"scripts/checks.py" = ["BLE001", "PLW1510"]

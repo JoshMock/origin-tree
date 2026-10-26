@@ -102,7 +102,9 @@ def test_link_survives_a_fresh_connection(db, tmp_path):
     db.close()
     conn = duckdb.connect(str(tmp_path / "links.duckdb"))
     try:
-        kept = conn.execute("SELECT count(*) FROM person_link WHERE link_id = ?", [link_id]).fetchone()[0]
+        kept = conn.execute(
+            "SELECT count(*) FROM person_link WHERE link_id = ?", [link_id]
+        ).fetchone()[0]
     finally:
         conn.close()
     assert kept == 1

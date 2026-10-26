@@ -28,9 +28,13 @@ class Person(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     person_id: str = Field(description="Stable identifier; content-hashed in task 1.3.")
-    canonical_name: str = Field(description="Display name; per-record spellings live in PersonName.")
+    canonical_name: str = Field(
+        description="Display name; per-record spellings live in PersonName."
+    )
     sex: str | None = Field(default=None, description="GEDCOM-style sex code: M, F, U.")
-    birth_date: str | None = Field(default=None, description="Original text as recorded, e.g. '23 FEB 1886'.")
+    birth_date: str | None = Field(
+        default=None, description="Original text as recorded, e.g. '23 FEB 1886'."
+    )
     death_date: str | None = None
 
 
@@ -70,7 +74,9 @@ class Event(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     event_id: str
-    type: str = Field(description="GEDCOM tag or custom type text, e.g. BIRT, MARR, 'Enslavement Article'.")
+    type: str = Field(
+        description="GEDCOM tag or custom type text, e.g. BIRT, MARR, 'Enslavement Article'."
+    )
     date_start: str | None = None
     date_end: str | None = None
     place_id: str | None = None
@@ -109,7 +115,9 @@ class Assertion(BaseModel):
     predicate: str
     object_id: str
     source_id: str
-    source_record_id: str | None = Field(default=None, description="Pointer into the source: GEDCOM record id, page number, API id.")
+    source_record_id: str | None = Field(
+        default=None, description="Pointer into the source: GEDCOM record id, page number, API id."
+    )
     confidence: str = Field(description="asserted, inferred, or conflicting.")
     method: str = Field(description="How the claim was produced, e.g. gedcom_import.")
     created_at: str
@@ -133,7 +141,9 @@ class PersonLink(BaseModel):
     method: str = Field(description="How the equivalence was established, e.g. manual_curated.")
     confidence: str = Field(description="asserted, inferred, or conflicting.")
     source_id: str = Field(description="Who asserts the link: a curator or a dataset.")
-    source_record_id: str | None = Field(default=None, description="Optional pointer into the asserting source.")
+    source_record_id: str | None = Field(
+        default=None, description="Optional pointer into the asserting source."
+    )
     created_at: str
 
 
@@ -177,11 +187,17 @@ class MatchCandidate(BaseModel):
     candidate_id: str = Field(description="Content hash over (left, right, recipe).")
     left_person_id: str
     right_person_id: str
-    score: float = Field(description="1.0 for an exact identifier match; scored recipes land lower.")
+    score: float = Field(
+        description="1.0 for an exact identifier match; scored recipes land lower."
+    )
     method: str = Field(description="How the candidate was produced, e.g. exact_identifier.")
-    evidence: str = Field(description="Why these two look like one person. Required: no silent candidates.")
+    evidence: str = Field(
+        description="Why these two look like one person. Required: no silent candidates."
+    )
     recipe_id: str = Field(description="Which join recipe produced this, so it can be re-run.")
-    decision: str = Field(description="pending, accepted, or rejected. Re-running the recipe never resurrects a decision.")
+    decision: str = Field(
+        description="pending, accepted, or rejected. Re-running the recipe never resurrects a decision."
+    )
     created_at: str
 
 

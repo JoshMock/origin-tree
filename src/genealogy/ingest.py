@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .gedcom import Node, records
@@ -93,7 +93,7 @@ class IngestResult:
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 def _place_id(name: str) -> str:
@@ -136,7 +136,9 @@ def _name_rows(record: Node, person_id: str, source_id: str, result: IngestResul
         # object_id carries the name text, not a row id: ``person_name`` has no id column, and a
         # claim about a value is closer to the assertion model than a claim about a row.
         result.assertions.append(
-            _assertion(person_id, "has_name", raw, source_id, f"{record.line.xref} INDI", "gedcom_import")
+            _assertion(
+                person_id, "has_name", raw, source_id, f"{record.line.xref} INDI", "gedcom_import"
+            )
         )
 
 
@@ -162,9 +164,18 @@ def _event_rows(record: Node, person_id: str, source_id: str, result: IngestResu
                 "place_id": place_id,
             }
         )
-        result.participations.append({"event_id": event_id, "person_id": person_id, "role": "principal"})
+        result.participations.append(
+            {"event_id": event_id, "person_id": person_id, "role": "principal"}
+        )
         result.assertions.append(
-            _assertion(person_id, "has_event", event_id, source_id, f"{record.line.xref} INDI", "gedcom_import")
+            _assertion(
+                person_id,
+                "has_event",
+                event_id,
+                source_id,
+                f"{record.line.xref} INDI",
+                "gedcom_import",
+            )
         )
 
 
@@ -216,8 +227,12 @@ def ingest_file(path: str | Path, source_id: str) -> IngestResult:
                 "person_id": person_id,
                 "canonical_name": canonical,
                 "sex": sex.value.strip() if sex else None,
-                "birth_date": birth_date.value.strip() if birth_date and birth_date.value.strip() else None,
-                "death_date": death_date.value.strip() if death_date and death_date.value.strip() else None,
+                "birth_date": birth_date.value.strip()
+                if birth_date and birth_date.value.strip()
+                else None,
+                "death_date": death_date.value.strip()
+                if death_date and death_date.value.strip()
+                else None,
             }
         )
         _name_rows(record, person_id, source_id, result)

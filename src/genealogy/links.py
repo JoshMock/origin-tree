@@ -18,7 +18,7 @@ re-run or a careless caller cannot record the same equivalence twice.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import duckdb
 
@@ -26,7 +26,7 @@ from .ingest import _hash
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def add_link(
@@ -58,7 +58,7 @@ def add_link(
         return link_id
     conn.execute(
         'INSERT INTO "person_link" '
-        '(link_id, person_a_id, person_b_id, method, confidence, source_id, '
+        "(link_id, person_a_id, person_b_id, method, confidence, source_id, "
         "source_record_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         [link_id, a, b, method, confidence, source_id, source_record_id, _now()],
     )

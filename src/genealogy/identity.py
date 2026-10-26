@@ -27,7 +27,7 @@ proposal that cannot say why it exists is not allowed to be stored.
 from __future__ import annotations
 
 import itertools
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import duckdb
@@ -40,7 +40,7 @@ DECISIONS = ("pending", "accepted", "rejected")
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def load_recipe(path: str | Path) -> dict:
@@ -164,7 +164,9 @@ def resolve(conn: duckdb.DuckDBPyConnection, recipe_path: str | Path) -> list[di
     return proposed
 
 
-def list_candidates(conn: duckdb.DuckDBPyConnection, decision: str | None = "pending") -> list[tuple]:
+def list_candidates(
+    conn: duckdb.DuckDBPyConnection, decision: str | None = "pending"
+) -> list[tuple]:
     """Candidates, newest recipe run last. ``decision=None`` returns every proposal."""
     sql = (
         "SELECT c.candidate_id, c.left_person_id, lp.canonical_name, c.right_person_id, "
@@ -204,7 +206,9 @@ def decide(
     left, right, method, recipe_id = row
     if decision == "accepted":
         if not source_id:
-            raise ValueError("accepting a candidate needs --source-id: a link must name who asserted it")
+            raise ValueError(
+                "accepting a candidate needs --source-id: a link must name who asserted it"
+            )
         add_link(
             conn,
             left,
@@ -214,5 +218,7 @@ def decide(
             confidence="asserted",
             source_record_id=recipe_id,
         )
-    conn.execute("UPDATE match_candidate SET decision = ? WHERE candidate_id = ?", [decision, candidate_id])
+    conn.execute(
+        "UPDATE match_candidate SET decision = ? WHERE candidate_id = ?", [decision, candidate_id]
+    )
     return decision

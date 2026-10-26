@@ -71,8 +71,7 @@ def test_every_claim_printed_carries_its_source(database):
     person_id = _person_with_custom_event(database)
     lines = _report(database, person_id).splitlines()
     claim_indices = [
-        i for i, line in enumerate(lines)
-        if line.startswith("  ") and not line.startswith("      ")
+        i for i, line in enumerate(lines) if line.startswith("  ") and not line.startswith("      ")
     ]
     assert claim_indices, "no claims in the report"
     for i in claim_indices:
@@ -107,7 +106,9 @@ def test_second_source_attaches_evidence_to_a_linked_person(tmp_path):
             "SELECT DISTINCT subject_id FROM assertion WHERE source_id = 'source-a' ORDER BY 1 LIMIT 1"
         ).fetchone()[0]
         # The same person from the second source: same name, different id.
-        name = conn.execute("SELECT canonical_name FROM person WHERE person_id = ?", [a_id]).fetchone()[0]
+        name = conn.execute(
+            "SELECT canonical_name FROM person WHERE person_id = ?", [a_id]
+        ).fetchone()[0]
         b_id = conn.execute(
             "SELECT person_id FROM person WHERE canonical_name = ? AND person_id <> ?",
             [name, a_id],
@@ -124,7 +125,9 @@ def test_second_source_attaches_evidence_to_a_linked_person(tmp_path):
     # Both sources' evidence exists and stays attached to its own id.
     conn = duckdb.connect(str(path))
     try:
-        counts = dict(conn.execute("SELECT source_id, count(*) FROM assertion GROUP BY 1").fetchall())
+        counts = dict(
+            conn.execute("SELECT source_id, count(*) FROM assertion GROUP BY 1").fetchall()
+        )
     finally:
         conn.close()
     assert counts["source-a"] > 0 and counts["source-b"] > 0

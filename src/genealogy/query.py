@@ -90,7 +90,12 @@ def person_report(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None
         facts.append(f"born {birth}")
     if death:
         facts.append(f"died {death}")
-    lines = [f"{name}" + (f" ({', '.join(facts)})" if facts else ""), f"person_id {pid}", "", "Claims"]
+    lines = [
+        f"{name}" + (f" ({', '.join(facts)})" if facts else ""),
+        f"person_id {pid}",
+        "",
+        "Claims",
+    ]
     claims = conn.execute(_CLAIMS_SQL, [pid]).fetchall()
     if not claims:
         lines.append("  (none)")

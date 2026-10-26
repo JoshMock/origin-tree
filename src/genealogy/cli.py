@@ -7,6 +7,7 @@ probe the DuckDB build, ingest a GEDCOM, and answer "why do you believe this?" f
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import sys
 from pathlib import Path
@@ -126,8 +127,15 @@ def persons(database: Path) -> int:
     return 0
 
 
-def link(person_a: str, person_b: str, source_id: str, database: Path,
-         method: str, confidence: str, source_record_id: str | None) -> int:
+def link(
+    person_a: str,
+    person_b: str,
+    source_id: str,
+    database: Path,
+    method: str,
+    confidence: str,
+    source_record_id: str | None,
+) -> int:
     """Record that two person ids are the same individual."""
     from .links import add_link
 
@@ -135,7 +143,9 @@ def link(person_a: str, person_b: str, source_id: str, database: Path,
     if conn is None:
         return 1
     try:
-        link_id = add_link(conn, person_a, person_b, source_id, method, confidence, source_record_id)
+        link_id = add_link(
+            conn, person_a, person_b, source_id, method, confidence, source_record_id
+        )
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -185,8 +195,7 @@ def resolve(recipe: Path, database: Path) -> int:
         return 0
     for candidate in proposed:
         print(
-            f"{candidate['candidate_id']}  score {candidate['score']:.2f}  "
-            f"{candidate['evidence']}"
+            f"{candidate['candidate_id']}  score {candidate['score']:.2f}  {candidate['evidence']}"
         )
         print(f"    {candidate['left_person_id']} ~ {candidate['right_person_id']}")
     print(f"\n{len(proposed)} candidate(s). Review with `genealogy candidates`.")
@@ -285,7 +294,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p_ingest = sub.add_parser("ingest", help="load a GEDCOM into the canonical tables")
     p_ingest.add_argument("--gedcom", type=Path, required=True)
-    p_ingest.add_argument("--source-id", required=True, help="catalog id for the file, e.g. waugh-ged")
+    p_ingest.add_argument(
+        "--source-id", required=True, help="catalog id for the file, e.g. waugh-ged"
+    )
     p_ingest.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
     p_person = sub.add_parser("person", help="print every assertion about one person")
@@ -298,10 +309,18 @@ def main(argv: list[str] | None = None) -> int:
     p_link = sub.add_parser("link", help="record that two person ids are the same individual")
     p_link.add_argument("person_a")
     p_link.add_argument("person_b")
-    p_link.add_argument("--source-id", required=True, help="who asserts the link, e.g. curator:josh")
-    p_link.add_argument("--method", default="manual_curated", help="how the equivalence was established")
-    p_link.add_argument("--confidence", default="asserted", choices=["asserted", "inferred", "conflicting"])
-    p_link.add_argument("--source-record-id", default=None, help="optional pointer into the asserting source")
+    p_link.add_argument(
+        "--source-id", required=True, help="who asserts the link, e.g. curator:josh"
+    )
+    p_link.add_argument(
+        "--method", default="manual_curated", help="how the equivalence was established"
+    )
+    p_link.add_argument(
+        "--confidence", default="asserted", choices=["asserted", "inferred", "conflicting"]
+    )
+    p_link.add_argument(
+        "--source-record-id", default=None, help="optional pointer into the asserting source"
+    )
     p_link.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
     p_wd = sub.add_parser("wikidata", help="fetch Wikidata entities and load their claims")
@@ -336,7 +355,9 @@ def main(argv: list[str] | None = None) -> int:
     p_decide = sub.add_parser("decide", help="accept or reject a candidate")
     p_decide.add_argument("candidate_id")
     p_decide.add_argument("decision", choices=["accept", "reject"])
-    p_decide.add_argument("--source-id", default=None, help="required to accept: a link names who asserted it")
+    p_decide.add_argument(
+        "--source-id", default=None, help="required to accept: a link names who asserted it"
+    )
     p_decide.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
     args = parser.parse_args(argv)
@@ -344,10 +365,8 @@ def main(argv: list[str] | None = None) -> int:
         return _dispatch(args, parser)
     except BrokenPipeError:
         # `genealogy persons | head` closes stdout early; that is not an error.
-        try:
+        with contextlib.suppress(OSError):
             os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
-        except OSError:
-            pass
         return 0
 
 

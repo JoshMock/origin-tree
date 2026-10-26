@@ -6,7 +6,7 @@ field name. That is the "recipe owns where the data lives" half of the catalog
 architecture; the code only knows how to execute a manifest of this shape.
 
 Access path: ``wbgetentities`` per QID. A probe on 2026-10-26 measured a simple
-SPARQL query at 202–707 ms, but adding the ``prov:wasDerivedFrom`` join to pull
+SPARQL query at 202-707 ms, but adding the ``prov:wasDerivedFrom`` join to pull
 reference records pushed it past 40 s. ``wbgetentities`` returned Q42 (315 claims)
 with its references intact in 582 ms. So the adapter fetches per entity and keeps
 each claim's reference URL as the assertion's ``source_record_id`` — the citation
@@ -336,8 +336,13 @@ def ingest_qids(
     manifest = load_manifest(manifest_path)
     payload = fetch(qids, manifest, timeout)
     labels = _labels_for(
-        set().union(*(_referenced_qids(e, manifest.get("schema", {}).get("claims", {}))
-                      for e in payload.get("entities", {}).values() if isinstance(e, dict))),
+        set().union(
+            *(
+                _referenced_qids(e, manifest.get("schema", {}).get("claims", {}))
+                for e in payload.get("entities", {}).values()
+                if isinstance(e, dict)
+            )
+        ),
         manifest,
         timeout,
     )

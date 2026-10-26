@@ -64,7 +64,9 @@ def test_ids_are_stable_across_runs():
     first = ingest_file(FIXTURE, SOURCE)
     second = ingest_file(FIXTURE, SOURCE)
     assert [p["person_id"] for p in first.people] == [p["person_id"] for p in second.people]
-    assert {a["assertion_id"] for a in first.assertions} == {a["assertion_id"] for a in second.assertions}
+    assert {a["assertion_id"] for a in first.assertions} == {
+        a["assertion_id"] for a in second.assertions
+    }
 
 
 def test_rows_insert_into_the_canonical_schema():
@@ -77,7 +79,7 @@ def test_rows_insert_into_the_canonical_schema():
         assertions = conn.execute('SELECT count(*) FROM "assertion"').fetchone()[0]
         # the custom event is queryable after insertion
         custom = conn.execute(
-            'SELECT type, date_start FROM "event" WHERE type LIKE \'Enslavement%\''
+            "SELECT type, date_start FROM \"event\" WHERE type LIKE 'Enslavement%'"
         ).fetchone()
     finally:
         conn.close()

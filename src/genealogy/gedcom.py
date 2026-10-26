@@ -42,7 +42,7 @@ class Node:
     """A line plus its children — one record when ``level == 0``."""
 
     line: Line
-    children: list["Node"] = field(default_factory=list)
+    children: list[Node] = field(default_factory=list)
 
     @property
     def tag(self) -> str:
@@ -52,14 +52,14 @@ class Node:
     def value(self) -> str:
         return self.line.value
 
-    def child(self, tag: str) -> "Node | None":
+    def child(self, tag: str) -> Node | None:
         """First direct child with this tag."""
         for node in self.children:
             if node.tag == tag:
                 return node
         return None
 
-    def all_children(self, tag: str) -> list["Node"]:
+    def all_children(self, tag: str) -> list[Node]:
         return [node for node in self.children if node.tag == tag]
 
     def walk(self):
