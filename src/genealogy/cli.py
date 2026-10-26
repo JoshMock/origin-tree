@@ -52,6 +52,30 @@ def probe() -> int:
     return 0
 
 
+def ingest(gedcom: Path, source_id: str, database: Path) -> int:
+    """Load a GEDCOM into the canonical tables, one assertion per fact."""
+    if not gedcom.exists():
+        print(f"error: {gedcom} does not exist", file=sys.stderr)
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    from .ingest import ingest_file, insert
+
+    result = ingest_file(gedcom, source_id)
+    conn = _connect(database)
+    try:
+        insert(conn, result, source_id)
+    finally:
+        conn.close()
+    counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
+    print(f"ingested {gedcom.name} as {source_id}: {counts}")
+    return 0
+
+
 def serve(database: Path) -> int:
     """Answer questions from the local database. Stub until task 1.5."""
     if not database.exists():
@@ -78,6 +102,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("schema", help="print the canonical schema as SQL DDL")
     sub.add_parser("probe", help="print the DuckDB version this build links against")
 
+    p_ingest = sub.add_parser("ingest", help="load a GEDCOM into the canonical tables")
+    p_ingest.add_argument("--gedcom", type=Path, required=True)
+    p_ingest.add_argument("--source-id", required=True, help="catalog id for the file, e.g. waugh-ged")
+    p_ingest.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     p_serve = sub.add_parser("serve", help="answer questions from the local database")
     p_serve.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
@@ -89,6 +118,8 @@ def main(argv: list[str] | None = None) -> int:
         return emit_schema()
     if args.command == "probe":
         return probe()
+    if args.command == "ingest":
+        return ingest(args.gedcom, args.source_id, args.database)
     if args.command == "serve":
         return serve(args.database)
     parser.error(f"unknown command {args.command}")

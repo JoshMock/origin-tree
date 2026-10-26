@@ -1,0 +1,33 @@
+0 HEAD
+1 SOUR TestExporter
+2 VERS 1.0
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME John /Doe/
+2 GIVN John
+2 SURN Doe
+1 SEX M
+1 BIRT
+2 DATE 1 JAN 1900
+2 PLAC Colchester, Chittenden, Vermont, USA
+1 DEAT
+2 DATE 2 FEB 1970
+2 PLAC Colchester, Chittenden, Vermont, USA
+1 EVEN
+2 TYPE Enslavement Article for Runaway/Fugitive
+2 DATE 21 MAR 1820
+2 PLAC Alexandria, Virginia, USA
+0 @I2@ INDI
+1 NAME Jane /Doe/
+2 GIVN Jane
+2 SURN Doe
+1 SEX F
+1 BIRT
+2 DATE ABT 1905
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+0 TRLR

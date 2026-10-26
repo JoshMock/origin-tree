@@ -1,0 +1,230 @@
+"""GEDCOM → canonical tables, with an assertion per fact.
+
+The rule this module exists to enforce: a GEDCOM line never lands in the database as a line. Every
+fact becomes a row in ``person``, ``person_name``, ``event`` or ``assertion``, and every assertion
+names the GEDCOM record it came from. A fact whose only source is a GEDCOM record is visibly
+unsourced rather than silently trusted — that is the product claim, and it falls out of the schema
+instead of being a rule someone remembers to apply.
+
+Two decisions worth knowing:
+
+**Unknown event types are kept.** The spike's worst bug was dropping ``1 EVEN`` / ``2 TYPE ...``
+records, which is how Ancestry exports carry custom events — and in the demo file the dropped event
+was the one that pointed at a newspaper. Any ``EVEN`` record becomes an event whose ``type`` is the
+``TYPE`` value, or ``"Other"`` when absent. Nothing is discarded.
+
+**Ids are content hashes.** Re-running an import produces the same ids, so a rebuilt database is
+comparable to the old one. ``assertion_id`` hashes (subject, predicate, object, source) — the spike's
+sequential ids broke as soon as the load order changed.
+
+Placeholder for v0: an event's ``source_id`` lives on the assertion that links the person to it,
+because the approved ``Event`` model has no ``source_id`` field. Flagged as a schema question.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .gedcom import Node, records
+
+#: Event tags with a known meaning. Anything else arriving as ``EVEN`` keeps its own type text.
+EVENT_TAGS = {
+    "BIRT": "Birth",
+    "DEAT": "Death",
+    "BURI": "Burial",
+    "MARR": "Marriage",
+    "DIV": "Divorce",
+    "CHR": "Christening",
+    "BAPM": "Baptism",
+    "CENS": "Census",
+    "EMIG": "Emigration",
+    "IMMI": "Immigration",
+    "RESI": "Residence",
+    "OCCU": "Occupation",
+    "PROB": "Probate",
+    "WILL": "Will",
+}
+
+#: Tags whose value is a pointer to another record rather than text we keep.
+SKIP_TAGS = {"SOUR", "NOTE", "OBJE", "CHAN", "RIN", "_UID"}
+
+
+def _hash(*parts: object) -> str:
+    """Stable short id from the parts. Truncated sha256, hex."""
+    digest = hashlib.sha256("\x1f".join(str(p) for p in parts).encode("utf-8")).hexdigest()
+    return digest[:16]
+
+
+@dataclass
+class IngestResult:
+    """Rows produced by one file, ready to insert."""
+
+    people: list[dict] = field(default_factory=list)
+    names: list[dict] = field(default_factory=list)
+    places: list[dict] = field(default_factory=list)
+    events: list[dict] = field(default_factory=list)
+    participations: list[dict] = field(default_factory=list)
+    relationships: list[dict] = field(default_factory=list)
+    assertions: list[dict] = field(default_factory=list)
+    skipped_tags: dict[str, int] = field(default_factory=dict)
+
+    @property
+    def counts(self) -> dict[str, int]:
+        return {
+            "people": len(self.people),
+            "names": len(self.names),
+            "places": len(self.places),
+            "events": len(self.events),
+            "participations": len(self.participations),
+            "relationships": len(self.relationships),
+            "assertions": len(self.assertions),
+        }
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _place_id(name: str) -> str:
+    return _hash("place", name.strip().lower())
+
+
+def _event_type(node: Node) -> str:
+    """The event's human type. ``EVEN`` reads its ``TYPE`` child; known tags map; else the tag."""
+    if node.tag == "EVEN":
+        type_node = node.child("TYPE")
+        return type_node.value.strip() if type_node and type_node.value.strip() else "Other"
+    return EVENT_TAGS.get(node.tag, node.tag)
+
+
+def _person_events(record: Node) -> list[Node]:
+    """Every direct child that describes an event, known tag or not."""
+    events = []
+    for node in record.children:
+        if node.tag in SKIP_TAGS:
+            continue
+        if node.tag == "EVEN" or node.tag in EVENT_TAGS:
+            events.append(node)
+    return events
+
+
+def _name_rows(record: Node, person_id: str, source_id: str, result: IngestResult) -> None:
+    for name_node in record.all_children("NAME"):
+        raw = name_node.value.strip()
+        given = name_node.child("GIVN")
+        surname = name_node.child("SURN")
+        name_id = _hash("name", person_id, raw)
+        result.names.append(
+            {
+                "person_id": person_id,
+                "name": raw,
+                "given": given.value.strip() if given else None,
+                "surname": surname.value.strip() if surname else None,
+                "source_id": source_id,
+            }
+        )
+        result.assertions.append(
+            _assertion(person_id, "has_name", name_id, source_id, f"{record.line.xref} INDI", "gedcom_import")
+        )
+
+
+def _event_rows(record: Node, person_id: str, source_id: str, result: IngestResult) -> None:
+    for event_node in _person_events(record):
+        event_type = _event_type(event_node)
+        date = event_node.child("DATE")
+        place = event_node.child("PLAC")
+        place_id = None
+        if place and place.value.strip():
+            place_name = place.value.strip()
+            place_id = _place_id(place_name)
+            if not any(p["place_id"] == place_id for p in result.places):
+                result.places.append({"place_id": place_id, "name": place_name})
+
+        event_id = _hash("event", person_id, event_type, date.value if date else "", place_id or "")
+        result.events.append(
+            {
+                "event_id": event_id,
+                "type": event_type,
+                "date_start": date.value.strip() if date and date.value.strip() else None,
+                "date_end": None,
+                "place_id": place_id,
+            }
+        )
+        result.participations.append({"event_id": event_id, "person_id": person_id, "role": "principal"})
+        result.assertions.append(
+            _assertion(person_id, "has_event", event_id, source_id, f"{record.line.xref} INDI", "gedcom_import")
+        )
+
+
+def _assertion(subject: str, predicate: str, obj: str, source_id: str, record_id: str, method: str) -> dict:
+    return {
+        "assertion_id": _hash(subject, predicate, obj, source_id),
+        "subject_id": subject,
+        "predicate": predicate,
+        "object_id": obj,
+        "source_id": source_id,
+        "source_record_id": record_id,
+        "confidence": "asserted",
+        "method": method,
+        "created_at": _now(),
+    }
+
+
+def _note_skipped(node: Node, result: IngestResult) -> None:
+    for child in node.children:
+        if child.tag in SKIP_TAGS:
+            result.skipped_tags[child.tag] = result.skipped_tags.get(child.tag, 0) + 1
+
+
+def ingest_file(path: str | Path, source_id: str) -> IngestResult:
+    """Read a GEDCOM file and return canonical rows. No database access."""
+    result = IngestResult()
+    for record in records(path):
+        if record.tag != "INDI":
+            _note_skipped(record, result)
+            continue
+        _note_skipped(record, result)
+        person_id = _hash("person", source_id, record.line.xref)
+        name_node = record.child("NAME")
+        canonical = name_node.value.strip() if name_node else "(unnamed)"
+        sex = record.child("SEX")
+        birth = next((e for e in _person_events(record) if _event_type(e) == "Birth"), None)
+        death = next((e for e in _person_events(record) if _event_type(e) == "Death"), None)
+        birth_date = birth.child("DATE") if birth else None
+        death_date = death.child("DATE") if death else None
+        result.people.append(
+            {
+                "person_id": person_id,
+                "canonical_name": canonical,
+                "sex": sex.value.strip() if sex else None,
+                "birth_date": birth_date.value.strip() if birth_date and birth_date.value.strip() else None,
+                "death_date": death_date.value.strip() if death_date and death_date.value.strip() else None,
+            }
+        )
+        _name_rows(record, person_id, source_id, result)
+        _event_rows(record, person_id, source_id, result)
+    return result
+
+
+def insert(conn, result: IngestResult, source_id: str) -> None:
+    """Insert the rows. Assumes the canonical schema is already applied."""
+    tables = {
+        "person": result.people,
+        "person_name": result.names,
+        "place": result.places,
+        "event": result.events,
+        "participation": result.participations,
+        "relationship": result.relationships,
+        "assertion": result.assertions,
+    }
+    for table, rows in tables.items():
+        for row in rows:
+            columns = ", ".join(f'"{c}"' for c in row)
+            placeholders = ", ".join("?" for _ in row)
+            conn.execute(
+                f'INSERT INTO "{table}" ({columns}) VALUES ({placeholders})',
+                list(row.values()),
+            )

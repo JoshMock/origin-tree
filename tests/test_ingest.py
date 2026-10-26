@@ -1,0 +1,91 @@
+"""GEDCOM → canonical rows: the assertion-per-fact rule and the custom-event trap."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import duckdb
+
+from genealogy.ingest import ingest_file, insert
+from genealogy.schema import ddl
+
+FIXTURE = Path(__file__).parent / "fixtures" / "sample.ged"
+SOURCE = "test-fixture"
+
+
+def test_every_individual_becomes_a_person():
+    result = ingest_file(FIXTURE, SOURCE)
+    assert len(result.people) == 2
+    names = {p["canonical_name"] for p in result.people}
+    assert names == {"John /Doe/", "Jane /Doe/"}
+
+
+def test_name_parts_are_parsed():
+    result = ingest_file(FIXTURE, SOURCE)
+    john = next(n for n in result.names if n["given"] == "John")
+    assert john["surname"] == "Doe"
+    assert john["source_id"] == SOURCE
+
+
+def test_custom_even_type_survives_ingestion():
+    """The single most important regression: a newspaper-bearing custom event must not vanish."""
+    result = ingest_file(FIXTURE, SOURCE)
+    types = [e["type"] for e in result.events]
+    assert "Enslavement Article for Runaway/Fugitive" in types
+    custom = next(e for e in result.events if e["type"].startswith("Enslavement"))
+    assert custom["date_start"] == "21 MAR 1820"
+    assert custom["place_id"] is not None
+
+
+def test_known_tags_map_to_readable_types():
+    result = ingest_file(FIXTURE, SOURCE)
+    types = {e["type"] for e in result.events}
+    assert {"Birth", "Death"} <= types
+
+
+def test_place_rows_are_deduplicated():
+    result = ingest_file(FIXTURE, SOURCE)
+    names = [p["name"] for p in result.places]
+    assert len(names) == len(set(names))
+
+
+def test_every_fact_has_an_assertion_pointing_at_its_record():
+    result = ingest_file(FIXTURE, SOURCE)
+    assert result.assertions, "no assertions produced"
+    for assertion in result.assertions:
+        assert assertion["source_id"] == SOURCE
+        assert assertion["source_record_id"].endswith("INDI")
+        assert assertion["method"] == "gedcom_import"
+        assert assertion["confidence"] == "asserted"
+        assert assertion["assertion_id"]
+
+
+def test_ids_are_stable_across_runs():
+    first = ingest_file(FIXTURE, SOURCE)
+    second = ingest_file(FIXTURE, SOURCE)
+    assert [p["person_id"] for p in first.people] == [p["person_id"] for p in second.people]
+    assert {a["assertion_id"] for a in first.assertions} == {a["assertion_id"] for a in second.assertions}
+
+
+def test_rows_insert_into_the_canonical_schema():
+    result = ingest_file(FIXTURE, SOURCE)
+    conn = duckdb.connect(":memory:")
+    try:
+        conn.execute(ddl())
+        insert(conn, result, SOURCE)
+        people = conn.execute('SELECT count(*) FROM "person"').fetchone()[0]
+        assertions = conn.execute('SELECT count(*) FROM "assertion"').fetchone()[0]
+        # the custom event is queryable after insertion
+        custom = conn.execute(
+            'SELECT type, date_start FROM "event" WHERE type LIKE \'Enslavement%\''
+        ).fetchone()
+    finally:
+        conn.close()
+    assert people == 2
+    assert assertions == len(result.assertions)
+    assert custom == ("Enslavement Article for Runaway/Fugitive", "21 MAR 1820")
+
+
+def test_families_do_not_become_people():
+    result = ingest_file(FIXTURE, SOURCE)
+    assert all(p["canonical_name"] != "@F1@" for p in result.people)
