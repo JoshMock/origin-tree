@@ -19,8 +19,9 @@ formats, runnable on your own machine. The public knowledge never goes behind a 
 ## Status
 
 Walking skeleton. The seven canonical tables are authored as Pydantic models and emitted as SQL
-DDL; `genealogy init` creates a local DuckDB database and applies them. GEDCOM ingestion and the
-person query land in tasks 1.4–1.5. Nothing here is useful yet.
+DDL; `genealogy init` creates a local DuckDB database and applies them; `genealogy ingest` loads a
+GEDCOM into those tables as one assertion per fact. The person query lands in task 1.5. Nothing here
+is useful to a genealogist yet, but the provenance spine works end to end.
 
 ## Build
 
@@ -30,6 +31,7 @@ Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 uv sync
 uv run genealogy --help
 uv run genealogy init --database genealogy.duckdb
+uv run genealogy ingest --gedcom path/to/file.ged --source-id my-gedcom
 uv run genealogy schema | head        # the DDL, as text
 uv run pytest
 ```
