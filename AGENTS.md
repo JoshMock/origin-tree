@@ -58,6 +58,13 @@ trope report. The git hooks run it: fast checks on commit, the full set on push.
 be green. This is the part of a review a machine can do, so it is not left to anyone's
 memory.
 
+The **dependency audit is hard**: a known advisory blocks the push. A *failed* audit run
+does too, and that includes a flaky network. Josh's call, 2026-10-26: keep it, and retry
+on a flake. So a non-zero audit is not a reason to weaken the check, and never a reason to
+reach for `--no-verify` — re-run it, and only a second failure in a row is worth
+investigating as a finding. Where `uvx` is absent entirely the audit warns instead of
+failing, so the gate stays usable with no network at all.
+
 **Gate 2 — judgement, by an agent that did not write the code.** Fresh context finds what
 the author cannot. The reviewer applies fixes as it goes and **does not commit**. The
 protocol, in order:
