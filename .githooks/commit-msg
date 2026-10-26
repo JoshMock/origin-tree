@@ -1,0 +1,51 @@
+#!/usr/bin/env sh
+# Every code change carries a review attestation.
+#
+# This hook cannot prove a review happened — nothing at this layer can. What it does is
+# make skipping one a deliberate act: you must write the trailer by hand, and it names
+# the reviewer in the log for anyone who looks. The mechanical half of the review (ruff,
+# pytest, the dependency audit, the trope report) is not attestable because it runs on
+# its own, in checks.py, and cannot be skipped at all.
+#
+#   git commit -m "feat: thing" -m "Reviewed-by: qwen3.7-plus (delegated subagent review)"
+#   docs-only commit: no trailer needed, the path filter lets it through
+#   bypass once:      git commit --no-verify
+set -e
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+# Merges and reverts are git's own commits, not authored changes.
+if [ -f .git/MERGE_HEAD ] || [ -f .git/CHERRY_PICK_HEAD ]; then
+    exit 0
+fi
+
+msg_file="$1"
+if head -1 "$msg_file" | grep -qE '^(Merge |Revert )'; then
+    exit 0
+fi
+
+# Only code needs a review. Docs, the wiki, and formatting-only edits do not carry the
+# risk this gate exists for.
+code_paths="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(src|tests|scripts|sources|joins)/|^(pyproject\.toml|uv\.lock)$' || true)"
+if [ -z "$code_paths" ]; then
+    exit 0
+fi
+
+if ! grep -qE '^Reviewed-by: [^ ].{4,}$' "$msg_file"; then
+    cat >&2 <<'MSG'
+commit-msg: this commit changes code but carries no review attestation.
+
+Run the review first (see AGENTS.md, "Review before you push"), then add a trailer
+naming the reviewer to the commit message:
+
+    Reviewed-by: <reviewer> (<how it was reviewed>)
+
+For example:
+
+    Reviewed-by: qwen3.7-plus (delegated subagent review)
+
+Do not add the trailer without running the review — the point of writing it by hand is
+that someone can ask who reviewed this and why.
+MSG
+    exit 1
+fi

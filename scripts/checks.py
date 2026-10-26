@@ -48,6 +48,28 @@ class Failure(Exception):
     """A guardrail tripped. The message is shown to the agent verbatim."""
 
 
+#: Non-fatal findings, printed but never failing the gate. Trope detection is a
+#: judgement call by design - a report the reviewer reads, not a rule that blocks a
+#: commit. Anything that should actually stop a commit belongs in Failure.
+WARNINGS: list[str] = []
+
+#: Punctuation that is hard to type on a standard keyboard and usually arrives as a
+#: model's writing habit rather than the author's intent: curly quotes, en/em dashes,
+#: ellipsis, arrows, non-breaking space.
+TYPOGRAPHIC_UNICODE = {
+    "\u2018": "left single quote",
+    "\u2019": "right single quote",
+    "\u201c": "left double quote",
+    "\u201d": "right double quote",
+    "\u2013": "en dash",
+    "\u2014": "em dash",
+    "\u2026": "ellipsis",
+    "\u2192": "right arrow",
+    "\u2190": "left arrow",
+    "\u00a0": "non-breaking space",
+}
+
+
 def _source_files() -> list[Path]:
     return sorted(p for p in SRC.glob("*.py") if p.name != "__init__.py")
 
@@ -56,7 +78,7 @@ def check_tables_registered() -> None:
     """Every model is in TABLES, and every TABLES entry is a model.
 
     A model that exists but is not registered silently has no table, and the insert
-    path iterates TABLES — so the rows vanish with no error. That is the failure this
+    path iterates TABLES - so the rows vanish with no error. That is the failure this
     catches, and it happened once already.
     """
     from pydantic import BaseModel
@@ -74,7 +96,7 @@ def check_tables_registered() -> None:
     if unregistered:
         raise Failure(
             f"{', '.join(unregistered)}: model class declared in models.py but missing from TABLES "
-            "— it would have no table and its rows would be dropped. Add it to TABLES."
+            "- it would have no table and its rows would be dropped. Add it to TABLES."
         )
     if len(set(table_names)) != len(table_names):
         dupes = sorted({n for n in table_names if table_names.count(n) > 1})
@@ -127,7 +149,7 @@ def check_recipes_propose_candidates() -> None:
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         rel = path.relative_to(ROOT)
         if not data.get("strategy"):
-            raise Failure(f"{rel}: declares no strategy — say how it matches")
+            raise Failure(f"{rel}: declares no strategy - say how it matches")
         if data.get("output") != "candidate":
             raise Failure(
                 f"{rel}: output is {data.get('output')!r}; a recipe must declare "
@@ -186,7 +208,7 @@ def check_print_discipline() -> None:
 def check_modules_have_tests() -> None:
     """Every module carries a test file of its own.
 
-    Not a coverage claim — a discoverability one: the next change to a module knows
+    Not a coverage claim - a discoverability one: the next change to a module knows
     where its tests live.
     """
     missing = []
@@ -198,9 +220,95 @@ def check_modules_have_tests() -> None:
             missing.append(stem)
     if missing:
         raise Failure(
-            f"no test file for: {', '.join(sorted(missing))} — expected tests/test_<module>.py. "
+            f"no test file for: {', '.join(sorted(missing))} - expected tests/test_<module>.py. "
             "Add the test file, or add the module to NO_TEST_ALLOWED with a reason."
         )
+
+
+def check_git_hooks_enabled() -> None:
+    """The review protocol depends on the hooks being active.
+
+    The commit-msg hook enforces the Reviewed-by trailer, and the pre-commit/pre-push
+    hooks run the mechanical checks. If core.hooksPath is not set to .githooks, none of
+    these run, and the review protocol is silently bypassed. This check warns if the
+    hooks are not enabled, so a fresh clone does not slip through without them.
+    """
+    code, out = _run(["git", "config", "core.hooksPath"])
+    if code != 0 or out.strip() != ".githooks":
+        WARNINGS.append(
+            "git hooks not enabled: run 'git config core.hooksPath .githooks' to activate "
+            "the review protocol (commit-msg, pre-commit, pre-push)"
+        )
+
+
+def check_tests_assert_something() -> None:
+    """Every test module asserts behaviour.
+
+    A test file that imports the module and asserts nothing passes forever and hides
+    the thing it was written to protect. This is the mechanical half of "tests must
+    validate real functionality, not that the language works".
+    """
+    for path in sorted(TESTS.glob("test_*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        asserts = sum(1 for node in ast.walk(tree) if isinstance(node, ast.Assert))
+        raises = sum(
+            1
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in {"raises", "fail", "warns"}
+        )
+        if not asserts and not raises:
+            raise Failure(
+                f"{path.relative_to(ROOT)}: no assertion and no pytest.raises. "
+                "A test that asserts nothing passes forever and protects nothing."
+            )
+
+
+def _pending_files() -> list[Path]:
+    """Files with changes not yet committed, as absolute paths.
+
+    Trope reporting is scoped to the diff on purpose: the point is to catch a habit in
+    the writing being reviewed, not to nag about punctuation that landed months ago and
+    was accepted then. Scoping it to the whole tree would make every review reopen a
+    settled style question.
+    """
+    paths: set[str] = set()
+    for args in (
+        ["git", "diff", "--cached", "--name-only"],
+        ["git", "diff", "--name-only"],
+        ["git", "ls-files", "--others", "--exclude-standard"],
+    ):
+        code, out = _run(args)
+        if code == 0:
+            paths.update(line.strip() for line in out.splitlines() if line.strip())
+    return [ROOT / p for p in sorted(paths) if (ROOT / p).suffix == ".py" and (ROOT / p).exists()]
+
+
+def check_ai_tropes() -> None:
+    """Report AI writing habits in the pending change. Advisory, never fatal.
+
+    These are the calls a human should make, so they warn instead of blocking: an
+    em dash in a comment is a style question, not a defect. Section dividers and
+    trailing whitespace are NOT here - ruff's W rules already fail the gate on those.
+    """
+    for path in _pending_files():
+        text = path.read_text(encoding="utf-8")
+        rel = path.relative_to(ROOT)
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for char, name in TYPOGRAPHIC_UNICODE.items():
+                if char in line:
+                    WARNINGS.append(f"{rel}:{lineno}: {name} - use ASCII punctuation in code")
+            # Comments only, and never this file: the pattern below contains its own
+            # search terms, so scanning it would be a permanent false positive.
+            if path.resolve() != Path(__file__).resolve() and re.search(
+                r"(#|//).*\b(TODO|FIXME|XXX)\b", line
+            ):
+                WARNINGS.append(f"{rel}:{lineno}: leftover marker - resolve it or open a task")
+            if re.match(r"^\s*(#|//)\s*[-=*_~]{3,}", line):
+                WARNINGS.append(
+                    f"{rel}:{lineno}: section divider comment - structure speaks for itself"
+                )
 
 
 FAST_CHECKS = (
@@ -211,6 +319,9 @@ FAST_CHECKS = (
     ("parameterized SQL", check_parameterized_sql),
     ("print discipline", check_print_discipline),
     ("modules have tests", check_modules_have_tests),
+    ("tests assert something", check_tests_assert_something),
+    ("git hooks enabled", check_git_hooks_enabled),
+    ("ai tropes (advisory)", check_ai_tropes),
 )
 
 
@@ -219,8 +330,32 @@ def _run(cmd: list[str]) -> tuple[int, str]:
     return proc.returncode, (proc.stdout + proc.stderr).strip()
 
 
+def check_dependency_audit() -> None:
+    """Audit the locked dependency set for known advisories.
+
+    Deliberately in --full (pre-push), not the fast path: it reaches the network, and a
+    pre-commit hook that needs the network gets bypassed. This project's uv has no audit
+    subcommand, so the lock is exported and pip-audit runs through uvx.
+    """
+    if not _which("uvx"):
+        WARNINGS.append("dependency audit skipped: uvx not found, so advisories were not checked")
+        return
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        requirements = Path(tmp) / "requirements.txt"
+        code, out = _run(
+            ["uv", "export", "--no-emit-project", "--no-hashes", "-o", str(requirements)]
+        )
+        if code != 0:
+            raise Failure(f"dependency audit could not export the lock:\n{out}")
+        code, out = _run(["uvx", "pip-audit", "-r", str(requirements)])
+        if code != 0:
+            raise Failure(f"dependency audit found advisories:\n{out}")
+
+
 def run_full_extras() -> list[str]:
-    """ruff and pytest, when they are installed. Absent tools are skipped, not failed."""
+    """ruff, pytest and the dependency audit. Absent tools are skipped, not failed."""
     problems: list[str] = []
     if _which("ruff"):
         for args, label in (
@@ -233,6 +368,13 @@ def run_full_extras() -> list[str]:
     code, out = _run(["uv", "run", "pytest", "-q", "--tb=line"])
     if code != 0:
         problems.append(f"pytest failed:\n{out}")
+    # The dependency audit is a hard check: known vulnerabilities must block a push.
+    # A missing uvx is a warning, not a failure: the gate must stay usable on a machine
+    # with no network.
+    try:
+        check_dependency_audit()
+    except Failure as exc:
+        problems.append(str(exc))
     return problems
 
 
@@ -268,6 +410,11 @@ def main() -> int:
             # instruction, and an agent that cannot see it will guess.
             print(f"FAIL  {problem}")
             failures.append(problem)
+
+    if WARNINGS:
+        print(f"\n{len(WARNINGS)} advisory finding(s), none blocking:")
+        for warning in WARNINGS:
+            print(f"  warn  {warning}")
 
     if failures:
         print(f"\n{len(failures)} guardrail(s) tripped. Fix them before committing.")
