@@ -1,0 +1,44 @@
+# Scored identity resolution: fuzzy matching on names, dates, and places.
+#
+# Unlike exact_identifier, this strategy does not demand a shared vendor id.
+# It proposes candidates when the evidence is strong enough, and a human decides.
+#
+# Thresholds are fixed by the product owner and are not defaults. Each one trades
+# recall against precision: tighter gates miss real matches but merge fewer strangers.
+#
+# Signals and their gates:
+#   - name similarity >= 0.85 (SequenceMatcher on normalized names)
+#     Names are the strongest signal because they are almost always present and
+#     typos are common. 0.85 tolerates "John Doe" vs "Jon Doe" but rejects
+#     "John Doe" vs "Jane Smith".
+#   - birth date within 2 years
+#     GEDCOM dates are fuzzy ("ABT 1900", "BET 1899 AND 1901"). A 2-year window
+#     absorbs recording error without collapsing distinct generations.
+#   - birth place within 25 km
+#     Places often lack coordinates. When either place has no lat/long, the
+#     proximity signal is skipped and noted in the evidence. 25 km is roughly
+#     the distance between a village and its market town.
+#
+# Scoring:
+#   Weights: name=0.5, date=0.3, place=0.2 (sum=1.0).
+#   When a signal is missing, weights are renormalized over the remaining signals.
+#   The combined score must clear the emit threshold (0.7) AND each available
+#   signal must pass its own gate. A pair with name=0.9, date=1 year, but
+#   place=30 km is rejected because the place gate fails.
+#
+# Output is candidates, not links. Accepting one is a human decision.
+id: scored
+kind: join
+title: Scored identity resolution on names, dates, and places
+strategy: scored
+score: 0.7
+thresholds:
+  name_similarity: 0.85
+  birth_date_years: 2
+  birth_place_km: 25
+weights:
+  name: 0.5
+  date: 0.3
+  place: 0.2
+emit_threshold: 0.7
+output: candidate
