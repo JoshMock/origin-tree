@@ -1,0 +1,83 @@
+name: nightly source probe
+
+# Every declared URL in sources/**/*.yaml gets a HEAD request (with a one-byte
+# Range GET fallback when a server refuses HEAD), and the verdicts are published
+# so a human can read yesterday's answer in one page:
+#
+#   probe branch -> probe/summary.md   the report, newest snapshot only
+#                -> probe/index.json   the raw per-URL result, with timestamps
+#
+# The job stays green when a source fails. A red run every night because one
+# archive is down would train its reader to ignore red, which is the failure mode
+# this repo keeps running into; the signal lives in the summary and in the
+# annotations above it instead.
+#
+# Cost: about a minute per run, roughly 30 minutes a month, inside the free
+# Actions allowance - there is no paid resource here.
+
+on:
+  schedule:
+    # 06:17 UTC daily. An off-the-hour minute avoids the queue that forms at :00.
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install the project
+        run: uv sync --frozen
+
+      - name: Probe every declared source URL
+        run: uv run genealogy probe --out catalog/index.json
+
+      - name: Render the summary
+        run: |
+          set -euo pipefail
+          python3 scripts/probe_summary.py catalog/index.json | tee summary.md
+          {
+            echo "## Nightly source probe"
+            echo
+            cat summary.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Annotate failures
+        run: |
+          set -euo pipefail
+          failed="$(python3 -c "import json; print(', '.join(e['id'] for e in json.load(open('catalog/index.json'))['entries'] if e['freshness'] == 'failed'))")"
+          if [ -n "$failed" ]; then
+            echo "::warning title=source probe::$failed did not answer. See the job summary."
+          else
+            echo "Every declared URL answered."
+          fi
+
+      - name: Publish the snapshot to the probe branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/snapshot/probe
+          cp catalog/index.json /tmp/snapshot/probe/index.json
+          cp summary.md /tmp/snapshot/probe/summary.md
+          cd /tmp/snapshot
+          git init -q -b probe
+          git config user.name "origin-tree probe"
+          git config user.email "probe@users.noreply.github.com"
+          git add -A
+          git commit -q -m "probe: freshness snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # The branch holds one snapshot, not a history: yesterday's answer is
+          # not worth keeping, and a force-push keeps it one commit deep.
+          git push --force -q origin probe

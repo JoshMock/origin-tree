@@ -77,7 +77,18 @@ claim from `ok`. The overseeing agency's homepage deliberately does not stand in
 answers HTTP 200 and holds no records, so declaring it would buy a green badge over an empty source.
 
 A tier-2 fetchability probe (`genealogy probe`) HEADs every URL declared in the source manifests
-and writes `catalog/index.json` with a per-source freshness signal. A dead URL visibly demotes its
+and writes `catalog/index.json` with a per-source freshness signal. **A GitHub Action runs it every
+night** ([`.github/workflows/probe.yml`](.github/workflows/probe.yml), 06:17 UTC) and publishes the
+answer to the `probe` branch as `probe/summary.md` (readable) and `probe/index.json` (the raw
+per-URL result), so a reader can see yesterday's verdict without running anything: `git fetch origin
+probe && git show origin/probe:probe/summary.md`. The job stays green when a source fails and raises
+an annotation instead — a nightly red run would train its reader to ignore red. About a minute a run,
+inside the free Actions allowance. If the publish step ever fails on permissions, set *Settings →
+Actions → General → Workflow permissions* to read and write, which is what lets the job push its own
+branch. `python3 scripts/probe_summary.py catalog/index.json [--strict]` renders the same report
+locally.
+
+A dead URL visibly demotes its
 entry's freshness badge to `failed` instead of silently breaking a build; a source with no URLs or
 an unparseable manifest is recorded as `unknown`. **What counts as dead matters:** a 404 or 410 is a
 dead endpoint and demotes the entry, while 401/403/429 mean the host answered and access is merely
