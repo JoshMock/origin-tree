@@ -17,10 +17,10 @@ provider: USGenWeb volunteers
 acquisition:
   method: scrape
   urls:
-    # USGenWeb Archives cemetery project landing; the per-county pages sit
-    # behind this.
-    # endpoint not probed yet; verify before adapter work
-    - https://www.usgenweb.org/cemeteries/
+    # USGenWeb main site; cemetery data is decentralized across state/county
+    # project sites with no central landing page.
+    # probed 2026-10-27: HTTP 200
+    - https://www.usgenweb.org/
   auth: none
   size_estimate: a few KB per county page; the full corpus is large and unindexed
   refresh: as volunteers add entries

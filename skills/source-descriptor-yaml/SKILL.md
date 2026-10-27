@@ -97,6 +97,10 @@ provenance:
 - `urls` must contain the endpoint you actually tested. Put the date you tested it in a comment.
   **A URL in code is a failed review.** The repo's check greps for `https?://` in source files.
 - `params` should include only what the adapter sends. If the API needs `fo=json`, say so.
+- Every URL in `urls` must answer a bare request on its own, because the fetchability probe
+  (`genealogy probe`) requests exactly that. A parameterised endpoint (one that returns 400 or 404
+  without a query) belongs in the adapter's call and in a comment, never in `urls` — otherwise the
+  probe demotes a source that works, which is as misleading as a dead URL wearing a fresh badge.
 - `auth: none` is the common case. If a key is needed, say where it comes from and never commit it.
 - `size_estimate` and `refresh` are honest guesses that help someone decide whether to run it. Say
   "unknown" rather than inventing precision.

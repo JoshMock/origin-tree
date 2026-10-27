@@ -50,11 +50,11 @@ Ingest is idempotent: the canonical tables carry primary keys and inserts use `O
 NOTHING`, so re-running an adapter does not duplicate rows. Note that `CREATE TABLE IF NOT EXISTS`
 means an existing database does not gain the keys — rebuild rather than migrate.
 
-The catalog has begun: twelve source descriptors exist, grouped by country and kind. Five are open,
-five carry terms nobody has read yet, and two are viewable but not redistributable (the UK census via
-Findmypast, and Find a Grave). Every descriptor points at the data and states what its licence
-actually allows; none vendors a record. That mix is the point — the catalog records why a source
-cannot ship, not only the ones that can.
+The catalog has begun: twenty-two source descriptors exist, grouped by country and kind. Ten are
+open, nine carry terms nobody has read yet, and three are viewable but not redistributable (the UK
+census via Findmypast, Find a Grave, and FamilySearch). Every descriptor points at the data and
+states what its licence actually allows; none vendors a record. That mix is the point — the catalog
+records why a source cannot ship, not only the ones that can.
 
 A tier-2 fetchability probe (`genealogy probe`) HEADs every URL declared in the source manifests
 and writes `catalog/index.json` with a per-source freshness signal. A dead URL visibly demotes its

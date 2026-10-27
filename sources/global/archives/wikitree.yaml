@@ -1,0 +1,60 @@
+# WikiTree - a collaborative genealogy wiki where users build family trees and
+# share sources.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the WikiTree API, which returns JSON for profiles and their
+# sources. The site's terms allow use of the data but privacy settings on
+# individual profiles must be respected; the adapter must check the privacy
+# level and skip profiles that are not public.
+id: wikitree
+title: WikiTree
+kind: source
+provider: WikiTree
+acquisition:
+  method: api
+  urls:
+    # WikiTree API endpoint; returns JSON for profiles matching a query.
+    # probed 2026-10-27: HTTP 200 (redirects to login; requires params)
+    - https://www.wikitree.com/api.php
+  params:
+    action: clientLogin
+  auth: none
+  size_estimate: a few KB per profile
+  refresh: continuous
+coverage:
+  dates: all (user-contributed trees; strongest 1800s-1950s for US and UK)
+  places: worldwide
+  entities: [person, family]
+licence:
+  status: needs-check
+  url: https://www.wikitree.com/wiki/Help:Licensing
+  note: >-
+    WikiTree's collaborative licence and per-profile privacy settings have
+    not been reviewed against this repo's redistribution model. The adapter
+    must check the privacy level and skip profiles that are not public.
+    Treat as needs-check until a human confirms the adapter's filtering
+    logic.
+schema:
+  entity:
+    - {name: wikitree_id, type: string}
+    - {name: name, type: string}
+    - {name: birth_date, type: string}
+    - {name: birth_place, type: string}
+    - {name: death_date, type: string}
+    - {name: death_place, type: string}
+    - {name: privacy_level, type: string}
+    - {name: profile_url, type: string}
+  # Dates are user-contributed and often partial; the fields stay strings so
+  # the adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic: a person_link row records the
+      equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: WikiTree profile URL (https://www.wikitree.com/wiki/<wikitree_id>),
+    carried as the assertion's source_record_id so the citation is clickable

@@ -1,0 +1,59 @@
+# BLM General Land Office records - land patents and surveys from the General
+# Land Office, now managed by the Bureau of Land Management.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the GLO Records website, which provides a searchable interface
+# to the land patents and surveys. The records are US Government work and
+# public domain; the adapter uses the website to locate the patent record and
+# the associated survey plat.
+id: blm_general_land_office
+title: BLM General Land Office records
+kind: source
+provider: Bureau of Land Management
+acquisition:
+  method: api
+  urls:
+    # GLO Records search page; the per-patent URL is constructed from the
+    # search results.
+    # probed 2026-10-27: HTTP 200
+    - https://glorecords.blm.gov/
+  auth: none
+  size_estimate: a few KB per record view; no bulk download path documented
+  refresh: continuous
+coverage:
+  dates: 1780s-present (strongest 1800s-1900s for homestead and cash patents)
+  places: United States (public land states)
+  entities: [land_patent, survey]
+licence:
+  status: open
+  url: https://www.archives.gov/open
+  note: >-
+    US Government work, public domain. The land patents and the GLO Records
+    metadata are public-domain; the adapter records the patent ID so the
+    citation points at the record.
+schema:
+  entity:
+    - {name: patent_id, type: string}
+    - {name: patentee_name, type: string}
+    - {name: issue_date, type: string}
+    - {name: state, type: string}
+    - {name: land_office, type: string}
+    - {name: township, type: string}
+    - {name: range, type: string}
+    - {name: section, type: string}
+    - {name: acres, type: string}
+    - {name: document_url, type: string}
+  # Acres are often fractional; the field stays a string so the adapter does
+  # not have to parse it.
+joins:
+  - target: gedcom
+    via: >-
+      name + state + land office. Never automatic: a person_link row records
+      the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: GLO Records patent URL, carried as the assertion's
+    source_record_id so the citation is clickable

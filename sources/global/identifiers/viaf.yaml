@@ -1,0 +1,62 @@
+# VIAF - the Virtual International Authority File, a merged authority file of
+# personal and corporate names from libraries worldwide.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the VIAF search API and the per-entity API, both keyless.
+# The data is CC0; the adapter uses it for name resolution (matching a person
+# name to a stable identifier) rather than as a primary data source.
+id: viaf
+title: VIAF
+kind: source
+provider: OCLC
+acquisition:
+  method: api
+  urls:
+    # VIAF search API; returns XML or JSON for names matching a query.
+    # probed 2026-10-27: HTTP 200 (with User-Agent)
+    - https://viaf.org/viaf/search
+  # The per-entity API (https://viaf.org/viaf/<viaf_id>) is deliberately NOT
+  # listed above: it is a parameterised endpoint that requires a VIAF ID and
+  # does not answer a bare request. The probe's contract is that every declared
+  # URL answers on its own; a template belongs in the adapter's call and in a
+  # comment, not in this list.
+  params:
+    query: local.personalNames all "smith"
+    sortKeys: holdingscount
+    httpAccept: application/json
+  auth: none
+  size_estimate: a few KB per search; per-entity records are larger
+  refresh: continuous
+coverage:
+  dates: all (personal and corporate names from antiquity to present)
+  places: worldwide
+  entities: [person, organization]
+licence:
+  status: open
+  id: cc0-1.0
+  url: https://viaf.org/viaf/help/terms/
+  note: >-
+    VIAF data is CC0. The adapter records the VIAF ID so the citation points
+    at the authority record.
+schema:
+  entity:
+    - {name: viaf_id, type: string}
+    - {name: name, type: string}
+    - {name: birth_date, type: string}
+    - {name: death_date, type: string}
+    - {name: nationality, type: string}
+    - {name: sources, type: string}
+  # Dates are often "1850" or "ca. 1900"; the fields stay strings so the
+  # adapter does not have to parse them.
+joins:
+  - target: gedcom
+    via: >-
+      name + date. Never automatic: a person_link row records the equivalence
+      and names who asserted it.
+provenance:
+  required: true
+  record_pointer: VIAF URL (https://viaf.org/viaf/<viaf_id>), carried as the
+    assertion's source_record_id so the citation is clickable

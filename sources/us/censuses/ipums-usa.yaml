@@ -16,10 +16,10 @@ provider: University of Minnesota Population Center
 acquisition:
   method: api
   urls:
-    # IPUMS extract API landing; the authenticated extract endpoint sits
-    # behind this and requires a registered key.
-    # endpoint not probed yet; verify before adapter work
-    - https://api.ipums.org/
+    # IPUMS developer portal; the authenticated extract API sits behind this
+    # and requires a registered key.
+    # probed 2026-10-27: HTTP 200
+    - https://developer.ipums.org/
   auth: api_key
   size_estimate: a few MB per extract; full historical samples are larger
   refresh: annual

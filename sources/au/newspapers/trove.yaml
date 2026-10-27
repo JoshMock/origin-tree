@@ -17,9 +17,9 @@ provider: National Library of Australia
 acquisition:
   method: api
   urls:
-    # Trove API v2 landing; the per-zone search endpoint sits behind this.
-    # endpoint not probed yet; verify before adapter work
-    - https://api.trove.nla.gov.au/
+    # Trove API v3 base; the per-zone search endpoint sits behind this.
+    # probed 2026-10-27: HTTP 200 (v3 API; v2 returns 410 Gone)
+    - https://api.trove.nla.gov.au/v3/
   params:
     zone: newspaper
     encoding: json

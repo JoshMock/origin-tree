@@ -1,0 +1,68 @@
+# Internet Archive - digitised books, newspapers, audio, video and web captures
+# at archive.org.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the archive.org advanced search API and the scrape endpoint,
+# both keyless. The collection is mixed: some items are public-domain scans,
+# others are borrow-only or rights-reserved. The adapter must check the
+# per-item licence field rather than assume a blanket clearance.
+id: internet_archive
+title: Internet Archive
+kind: source
+provider: Internet Archive
+acquisition:
+  method: bulk_download
+  urls:
+    # Advanced search API; returns JSON for items matching a query.
+    # probed 2026-10-27: HTTP 200
+    - https://archive.org/advancedsearch.php
+  # The scrape endpoint for large result sets is deliberately NOT listed above:
+  # https://archive.org/services/search/v1/scrape answers HTTP 400 to a bare
+  # request and only works with a query, so declaring it as a URL would make the
+  # fetchability probe mark a working source as dead. The probe's contract is
+  # that every declared URL answers on its own; a parameterised endpoint belongs
+  # in the adapter's call, not in this list.
+  params:
+    q: collection:genealogy OR collection:usgenweb
+    fl[]: identifier,title,mediatype,year
+    output: json
+  auth: none
+  size_estimate: a few KB per search; bulk item downloads are tens of MB to GB
+  refresh: continuous
+coverage:
+  dates: all (strongest 1800s-1920s for public-domain books and newspapers)
+  places: worldwide
+  entities: [book, newspaper_page, audio, video, web_capture]
+licence:
+  status: needs-check
+  url: https://archive.org/about/terms.php
+  note: >-
+    Mixed per item: some scans are public-domain or CC-licensed, others are
+    borrow-only or rights-reserved. The adapter must read the per-item
+    licence field and skip items that do not permit redistribution. Treat
+    the collection as needs-check until a human confirms the adapter's
+    filtering logic.
+schema:
+  entity:
+    - {name: identifier, type: string}
+    - {name: title, type: string}
+    - {name: mediatype, type: string}
+    - {name: year, type: string}
+    - {name: collection, type: string}
+    - {name: description, type: string}
+    - {name: licence, type: string}
+    - {name: url, type: string}
+  # Years are often "1850" or "ca. 1900"; the field stays a string so the
+  # adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name match against OCR or metadata. Never automatic identity: a mention
+      is a source fact, not a link. A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: Internet Archive item URL (https://archive.org/details/<identifier>),
+    carried as the assertion's source_record_id so the citation is clickable

@@ -1,0 +1,60 @@
+# FamilySearch - the LDS Church's genealogical records: indexed names, images,
+# family trees and historical records.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the FamilySearch API, which requires a free developer account
+# and OAuth2. The API returns JSON for indexed records, images and tree data.
+# The terms of use forbid redistribution of the data; the adapter must not
+# cache record content and must record the FamilySearch URL so a reader can
+# revisit the page themselves.
+id: familysearch
+title: FamilySearch
+kind: source
+provider: The Church of Jesus Christ of Latter-day Saints
+acquisition:
+  method: api
+  urls:
+    # FamilySearch API root; the per-record endpoints sit behind this.
+    # probed 2026-10-27: HTTP 200 (root), HTTP 401 (requires OAuth token)
+    - https://api.familysearch.org/platform/
+  params:
+    Accept: application/json
+  auth: oauth
+  size_estimate: a few KB per record; image retrievals are larger
+  refresh: continuous
+coverage:
+  dates: all (strongest 1800s-1950s for US and UK records)
+  places: worldwide
+  entities: [person, family, record, image]
+licence:
+  status: restricted
+  url: https://www.familysearch.org/en/legal/terms
+  note: >-
+    Viewable under FamilySearch's free account terms but not redistributable:
+    the terms of use forbid copying indexed records, images or tree data into
+    a downstream dataset. The adapter must not cache the record content; it
+    records the FamilySearch URL so a reader can revisit the page themselves.
+schema:
+  entity:
+    - {name: person_id, type: string}
+    - {name: name, type: string}
+    - {name: sex, type: string}
+    - {name: birth_date, type: string}
+    - {name: birth_place, type: string}
+    - {name: death_date, type: string}
+    - {name: death_place, type: string}
+    - {name: record_url, type: string}
+  # Dates are user-contributed or indexed from images and often partial; the
+  # fields stay strings so the adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic: a person_link row records the
+      equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: FamilySearch record URL, carried as the assertion's
+    source_record_id so the citation is clickable

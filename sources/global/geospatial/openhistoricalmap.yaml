@@ -1,0 +1,60 @@
+# OpenHistoricalMap - a collaborative map of historical places, boundaries,
+# routes and features, built on OpenStreetMap technology.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the Overpass API (or the OHM-specific Overpass instance when
+# available), which returns JSON for map features matching a query. The data
+# is CC0; the adapter uses it for place resolution (matching a historical
+# place name to coordinates and a boundary) rather than as a primary data
+# source.
+id: openhistoricalmap
+title: OpenHistoricalMap
+kind: source
+provider: OpenHistoricalMap community
+acquisition:
+  method: bulk_download
+  urls:
+    # OHM website; the Overpass API endpoint is documented at
+    # https://wiki.openstreetmap.org/wiki/Overpass_API
+    # probed 2026-10-27: HTTP 200 (website), HTTP 200 (capabilities)
+    - https://www.openhistoricalmap.org/
+    - https://www.openhistoricalmap.org/api/capabilities
+  params:
+    data: "[out:json];node(historic)(51.5,-0.1,51.6,0.0);out 1;"
+  auth: none
+  size_estimate: a few KB per query; full planet dump is tens of GB
+  refresh: continuous
+coverage:
+  dates: all (historical places and boundaries from antiquity to present)
+  places: worldwide
+  entities: [place, boundary, route]
+licence:
+  status: open
+  id: cc0-1.0
+  url: https://www.openhistoricalmap.org/copyright
+  note: >-
+    OHM data is CC0. The adapter records the OHM element ID so the citation
+    points at the map feature.
+schema:
+  entity:
+    - {name: ohm_id, type: string}
+    - {name: name, type: string}
+    - {name: lat, type: string}
+    - {name: lon, type: string}
+    - {name: start_date, type: string}
+    - {name: end_date, type: string}
+    - {name: feature_type, type: string}
+  # Dates are often "1850" or "ca. 1900"; the fields stay strings so the
+  # adapter does not have to parse them.
+joins:
+  - target: gedcom
+    via: >-
+      place name + date range. Never automatic: a place_link row records the
+      equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: OHM element URL (https://www.openhistoricalmap.org/way/<ohm_id>),
+    carried as the assertion's source_record_id so the citation is clickable

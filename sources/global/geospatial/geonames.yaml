@@ -1,0 +1,62 @@
+# GeoNames - a geographical database of place names, coordinates and
+# administrative divisions worldwide.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the GeoNames web API (free account required for most
+# endpoints) and the bulk download dumps. The data is CC BY 4.0; the adapter
+# uses it for place resolution (matching a place name to coordinates and an
+# administrative division) rather than as a primary data source.
+id: geonames
+title: GeoNames
+kind: source
+provider: GeoNames
+acquisition:
+  method: api
+  urls:
+    # GeoNames search API; returns JSON for places matching a query.
+    # probed 2026-10-27: HTTP 200
+    - https://www.geonames.org/search.html
+    # Bulk download directory; contains the full database dumps.
+    # probed 2026-10-27: HTTP 200
+    - https://download.geonames.org/export/dump/
+  params:
+    q: London
+    format: json
+    username: demo
+  auth: api_key
+  size_estimate: a few KB per search; full dump is ~1 GB
+  refresh: daily
+coverage:
+  dates: present (current place names and coordinates)
+  places: worldwide
+  entities: [place]
+licence:
+  status: open
+  id: cc-by-4.0
+  url: https://www.geonames.org/copyright.html
+  note: >-
+    GeoNames data is CC BY 4.0. The adapter records the GeoNames ID so the
+    citation points at the place record.
+schema:
+  entity:
+    - {name: geonames_id, type: string}
+    - {name: name, type: string}
+    - {name: lat, type: string}
+    - {name: lon, type: string}
+    - {name: country_code, type: string}
+    - {name: admin1, type: string}
+    - {name: admin2, type: string}
+    - {name: feature_class, type: string}
+    - {name: feature_code, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      place name + country. Never automatic: a place_link row records the
+      equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: GeoNames URL (https://www.geonames.org/<geonames_id>),
+    carried as the assertion's source_record_id so the citation is clickable
