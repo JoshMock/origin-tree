@@ -14,11 +14,14 @@ import duckdb
 
 _CLAIMS_SQL = """
 SELECT a.predicate, a.object_id, a.source_id, a.source_record_id, a.confidence, a.method,
-       e.type AS event_type, e.date_start AS event_date, p.name AS place_name
+       e.type AS event_type, e.date_start AS event_date, p.name AS place_name,
+       pg.title AS page_title, pg.publication_date AS page_date, pg.snippet AS page_snippet,
+       pg.page_url AS page_url
 FROM assertion a
 LEFT JOIN event e ON a.predicate = 'has_event' AND e.event_id = a.object_id
 LEFT JOIN place p ON (a.predicate = 'has_event' AND e.place_id = p.place_id)
                   OR (a.predicate IN ('birthplace', 'deathplace') AND p.place_id = a.object_id)
+LEFT JOIN page pg ON a.predicate = 'mentioned_in' AND pg.page_id = a.object_id
 WHERE a.subject_id = ?
 ORDER BY a.predicate, e.date_start, a.object_id
 """
@@ -43,6 +46,7 @@ _LABELS = {
     "mother": "mother",
     "spouse": "spouse",
     "occupation": "occupation",
+    "mentioned_in": "mentioned in",
 }
 
 
@@ -57,18 +61,34 @@ def _sex_label(sex: str | None) -> str | None:
 
 
 def _describe_claim(row: tuple) -> str:
-    predicate, obj, _source, _record, _confidence, _method, event_type, event_date, place = row
+    predicate = row[0]
+    obj = row[1]
+    event_type = row[6]
+    event_date = row[7]
+    place = row[8]
+    page_title = row[9] if len(row) > 9 else None
+    page_date = row[10] if len(row) > 10 else None
+    page_snippet = row[11] if len(row) > 11 else None
     if predicate == "has_event":
         parts = [event_type or "Event"]
         if event_date:
             parts.append(str(event_date))
         if place:
             parts.append(str(place))
-        return " — ".join(parts)
+        return " - ".join(parts)
     if predicate == "has_name":
         return str(obj)
     if predicate in ("birthplace", "deathplace") and place:
         return str(place)
+    if predicate == "mentioned_in":
+        parts = []
+        if page_title:
+            parts.append(str(page_title))
+        if page_date:
+            parts.append(str(page_date))
+        if page_snippet:
+            parts.append(repr(str(page_snippet)))
+        return " - ".join(parts) if parts else str(obj)
     if predicate in _LABELS:
         return str(obj)
     return f"{predicate}: {obj}"
@@ -113,7 +133,7 @@ def person_report(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None
         lines.append("Same individual as")
         for other_id, other_name, method, confidence, count, link_source in linked:
             lines.append(f"      {other_name}  ({method}, {confidence})")
-            lines.append(f"      person_id {other_id} — {count} claim(s)")
+            lines.append(f"      person_id {other_id}  -  {count} claim(s)")
             lines.append(f"      source {link_source} [person_link]")
         lines.append("      run `genealogy person <person_id>` on a linked id to read its claims")
     return "\n".join(lines)

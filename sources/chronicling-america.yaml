@@ -1,0 +1,81 @@
+# Chronicling America - digitised US newspapers at the Library of Congress.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter in
+# src/genealogy/chronicling.py reads this file and does the work; nothing here
+# hardcodes a URL in code.
+#
+# Access choice: the modern collections API, not the legacy search endpoint.
+# The legacy endpoint (chroniclingamerica.loc.gov/search/pages/results/)
+# returns HTTP 404 as of 2026-10-26; every tutorial that still points at it
+# is out of date. The modern endpoint is keyless and returns JSON with
+# fo=json.
+id: chronicling_america
+title: Chronicling America
+kind: source
+provider: Library of Congress
+acquisition:
+  method: api
+  urls:
+    - https://www.loc.gov/collections/chronicling-america/
+  params:
+    fo: json
+  auth: none
+  size_estimate: a few KB per search, ~1 KB per word-coordinates fetch
+  refresh: continuous
+  # The row cap is the per-query maximum the adapter asks for. The API allows
+  # up to 160; 20 keeps each fetch small and is the owner's chosen default.
+  row_cap: 20
+  # The date window the adapter places around each known event date for the
+  # person. Mirrors the +/- 2 year threshold used by the identity-matching
+  # recipes on purpose, so there is one window number in the system rather
+  # than two.
+  date_window_years: 2
+  # Cold queries have been measured at 13.6 s and one attempt exceeded 30 s.
+  # A 60 s timeout with one retry is the honest setting.
+  timeout_seconds: 60
+  retries: 1
+coverage:
+  dates: 1756-1963
+  places: United States
+  entities: [newspaper_page]
+licence:
+  status: open
+  url: https://www.loc.gov/collections/chronicling-america/
+  note: >-
+    Pre-1929 pages are public domain. For later items the Library of Congress
+    places the final rights assessment on the user; the adapter records the
+    page URL so a reader can check the rights statement themselves rather
+    than the adapter asserting a blanket clearance.
+schema:
+  entity:
+    - {name: resource_id, type: string}
+    - {name: page_url, type: string}
+    - {name: title, type: string}
+    - {name: publication_date, type: date}
+    - {name: snippet, type: string}
+    - {name: image_url, type: string}
+  # The predicate the adapter emits for a mention. A mention is a fact about
+  # a page, not a fact the person did anything; the assertion's object_id is
+  # the page row's id.
+  mention_predicate: mentioned_in
+  # Confidence and method recorded on the assertion.
+  confidence: inferred
+  method: chronicling_america_name_match
+  # The post-filter reads word_coordinates_url and keeps only pages whose
+  # OCR snippet actually contains the searched name. The search index matches
+  # loosely; without this filter the hit list fills with noise.
+  post_filter:
+    source_field: word_coordinates_url
+    snippet_field: relevant_snippet
+    tag_open: "[[tag]]"
+    tag_close: "[[/tag]]"
+joins:
+  - target: gedcom
+    via: >-
+      name match against OCR. Never automatic identity: a mention is a page
+      fact, not a link. A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the LOC page URL, carried as the assertion's source_record_id
+    so the citation is clickable

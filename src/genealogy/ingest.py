@@ -1,24 +1,24 @@
-"""GEDCOM → canonical tables, with an assertion per fact.
+"""GEDCOM -> canonical tables, with an assertion per fact.
 
 The rule this module exists to enforce: a GEDCOM line never lands in the database as a line. Every
 fact becomes a row in ``person``, ``person_name``, ``event`` or ``assertion``, and every assertion
 names the GEDCOM record it came from. A fact whose only source is a GEDCOM record is visibly
-unsourced rather than silently trusted — that is the product claim, and it falls out of the schema
+unsourced rather than silently trusted  -  that is the product claim, and it falls out of the schema
 instead of being a rule someone remembers to apply.
 
 Two decisions worth knowing:
 
 **Unknown event types are kept.** The spike's worst bug was dropping ``1 EVEN`` / ``2 TYPE ...``
-records, which is how Ancestry exports carry custom events — and in the demo file the dropped event
+records, which is how Ancestry exports carry custom events  -  and in the demo file the dropped event
 was the one that pointed at a newspaper. Any ``EVEN`` record becomes an event whose ``type`` is the
 ``TYPE`` value, or ``"Other"`` when absent. Nothing is discarded.
 
 **Ids are content hashes.** Re-running an import produces the same ids, so a rebuilt database is
-comparable to the old one. ``assertion_id`` hashes (subject, predicate, object, source) — the spike's
+comparable to the old one. ``assertion_id`` hashes (subject, predicate, object, source)  -  the spike's
 sequential ids broke as soon as the load order changed.
 
-An event's ``source_id`` lives on the assertion that links the person to it, because ``Event`` — like
-``Person`` — is a derived entity with no single owner. That is a deliberate design choice, not a gap:
+An event's ``source_id`` lives on the assertion that links the person to it, because ``Event``  -  like
+``Person``  -  is a derived entity with no single owner. That is a deliberate design choice, not a gap:
 provenance belongs on the assertion so that a second dataset describing the same person adds evidence
 rather than fighting over who owns the row. See decision 8 in the plan.
 
@@ -71,6 +71,7 @@ class IngestResult:
     people: list[dict] = field(default_factory=list)
     names: list[dict] = field(default_factory=list)
     places: list[dict] = field(default_factory=list)
+    pages: list[dict] = field(default_factory=list)
     events: list[dict] = field(default_factory=list)
     participations: list[dict] = field(default_factory=list)
     relationships: list[dict] = field(default_factory=list)
@@ -84,6 +85,7 @@ class IngestResult:
             "people": len(self.people),
             "names": len(self.names),
             "places": len(self.places),
+            "pages": len(self.pages),
             "events": len(self.events),
             "participations": len(self.participations),
             "relationships": len(self.relationships),
@@ -246,6 +248,7 @@ def insert(conn, result: IngestResult, source_id: str) -> None:
         "person": result.people,
         "person_name": result.names,
         "place": result.places,
+        "page": result.pages,
         "event": result.events,
         "participation": result.participations,
         "relationship": result.relationships,

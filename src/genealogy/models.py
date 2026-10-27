@@ -128,7 +128,7 @@ class PersonLink(BaseModel):
 
     v0 carries curated links only: a person (or a later pipeline) asserts the
     equivalence and the row records who asserted it. No matching algorithm runs
-    here — identity-resolution thresholds are a deliberate human decision, not a
+    here  -  identity-resolution thresholds are a deliberate human decision, not a
     default. Pairs are stored in ascending id order so one link cannot be
     recorded twice in mirror image.
     """
@@ -157,7 +157,7 @@ class PersonIdentifier(BaseModel):
 
     ``scheme`` names the identifier system (``wikidata``, ``familysearch``,
     ``loc``, ``viaf``). Whether a scheme is safe to match on globally is not
-    decided here — it is declared in the join recipe, because GEDCOM xrefs are
+    decided here  -  it is declared in the join recipe, because GEDCOM xrefs are
     source-scoped and two files both containing ``@I1@`` are not the same person.
     """
 
@@ -168,6 +168,29 @@ class PersonIdentifier(BaseModel):
     value: str = Field(description="The identifier itself, e.g. Q42.")
     source_id: str = Field(description="Which source asserted this identifier.")
     created_at: str
+
+
+class Page(BaseModel):
+    """A newspaper page that mentions a person, kept separate from the person row.
+
+    A mention is a claim about a page, not a claim the person did anything. The
+    page row carries the OCR snippet and the LOC pointer so a reader can verify
+    the mention without re-fetching the collection.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    page_id: str = Field(description="Content hash over (source_id, resource_id).")
+    source_id: str
+    page_url: str = Field(description="LOC page URL; clickable citation target.")
+    title: str = Field(description="Newspaper title as LOC records it.")
+    publication_date: str | None = Field(default=None, description="YYYY-MM-DD when known.")
+    snippet: str | None = Field(
+        default=None,
+        description="OCR snippet with [[tag]] markers around the matched words.",
+    )
+    image_url: str | None = None
+    resource_id: str = Field(description="LOC resource id; stable join key.")
 
 
 class MatchCandidate(BaseModel):
@@ -209,6 +232,7 @@ TABLES: tuple[tuple[str, type[BaseModel]], ...] = (
     ("match_candidate", MatchCandidate),
     ("person_name", PersonName),
     ("place", Place),
+    ("page", Page),
     ("event", Event),
     ("participation", Participation),
     ("relationship", Relationship),

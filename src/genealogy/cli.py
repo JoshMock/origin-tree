@@ -278,10 +278,46 @@ def wikidata(qids: list[str], manifest: Path, database: Path, timeout: int) -> i
     return 0
 
 
+def chronicling(person_id: str, manifest: Path, database: Path, timeout: int | None) -> int:
+    """Search Chronicling America for mentions of one person and load them."""
+    from .chronicling import ingest_person
+    from .ingest import insert
+
+    if not manifest.exists():
+        print(f"error: manifest {manifest} does not exist", file=sys.stderr)
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    conn = _connect(database)
+    try:
+        try:
+            result = ingest_person(conn, person_id, manifest, timeout)
+        except Exception as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        try:
+            insert(conn, result, "chronicling_america")
+        except Exception as exc:
+            print(f"error: inserting rows failed: {exc}", file=sys.stderr)
+            return 1
+    finally:
+        conn.close()
+    counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
+    if not counts:
+        print(f"no mentions found for {person_id}")
+        return 0
+    print(f"chronicling america mentions for {person_id}: {counts}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="genealogy",
-        description="Origin Tree — a genealogy data layer that keeps provenance on every assertion",
+        description="Origin Tree  -  a genealogy data layer that keeps provenance on every assertion",
     )
     parser.add_argument("--version", action="version", version=f"genealogy {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -328,6 +364,14 @@ def main(argv: list[str] | None = None) -> int:
     p_wd.add_argument("--manifest", type=Path, default=Path("sources/wikidata.yaml"))
     p_wd.add_argument("--timeout", type=int, default=30)
     p_wd.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
+    p_ca = sub.add_parser(
+        "chronicling", help="search Chronicling America for mentions of one person"
+    )
+    p_ca.add_argument("person_id")
+    p_ca.add_argument("--manifest", type=Path, default=Path("sources/chronicling-america.yaml"))
+    p_ca.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
+    p_ca.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
     p_identify = sub.add_parser("identify", help="attach an external identifier to a person")
     p_identify.add_argument("person_id")
@@ -385,6 +429,8 @@ def _dispatch(args, parser) -> int:
         return persons(args.database)
     if args.command == "wikidata":
         return wikidata(args.qids, args.manifest, args.database, args.timeout)
+    if args.command == "chronicling":
+        return chronicling(args.person_id, args.manifest, args.database, args.timeout)
     if args.command == "identify":
         return identify(args.person_id, args.scheme, args.value, args.source_id, args.database)
     if args.command == "resolve":
