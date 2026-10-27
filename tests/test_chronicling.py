@@ -304,7 +304,10 @@ def test_ingest_person_end_to_end_with_monkeypatched_network(monkeypatch, manife
         assert "mentioned in" in report
         assert "Alexandria gazette" in report
         assert "1821-05-10" in report
-        assert "[[tag]]WILLIAM[[/tag]]" in report
+        # The report shows readable OCR text: the matched words survive, the API's
+        # [[tag]] markers do not.
+        assert "WILLIAM WAUGH" in report
+        assert "[[tag]]" not in report
         assert "chronicling_america" in report
         assert "chronicling_america_name_match" in report
     finally:

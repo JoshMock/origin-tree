@@ -10,7 +10,48 @@ is what makes the provenance spine checkable by hand.
 
 from __future__ import annotations
 
+import re
+
 import duckdb
+
+#: Width of the snippet window shown in a report. OCR snippets arrive as one long
+#: line and run to about a thousand characters, which drowns every other claim.
+SNIPPET_WIDTH = 240
+
+_TAG_RE = re.compile(r"\[\[/?tag\]\]")
+_WHITESPACE_RE = re.compile(r"\s+")
+
+
+def display_snippet(snippet: str | None, width: int = SNIPPET_WIDTH) -> str | None:
+    """Collapse OCR whitespace and crop a long snippet to a readable window.
+
+    The ``[[tag]]`` markers are stripped because they are an API artefact, not
+    text a reader should see. The window is centred on the first marker rather
+    than taken from the head, because the head of a newspaper column is rarely
+    where the name is and a head-crop would hide the very thing being cited.
+    """
+    if not snippet:
+        return None
+    text = _WHITESPACE_RE.sub(" ", str(snippet)).strip()
+    if not text:
+        return None
+    # Find the first tag before stripping, so we know where to centre the window.
+    # Then strip tags from the full text, so a tag split across the crop boundary
+    # cannot leave a partial ``[[/ta`` behind.
+    marker = _TAG_RE.search(text)
+    original_anchor = marker.start() if marker else 0
+    # Count tag characters before the anchor to adjust the position after stripping.
+    tags_before = sum(len(m.group()) for m in _TAG_RE.finditer(text[:original_anchor]))
+    text = _TAG_RE.sub("", text)
+    anchor = original_anchor - tags_before
+    start = max(0, anchor - width // 3)
+    end = min(len(text), start + width)
+    start = max(0, end - width)
+    cropped = text[start:end].strip()
+    prefix = "..." if start > 0 else ""
+    suffix = "..." if end < len(text) else ""
+    return f"{prefix}{cropped}{suffix}"
+
 
 _CLAIMS_SQL = """
 SELECT a.predicate, a.object_id, a.source_id, a.source_record_id, a.confidence, a.method,
@@ -87,7 +128,9 @@ def _describe_claim(row: tuple) -> str:
         if page_date:
             parts.append(str(page_date))
         if page_snippet:
-            parts.append(repr(str(page_snippet)))
+            trimmed = display_snippet(str(page_snippet))
+            if trimmed:
+                parts.append(repr(trimmed))
         return " - ".join(parts) if parts else str(obj)
     if predicate in _LABELS:
         return str(obj)

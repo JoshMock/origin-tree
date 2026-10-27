@@ -259,7 +259,11 @@ def insert(conn, result: IngestResult, source_id: str) -> None:
         for row in rows:
             columns = ", ".join(f'"{c}"' for c in row)
             placeholders = ", ".join("?" for _ in row)
+            # ON CONFLICT DO NOTHING makes a re-run a no-op instead of a silent
+            # duplication. The tables carry primary keys from schema.PRIMARY_KEYS;
+            # without one there is no conflict to detect and this clause would do
+            # nothing at all, which is why the keys are declared rather than hoped for.
             conn.execute(
-                f'INSERT INTO "{table}" ({columns}) VALUES ({placeholders})',
+                f'INSERT INTO "{table}" ({columns}) VALUES ({placeholders}) ON CONFLICT DO NOTHING',
                 list(row.values()),
             )

@@ -47,6 +47,45 @@ def test_ddl_is_idempotent():
     assert count == len(TABLES)
 
 
+def test_every_key_column_exists_on_its_model():
+    """A key naming a column the model lacks would fail at CREATE TABLE time."""
+    from genealogy.schema import PRIMARY_KEYS
+
+    for name, key in PRIMARY_KEYS.items():
+        model = dict(TABLES)[name]
+        for column in key:
+            assert column in model.model_fields, f"{name} key names unknown column {column}"
+
+
+def test_ddl_declares_primary_keys():
+    """Without a key, a plain INSERT has nothing to conflict with and re-running
+    an adapter silently duplicates its rows."""
+    from genealogy.schema import PRIMARY_KEYS
+
+    for name, key in PRIMARY_KEYS.items():
+        statement = table_ddl(name, dict(TABLES)[name])
+        expected = "PRIMARY KEY (" + ", ".join(f'"{c}"' for c in key) + ")"
+        assert expected in statement, f"{name} DDL is missing {expected}"
+
+
+def test_reinserting_the_same_rows_is_a_no_op():
+    """The whole point of the keys: a second ingest of identical data changes nothing."""
+    from genealogy.ingest import IngestResult, insert
+    from genealogy.models import Person
+
+    conn = duckdb.connect(":memory:")
+    try:
+        conn.execute(ddl())
+        row = Person(person_id="p1", canonical_name="William Pitt Waugh", sex="M")
+        result = IngestResult(people=[row.model_dump()])
+        insert(conn, result, "test")
+        insert(conn, result, "test")
+        count = conn.execute("SELECT count(*) FROM person").fetchone()[0]
+    finally:
+        conn.close()
+    assert count == 1
+
+
 def test_optional_fields_are_nullable():
     from genealogy.models import Person
 
