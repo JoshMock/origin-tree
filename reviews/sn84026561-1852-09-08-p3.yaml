@@ -1,0 +1,106 @@
+# Review file: one obituary, four proposed claims. Status stays `pending` until a
+# person reads it. See README.md in this directory for the format.
+page:
+  page_url: "http://www.loc.gov/resource/sn84026561/1852-09-08/ed-1/?sp=3"
+  title: "Image 3 of Spirit of the age (Raleigh, N.C.), September 8, 1852"
+  publication_date: "1852-09-08"
+  resource_id: "http://www.loc.gov/resource/sn84026561/1852-09-08/ed-1/?sp=3"
+  ocr_source: "https://tile.loc.gov/storage-services/service/ndnp/ncu/batch_ncu_black_ver02/data/sn84026561/00415667802/1852090801/0283.xml"
+  licence: "public domain (pre-1929 US newspaper)"
+
+subject:
+  person_id: "530d078475cc46a2"
+  canonical_name: "William Pitt Waugh"
+  source_name: "Col. William P. Waugh"
+  note: >-
+    The local id comes from the demo GEDCOM ingest. The obituary uses the
+    abbreviated form "William P. Waugh"; the GEDCOM's death date and county
+    agree, which is why this page was selected.
+
+extraction:
+  method: "agent_reading_alto_ocr"
+  model: null
+  extracted_at: "2026-10-27"
+  ocr_quality: >-
+    Poor. The page is a multi-column layout and the ALTO string order interleaves
+    the neighbouring commercial column, so the obituary sentence is split by
+    shipping-market text. Quotes below are transcribed with [sic] where the OCR
+    is wrong; nothing is silently corrected.
+  limitations: >-
+    This obituary names no surviving relatives. It supports place and event
+    claims, not family relationships. A family-link extraction needs an obituary
+    that names kin; this one should not be stretched to prove that case.
+
+claims:
+  - claim_id: "obit-1852-09-08-1"
+    kind: "event"
+    subject_id: "530d078475cc46a2"
+    proposed:
+      event_type: "DEAT"
+      date: "14 Aug 1852"
+      place: "near Wilkesboro, Wilkes County, North Carolina"
+      participation_role: "principal"
+      assertion_predicate: "has_event"
+    evidence_quote: >-
+      At his residence, near Wilkesboro, N. C., on the evening of the 14th ultimo.
+      Col. William P. Waugh, in the 77th year of his age.
+    confidence: "high"
+    review:
+      status: "pending"
+      reviewer: null
+      note: null
+
+  - claim_id: "obit-1852-09-08-2"
+    kind: "attribute"
+    subject_id: "530d078475cc46a2"
+    proposed:
+      predicate: "native_of"
+      place: "York, now Adams County, Pennsylvania"
+      note: >-
+        The GEDCOM already records a birth on 28 April 1775 in Adams County,
+        Pennsylvania. This corroborates the place and supplies no date, so it is
+        proposed as an attribute rather than a second birth event.
+    evidence_quote: >-
+      Col. Waugh was a native of York, now Adams county, Penn.
+    confidence: "high"
+    review:
+      status: "pending"
+      reviewer: null
+      note: null
+
+  - claim_id: "obit-1852-09-08-3"
+    kind: "event"
+    subject_id: "530d078475cc46a2"
+    proposed:
+      event_type: "Emigration"
+      date: "December 1803"
+      place: "Wilkesboro, North Carolina"
+      participation_role: "principal"
+      assertion_predicate: "has_event"
+    evidence_quote: >-
+      [He] emigrated to [Wilkesboro], N. C., in December, 1803, where he
+      established [himself].
+    confidence: "high"
+    review:
+      status: "pending"
+      reviewer: null
+      note: "OCR renders the place as 'RTilksbvr6'; read from the following clause and the death place."
+
+  - claim_id: "obit-1852-09-08-4"
+    kind: "attribute"
+    subject_id: "530d078475cc46a2"
+    proposed:
+      predicate: "funeral_attended_by"
+      object: "Masonic Fraternity"
+      note: >-
+        The source says the remains were followed by the Masonic Fraternity. That
+        is evidence of the funeral, not proof of membership, so the predicate is
+        deliberately narrow.
+    evidence_quote: >-
+      His remains were followed to their last [resting] place, by the Masonic
+      Fraternity, and a large concourse of mourning friends.
+    confidence: "medium"
+    review:
+      status: "pending"
+      reviewer: null
+      note: "Reading order is broken by the adjacent column; verify against the page image."

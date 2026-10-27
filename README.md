@@ -34,6 +34,11 @@ keeps only pages whose OCR actually contains the name, and records each as a `pa
 `person --mentioned_in--> page` assertion (`inferred`). `genealogy person <id>` prints the snippet
 and a clickable LOC URL. A name match is not an identity, so it never writes a `person_link`.
 
+Reading claims out of the text is a separate, human-reviewed step. A file under `reviews/` lists
+what was extracted from one source record, the sentence each claim rests on, and leaves every claim
+`pending`; nothing in that directory is loaded into the database automatically. The first example is
+the 1852 obituary of William Pitt Waugh, which yields place and event claims but names no relatives.
+
 Ingest is idempotent: the canonical tables carry primary keys and inserts use `ON CONFLICT DO
 NOTHING`, so re-running an adapter does not duplicate rows. Note that `CREATE TABLE IF NOT EXISTS`
 means an existing database does not gain the keys — rebuild rather than migrate.
@@ -92,6 +97,7 @@ transforms/           normalisation logic
 joins/                join recipes and identifier bridges
 pipelines/            end-to-end pipelines
 examples/             worked examples on public data
+reviews/              extracted claims awaiting a person's accept/reject
 catalog/              generated catalog artifacts
 skills/               contributor guides, starting with source-descriptor-yaml
 ```
