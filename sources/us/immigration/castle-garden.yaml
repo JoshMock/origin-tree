@@ -1,0 +1,63 @@
+# Castle Garden / Castle Clinton - immigration records for the port of New York,
+# 1820-1890 (the period before Ellis Island opened).
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the Castle Garden website, which provides a searchable
+# interface to the immigration records. The records themselves are US
+# Government work and public domain; the website's terms of use and the licence
+# terms for redistribution of the transcriptions have not been reviewed. The
+# adapter records the Castle Garden URL so a reader can revisit the page
+# themselves.
+id: castle_garden
+title: Castle Garden / Castle Clinton immigration records
+kind: source
+provider: National Park Service / volunteers
+acquisition:
+  method: scrape
+  urls:
+    # The record site itself. It does NOT answer: probed 2026-10-27, connection
+    # timed out after 20 s on both http:// and https://. That is the honest
+    # state of this source, so the entry is left to demote in the probe rather
+    # than pointed at https://www.nps.gov/cacl/ (Castle Clinton's park page,
+    # HTTP 302, background only) to keep a green badge. A descriptor whose URL
+    # holds no records is worse than one that admits the site is down.
+    - http://www.castlegarden.org/
+  auth: none
+  size_estimate: a few KB per record view; no bulk download path documented
+  refresh: one-off (historical records, 1820-1890)
+coverage:
+  dates: 1820-1890 (immigration records for the port of New York)
+  places: New York, United States
+  entities: [passenger, ship, voyage]
+licence:
+  status: needs-check
+  url: https://www.nps.gov/cacl/
+  note: >-
+    The immigration records themselves are US Government work and public
+    domain; the Castle Garden website's terms of use and the licence terms for
+    redistribution of the transcriptions have not been reviewed against this
+    repo's redistribution model. Treat as needs-check until a human confirms.
+schema:
+  entity:
+    - {name: passenger_name, type: string}
+    - {name: arrival_date, type: string}
+    - {name: ship_name, type: string}
+    - {name: age, type: string}
+    - {name: sex, type: string}
+    - {name: nationality, type: string}
+    - {name: occupation, type: string}
+    - {name: destination, type: string}
+  # Ages are often rounded or estimated; the field stays a string so the
+  # adapter does not have to parse it.
+joins:
+  - target: gedcom
+    via: >-
+      name + arrival date + age. Never automatic: a person_link row records
+      the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: Castle Garden record URL, carried as the assertion's
+    source_record_id so the citation is clickable

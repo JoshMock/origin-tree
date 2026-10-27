@@ -1,0 +1,62 @@
+# GND (Gemeinsame Normdatei) - the German National Library's authority file for
+# persons, corporate bodies, subject headings and geographical entities.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the lobid-gnd API, which provides JSON-LD access to GND
+# records. The GND itself is CC0; lobid-gnd is a free API layer maintained by
+# the Hochschulbibliothekszentrum des Landes Nordrhein-Westfalen. The adapter
+# uses it for authority lookups (resolving a person's name to a GND id) rather
+# than as a primary data source.
+id: gnd
+title: GND (Gemeinsame Normdatei)
+kind: source
+provider: Deutsche Nationalbibliothek
+acquisition:
+  method: api
+  urls:
+    # lobid-gnd API root; returns JSON-LD for GND authority records.
+    # probed 2026-10-27: HTTP 200
+    - https://lobid.org/gnd
+  params:
+    format: json
+  auth: none
+  size_estimate: a few KB per authority record
+  refresh: continuous
+coverage:
+  dates: all (authority records for persons, corporate bodies, subjects, places)
+  places: Germany, Austria, Switzerland; worldwide for international figures
+  entities: [authority_record]
+licence:
+  status: open
+  id: CC0-1.0
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  note: >-
+    GND data is CC0. The Deutsche Nationalbibliothek dedicates the GND to the
+    public domain; the adapter records the GND id so the citation points at the
+    authority record.
+schema:
+  entity:
+    - {name: gnd_id, type: string}
+    - {name: preferred_name, type: string}
+    - {name: variant_names, type: string}
+    - {name: date_of_birth, type: string}
+    - {name: date_of_death, type: string}
+    - {name: profession_or_occupation, type: string}
+    - {name: place_of_birth, type: string}
+    - {name: place_of_death, type: string}
+    - {name: biography, type: string}
+    - {name: gnd_url, type: string}
+  # Dates are often partial (year only, or "ca. 1820"); the fields stay strings
+  # so the adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + date of birth/death + place. Never automatic: a person_link row
+      records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: GND URL (https://d-nb.info/gnd/<gnd_id>), carried as the
+    assertion's source_record_id so the citation is clickable

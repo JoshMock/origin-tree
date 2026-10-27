@@ -1,0 +1,57 @@
+# Interment.net - cemetery transcription website, crowd-sourced.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the Interment.net website, which provides a searchable
+# interface to cemetery transcriptions. The transcriptions are volunteer-
+# contributed and the licence terms for redistribution have not been reviewed;
+# the adapter must not cache the transcription content and must record the
+# Interment.net URL so a reader can revisit the page themselves.
+id: interment_net
+title: Interment.net transcriptions
+kind: source
+provider: Interment.net
+acquisition:
+  method: scrape
+  urls:
+    # Interment.net homepage; the per-cemetery URL is constructed from the
+    # cemetery ID returned by a search.
+    # probed 2026-10-27: HTTP 200
+    - https://www.interment.net/
+  auth: none
+  size_estimate: a few KB per cemetery view; no bulk download path documented
+  refresh: continuous (user-contributed additions)
+coverage:
+  dates: all (burials worldwide; strongest in the US from the 1800s onward)
+  places: worldwide
+  entities: [memorial]
+licence:
+  status: needs-check
+  url: https://www.interment.net/
+  note: >-
+    Interment.net's volunteer-contributed transcriptions and the licence under
+    which they are shared have not been reviewed against this repo's
+    redistribution model. Treat as needs-check until a human confirms.
+schema:
+  entity:
+    - {name: cemetery_name, type: string}
+    - {name: cemetery_location, type: string}
+    - {name: name, type: string}
+    - {name: birth_date, type: string}
+    - {name: death_date, type: string}
+    - {name: age, type: string}
+    - {name: burial_place, type: string}
+    - {name: transcription_url, type: string}
+  # Dates are user-contributed and often partial (year only, or "unknown");
+  # the fields stay strings so the adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + death date + burial location. Never automatic: a person_link row
+      records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: Interment.net transcription URL, carried as the assertion's
+    source_record_id so the citation is clickable

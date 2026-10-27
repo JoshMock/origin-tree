@@ -1,0 +1,56 @@
+# ScotlandsPeople statutory records - indexes and images of civil registration
+# records for Scotland (births, marriages, deaths from 1855 onward).
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the ScotlandsPeople website, which provides a searchable
+# interface to the statutory records. A pay-per-view account is required to
+# view the images. The records themselves are Crown copyright; the adapter
+# records the ScotlandsPeople URL so a reader can revisit the page themselves.
+id: scotlandspeople
+title: ScotlandsPeople statutory records
+kind: source
+provider: National Records of Scotland
+acquisition:
+  method: manual
+  urls:
+    # ScotlandsPeople homepage; the per-record URL is constructed from the
+    # record ID returned by a search.
+    # probed 2026-10-27: HTTP 200
+    - https://www.scotlandspeople.gov.uk/
+  auth: account
+  size_estimate: a few KB per record view; no bulk download path under the current terms
+  refresh: continuous
+coverage:
+  dates: 1855-present (births, marriages, deaths in Scotland)
+  places: Scotland
+  entities: [birth_registration, marriage_registration, death_registration]
+licence:
+  status: restricted
+  url: https://www.scotlandspeople.gov.uk/terms-and-conditions
+  note: >-
+    Viewable on the ScotlandsPeople site under National Records of Scotland's
+    terms of use but not redistributable: the terms forbid copying record
+    content into a downstream dataset. The records are Crown copyright. The
+    adapter must not cache the record content; it records the record URL so a
+    reader can revisit the page themselves.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: year, type: integer}
+    - {name: name, type: string}
+    - {name: event_type, type: string}
+    - {name: registration_district, type: string}
+    - {name: reference, type: string}
+    - {name: record_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + year + registration district. Never automatic: a person_link row
+      records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: ScotlandsPeople record URL, carried as the assertion's
+    source_record_id so the citation is clickable

@@ -1,0 +1,60 @@
+# California Digital Newspaper Collection - digitised historical California
+# newspapers from 1846 onward, hosted by UC Riverside.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the CDNC website, which provides a searchable interface to the
+# digitised newspapers. The newspapers themselves are public domain (pre-1929)
+# or carry their own rights (later items); the adapter records the CDNC URL so
+# a reader can revisit the page themselves. The licence terms for bulk
+# redistribution of the collection have not been reviewed.
+id: california_digital_newspaper_collection
+title: California Digital Newspaper Collection
+kind: source
+provider: University of California, Riverside
+acquisition:
+  method: bulk_download
+  urls:
+    # The CDNC site itself. The CBSR center page (http://cbsr.ucr.edu/CDNC)
+    # is a historical page for a center that closed in June 2025 and holds no
+    # newspaper records; pointing there would be the same defect as castle-
+    # garden. The actual collection is at cdnc.ucr.edu.
+    # probed 2026-10-27: HTTP 200
+    - http://cdnc.ucr.edu
+  auth: none
+  size_estimate: a few KB per page view; bulk downloads are larger
+  refresh: continuous
+coverage:
+  dates: 1846-present (California newspapers)
+  places: California, United States
+  entities: [newspaper_page]
+licence:
+  status: needs-check
+  url: http://cbsr.ucr.edu/CDNC
+  note: >-
+    Pre-1929 newspaper pages are public domain; later items carry their own
+    rights. The licence terms for bulk redistribution of the CDNC collection
+    have not been reviewed against this repo's redistribution model. Treat as
+    needs-check until a human confirms.
+schema:
+  entity:
+    - {name: page_id, type: string}
+    - {name: newspaper_title, type: string}
+    - {name: issue_date, type: string}
+    - {name: page_number, type: string}
+    - {name: ocr_text, type: string}
+    - {name: page_url, type: string}
+  # Issue dates are often partial; the field stays a string so the adapter does
+  # not have to parse them.
+joins:
+  - target: gedcom
+    via: >-
+      name mentioned in OCR text + issue date ± 2 years. Never automatic: a
+      page mention is not an identity, so the adapter records the page URL as
+      the assertion's source_record_id.
+provenance:
+  required: true
+  record_pointer: CDNC page URL, carried as the assertion's source_record_id so
+    the citation is clickable

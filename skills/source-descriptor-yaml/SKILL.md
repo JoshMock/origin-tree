@@ -101,6 +101,11 @@ provenance:
   (`genealogy probe`) requests exactly that. A parameterised endpoint (one that returns 400 or 404
   without a query) belongs in the adapter's call and in a comment, never in `urls` — otherwise the
   probe demotes a source that works, which is as misleading as a dead URL wearing a fresh badge.
+- **The URL must be where the data is, not a page about it.** A research guide, a project's history
+  page, a park or society homepage, or a "how to search" write-up answers HTTP 200 and holds no
+  records. Declaring one turns a dead or missing data endpoint into a green badge, which is worse
+  than declaring the real endpoint and letting it demote. If the real endpoint does not answer, say
+  so in the comment and let the entry show `failed`; an honest failure is the point of the probe.
 - `auth: none` is the common case. If a key is needed, say where it comes from and never commit it.
 - `size_estimate` and `refresh` are honest guesses that help someone decide whether to run it. Say
   "unknown" rather than inventing precision.

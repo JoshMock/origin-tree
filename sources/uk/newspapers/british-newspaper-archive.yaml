@@ -1,0 +1,59 @@
+# British Newspaper Archive - digitised historical British newspapers, hosted by
+# Findmypast in partnership with the British Library.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the British Newspaper Archive website, which provides a
+# searchable interface to the digitised newspapers. A subscription is required
+# to view the full pages. The newspapers themselves are public domain
+# (pre-1929) or carry their own rights (later items); the adapter records the
+# British Newspaper Archive URL so a reader can revisit the page themselves.
+id: british_newspaper_archive
+title: British Newspaper Archive
+kind: source
+provider: Findmypast / British Library
+acquisition:
+  method: manual
+  urls:
+    # British Newspaper Archive homepage; the per-page URL is constructed from
+    # the page ID returned by a search.
+    # probed 2026-10-27: HTTP 403 (access-controlled; requires subscription)
+    - https://www.britishnewspaperarchive.co.uk/
+  auth: account
+  size_estimate: a few KB per page view; no bulk download path under the current terms
+  refresh: continuous
+coverage:
+  dates: all (British newspapers; strongest from the 1700s onward)
+  places: United Kingdom
+  entities: [newspaper_page]
+licence:
+  status: restricted
+  url: https://www.britishnewspaperarchive.co.uk/info/terms-and-conditions
+  note: >-
+    Viewable on the British Newspaper Archive site under Findmypast's terms of
+    use but not redistributable: the terms forbid copying page content into a
+    downstream dataset. Pre-1929 pages are public domain; later items carry
+    their own rights. The adapter must not cache the page content; it records
+    the page URL so a reader can revisit the page themselves.
+schema:
+  entity:
+    - {name: page_id, type: string}
+    - {name: newspaper_title, type: string}
+    - {name: issue_date, type: string}
+    - {name: page_number, type: string}
+    - {name: ocr_text, type: string}
+    - {name: page_url, type: string}
+  # Issue dates are often partial; the field stays a string so the adapter does
+  # not have to parse them.
+joins:
+  - target: gedcom
+    via: >-
+      name mentioned in OCR text + issue date ± 2 years. Never automatic: a
+      page mention is not an identity, so the adapter records the page URL as
+      the assertion's source_record_id.
+provenance:
+  required: true
+  record_pointer: British Newspaper Archive page URL, carried as the assertion's
+    source_record_id so the citation is clickable

@@ -1,0 +1,65 @@
+# DPLA (Digital Public Library of America) - aggregation of metadata records
+# from US libraries, archives, museums and special collections.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the DPLA API v2, which returns JSON for metadata records and
+# their associated digital objects. An API key is required (free registration
+# at pro.dp.la). The metadata records themselves are CC0, but the digitised
+# objects they point at carry their own rights from the contributing
+# institution - the adapter must not assume the object is free to redistribute
+# just because the metadata is.
+id: dpla
+title: Digital Public Library of America
+kind: source
+provider: Digital Public Library of America
+acquisition:
+  method: api
+  urls:
+    # DPLA API v2 items endpoint; returns JSON metadata records.
+    # probed 2026-10-27: HTTP 403 (access-controlled; requires api_key param)
+    - https://api.dp.la/v2/items
+  params:
+    api_key: <DPLA_API_KEY>
+    q: <search terms>
+  auth: api_key
+  size_estimate: a few KB per metadata record; objects are larger
+  refresh: continuous
+coverage:
+  dates: all (holdings from US libraries, archives and museums)
+  places: United States
+  entities: [metadata_record, digital_object]
+licence:
+  status: open
+  id: CC0-1.0
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  note: >-
+    DPLA metadata records are CC0. The digitised objects behind the metadata
+    carry their own rights from the contributing institution; the adapter must
+    check the rights field on each object before assuming it is free to
+    redistribute.
+schema:
+  entity:
+    - {name: dpla_id, type: string}
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: creator, type: string}
+    - {name: description, type: string}
+    - {name: subject, type: string}
+    - {name: place, type: string}
+    - {name: provider, type: string}
+    - {name: is_shown_at, type: string}
+    - {name: rights, type: string}
+  # Dates are often partial or free-text; the field stays a string so the
+  # adapter does not have to parse them.
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic: a person_link row records the
+      equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: DPLA item URL (https://dp.la/item/<dpla_id>), carried as the
+    assertion's source_record_id so the citation is clickable

@@ -1,0 +1,59 @@
+# Naturalization indexes - indexes of naturalization records at the National
+# Archives.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the NARA Catalog API, which returns JSON for archival
+# descriptions and digitised objects. The naturalization indexes are US
+# Government work and public domain; the adapter uses the NARA Catalog to
+# locate the archival description and the digitised records.
+id: naturalization_indexes
+title: Naturalization indexes
+kind: source
+provider: National Archives and Records Administration
+acquisition:
+  method: bulk_download
+  urls:
+    # NARA Catalog API; the per-record URL is constructed from the NARA
+    # Catalog identifier. The naturalization research page
+    # (https://www.archives.gov/research/naturalization) is a research guide
+    # and holds no naturalization records; pointing there would be the same
+    # defect as castle-garden.
+    # probed 2026-10-27: HTTP 200
+    - https://catalog.archives.gov/api/v1
+  auth: none
+  size_estimate: a few KB per description; digitised records are larger
+  refresh: continuous
+coverage:
+  dates: all (naturalization records from the 1700s onward)
+  places: United States
+  entities: [naturalization_record]
+licence:
+  status: open
+  url: https://www.archives.gov/open
+  note: >-
+    US Government work, public domain. The naturalization indexes and the NARA
+    Catalog metadata are public-domain; the adapter records the NARA
+    identifier so the citation points at the archival description.
+schema:
+  entity:
+    - {name: na_id, type: string}
+    - {name: name, type: string}
+    - {name: birth_date, type: string}
+    - {name: birth_place, type: string}
+    - {name: naturalization_date, type: string}
+    - {name: court, type: string}
+    - {name: digitized_image_url, type: string}
+  # Dates are often partial; the field stays a string so the adapter does not
+  # have to parse them.
+joins:
+  - target: gedcom
+    via: >-
+      name + birth date + naturalization date. Never automatic: a person_link
+      row records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: NARA Catalog URL (https://catalog.archives.gov/id/<na_id>),
+    carried as the assertion's source_record_id so the citation is clickable
