@@ -1,0 +1,65 @@
+# UK Census 1841-1921 - population schedules at The National Archives, hosted
+# online by Findmypast.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup on Findmypast, not a bulk download. The 1921
+# census is the most recent released and is paywalled; earlier decades are
+# viewable under licence but the terms forbid redistribution of the images or
+# transcriptions. The adapter records the Findmypast record URL so a reader
+# can revisit the page themselves.
+id: uk_census
+title: UK Census 1841-1921
+kind: source
+provider: The National Archives / Findmypast
+acquisition:
+  method: manual
+  urls:
+    # Findmypast census search; the per-record URL is constructed from the
+    # piece and folio number returned by a search.
+    # endpoint not probed yet; verify before adapter work
+    - https://www.findmypast.co.uk/search/census
+  auth: account
+  size_estimate: a few KB per record view; no bulk path under the current licence
+  refresh: as released (1921 added January 2022; 1931 was destroyed; 1941 not taken)
+coverage:
+  dates: 1841-1921
+  places: England, Wales, Scotland, Isle of Man, Channel Islands
+  entities: [household, person]
+licence:
+  status: restricted
+  url: https://www.findmypast.co.uk/terms-and-conditions
+  note: >-
+    Viewable under Findmypast's subscription terms but not redistributable:
+    the licence forbids copying images or transcriptions into a downstream
+    dataset. The adapter must not cache the record text; it records the
+    Findmypast URL so a reader can revisit the page themselves.
+schema:
+  entity:
+    - {name: year, type: integer}
+    - {name: registration_district, type: string}
+    - {name: piece_number, type: string}
+    - {name: folio, type: string}
+    - {name: page, type: string}
+    - {name: schedule_number, type: integer}
+    - {name: name, type: string}
+    - {name: relationship_to_head, type: string}
+    - {name: marital_status, type: string}
+    - {name: age, type: string}
+    - {name: sex, type: string}
+    - {name: occupation, type: string}
+    - {name: birthplace, type: string}
+    - {name: record_url, type: string}
+  # Ages in 1841 are rounded down to the nearest 5 for adults; the field stays
+  # a string because the source itself is not always consistent.
+joins:
+  - target: gedcom
+    via: >-
+      name + age + birthplace + household composition. Never automatic: a
+      person_link row records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: Findmypast record URL, carried as the assertion's
+    source_record_id so the citation is clickable

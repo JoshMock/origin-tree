@@ -1,0 +1,60 @@
+# USGenWeb cemetery transcriptions - volunteer-transcribed burial records
+# hosted on the USGenWeb Archives.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: scraping the USGenWeb Archives project pages, not a bulk
+# download or an API. The project has no formal API and no bulk export; the
+# transcriptions live as HTML pages on county-level project sites. The
+# licence status of the volunteer-contributed transcriptions has not been
+# reviewed.
+id: usgenweb_cemeteries
+title: USGenWeb cemetery transcriptions
+kind: source
+provider: USGenWeb volunteers
+acquisition:
+  method: scrape
+  urls:
+    # USGenWeb Archives cemetery project landing; the per-county pages sit
+    # behind this.
+    # endpoint not probed yet; verify before adapter work
+    - https://www.usgenweb.org/cemeteries/
+  auth: none
+  size_estimate: a few KB per county page; the full corpus is large and unindexed
+  refresh: as volunteers add entries
+coverage:
+  dates: all (strongest 1800s-1950s US burials)
+  places: United States (county-level coverage varies)
+  entities: [burial]
+licence:
+  status: needs-check
+  url: https://www.usgenweb.org/
+  note: >-
+    The transcriptions are volunteer-contributed and the USGenWeb project
+    page does not state a clear licence for downstream redistribution. Treat
+    as needs-check until a human confirms the terms.
+schema:
+  entity:
+    - {name: cemetery_name, type: string}
+    - {name: county, type: string}
+    - {name: state, type: string}
+    - {name: name, type: string}
+    - {name: birth_date, type: string}
+    - {name: death_date, type: string}
+    - {name: age, type: string}
+    - {name: plot_location, type: string}
+    - {name: source_url, type: string}
+  # Dates are transcribed from headstones and often partial (year only, or
+  # "unknown"); the fields stay strings so the adapter does not have to
+  # invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + death date + cemetery. Never automatic: a person_link row
+      records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: USGenWeb project page URL, carried as the assertion's
+    source_record_id so the citation is clickable

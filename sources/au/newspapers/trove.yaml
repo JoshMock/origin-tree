@@ -1,0 +1,62 @@
+# Trove - digitised Australian newspapers, books and photographs at the
+# National Library of Australia.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the Trove API, which returns JSON for newspaper articles,
+# pictures, books and other zones. A free API key is required and the rate
+# limit is generous enough for a laptop PoC. The newspaper zone is the
+# genealogically useful one: it carries OCR text, publication metadata and
+# a link to the scanned page image.
+id: trove
+title: Trove
+kind: source
+provider: National Library of Australia
+acquisition:
+  method: api
+  urls:
+    # Trove API v2 landing; the per-zone search endpoint sits behind this.
+    # endpoint not probed yet; verify before adapter work
+    - https://api.trove.nla.gov.au/
+  params:
+    zone: newspaper
+    encoding: json
+  auth: api_key
+  size_estimate: a few KB per search; full-text article retrievals are larger
+  refresh: continuous
+coverage:
+  dates: 1803-present (newspaper OCR strongest 1850-1954)
+  places: Australia
+  entities: [newspaper_article, picture, book]
+licence:
+  status: needs-check
+  url: https://trove.nla.gov.au/help/nla-terms/conditions-of-use
+  note: >-
+    Trove content is a mix of public-domain and in-copyright material; the
+    newspaper zone is mostly pre-1955 and public-domain in Australia, but
+    the NLA's conditions of use have not been reviewed against this repo's
+    redistribution model. Treat as needs-check until a human confirms.
+schema:
+  entity:
+    - {name: article_id, type: string}
+    - {name: title, type: string}
+    - {name: newspaper_title, type: string}
+    - {name: publication_date, type: string}
+    - {name: state, type: string}
+    - {name: page, type: string}
+    - {name: url, type: string}
+    - {name: illustration_url, type: string}
+    - {name: snippet, type: string}
+  # Publication dates are often day-precision but occasionally month-only; the
+  # field stays a string so the adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name match against OCR. Never automatic identity: a mention is an
+      article fact, not a link. A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: Trove article URL, carried as the assertion's
+    source_record_id so the citation is clickable

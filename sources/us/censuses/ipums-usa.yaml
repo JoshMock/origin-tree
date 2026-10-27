@@ -1,0 +1,62 @@
+# IPUMS USA - harmonised microdata samples from US censuses and the ACS.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the IPUMS extract API, which returns a user-built sample of
+# harmonised person- and household-level variables across every US census from
+# 1850 onward. Registration is required and the licence is not blanket-open,
+# so the adapter must not redistribute the extract; it records the extract ID
+# and re-fetches on demand.
+id: ipums_usa
+title: IPUMS USA
+kind: source
+provider: University of Minnesota Population Center
+acquisition:
+  method: api
+  urls:
+    # IPUMS extract API landing; the authenticated extract endpoint sits
+    # behind this and requires a registered key.
+    # endpoint not probed yet; verify before adapter work
+    - https://api.ipums.org/
+  auth: api_key
+  size_estimate: a few MB per extract; full historical samples are larger
+  refresh: annual
+coverage:
+  dates: 1850-present (ACS supplements from 2001)
+  places: United States
+  entities: [person, household]
+licence:
+  status: needs-check
+  url: https://ipums.org/about/citation-and-sharing
+  note: >-
+    IPUMS permits research use under a citation requirement and forbids
+    redistribution of the extract. The exact terms for derivative use in this
+    repo have not been reviewed; treat the data as non-redistributable until
+    a human confirms.
+schema:
+  entity:
+    - {name: sample, type: string}
+    - {name: year, type: integer}
+    - {name: serial, type: integer}
+    - {name: pernum, type: integer}
+    - {name: name, type: string}
+    - {name: age, type: integer}
+    - {name: sex, type: string}
+    - {name: race, type: string}
+    - {name: birthplace, type: string}
+    - {name: relationship_to_head, type: string}
+    - {name: occupation, type: string}
+  # IPUMS variable codes (AGE, SEX, RACE, BPL, ...) are the canonical names;
+  # the adapter maps them to the fields above. Fuzzy dates are not present in
+  # IPUMS (age is integer, year is integer), so types stay strict.
+joins:
+  - target: gedcom
+    via: >-
+      name + age + birthplace + household composition. Never automatic: a
+      person_link row records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: IPUMS sample + serial + pernum triple, carried as the
+    assertion's source_record_id so the extract is reproducible

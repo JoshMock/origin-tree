@@ -1,0 +1,60 @@
+# Find a Grave - cemetery memorials, now owned by Ancestry.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup on the Find a Grave website, not a bulk
+# download or an API. Ancestry acquired Find a Grave in 2013 and the site's
+# terms of use forbid scraping and redistribution of memorial content. The
+# adapter records the memorial URL so a reader can revisit the page
+# themselves.
+id: find_a_grave
+title: Find a Grave
+kind: source
+provider: Ancestry (Find a Grave)
+acquisition:
+  method: manual
+  urls:
+    # Find a Grave memorial search; the per-memorial URL is constructed from
+    # the memorial ID returned by a search.
+    # endpoint not probed yet; verify before adapter work
+    - https://www.findagrave.com/memorial/search
+  auth: account
+  size_estimate: a few KB per memorial view; no bulk path under the current terms
+  refresh: continuous (user-contributed additions)
+coverage:
+  dates: all (burials worldwide; strongest in the US from the 1800s onward)
+  places: worldwide
+  entities: [memorial]
+licence:
+  status: restricted
+  url: https://www.ancestry.com/cs/legal/terms
+  note: >-
+    Viewable on the Find a Grave site under Ancestry's terms of use but not
+    redistributable: the terms forbid copying memorial text, photos or
+    inscriptions into a downstream dataset. The adapter must not cache the
+    memorial content; it records the memorial URL so a reader can revisit
+    the page themselves.
+schema:
+  entity:
+    - {name: memorial_id, type: string}
+    - {name: name, type: string}
+    - {name: birth_date, type: string}
+    - {name: death_date, type: string}
+    - {name: burial_place, type: string}
+    - {name: cemetery_name, type: string}
+    - {name: cemetery_location, type: string}
+    - {name: memorial_url, type: string}
+    - {name: has_photo, type: boolean}
+  # Dates are user-contributed and often partial (year only, or "unknown");
+  # the fields stay strings so the adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + death date + burial location. Never automatic: a person_link row
+      records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: Find a Grave memorial URL, carried as the assertion's
+    source_record_id so the citation is clickable

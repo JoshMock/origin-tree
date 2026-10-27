@@ -1,0 +1,64 @@
+# US Federal Census 1790-1950 - population schedules held by NARA.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: bulk download of the NARA-held microfilm images and their
+# transcriptions, not the per-record catalog API. The census is public-domain
+# US Government work and NARA distributes it as bulk page images plus a
+# structured transcription set. A per-record API would be slower and would
+# still have to land on the same transcription fields.
+id: us_federal_census
+title: US Federal Census 1790-1950
+kind: source
+provider: National Archives and Records Administration
+acquisition:
+  method: bulk_download
+  urls:
+    # Landing page for the census holdings; the actual bulk download paths
+    # (page images, transcription TSVs) live behind this and vary by decade.
+    # endpoint not probed yet; verify before adapter work
+    - https://www.archives.gov/research/census
+  auth: none
+  size_estimate: tens of GB for the full image set across decades; transcriptions are a few GB
+  refresh: annual
+coverage:
+  dates: 1790-1950
+  places: United States
+  entities: [household, person]
+licence:
+  status: open
+  url: https://www.archives.gov/research/census
+  note: >-
+    US Government work, public domain. No copyright restriction on the original
+    schedules; downstream transcriptions by third parties may carry their own
+    terms and are a separate source.
+schema:
+  entity:
+    - {name: year, type: integer}
+    - {name: state, type: string}
+    - {name: county, type: string}
+    - {name: enumeration_district, type: string}
+    - {name: sheet_number, type: string}
+    - {name: household_id, type: string}
+    - {name: line_number, type: integer}
+    - {name: name, type: string}
+    - {name: age, type: string}
+    - {name: sex, type: string}
+    - {name: race, type: string}
+    - {name: birthplace, type: string}
+    - {name: occupation, type: string}
+    - {name: image_url, type: string}
+  # Fields vary by decade (1790 has only head-of-household; 1850 onward lists
+  # every person). The adapter normalises to the union above, leaving absent
+  # fields null for the decades that do not record them.
+joins:
+  - target: gedcom
+    via: >-
+      name + age + birthplace + household composition. Never automatic: a
+      person_link row records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: NARA image URL and sheet/line coordinates, carried as the
+    assertion's source_record_id so the citation points at the page

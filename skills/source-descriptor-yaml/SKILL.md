@@ -41,11 +41,11 @@ kind: source
 provider: <Institution or maintainer>
 
 acquisition:
-  method: api | file | scrape
+  method: api | file | scrape | bulk_download | manual
   urls:
     - <the working endpoint, verbatim>
   params: <query parameters that matter>
-  auth: none | api_key | oauth
+  auth: none | api_key | oauth | account
   size_estimate: <KB/MB/GB per request or per dump>
   refresh: continuous | daily | monthly | annual | one-off
 
@@ -64,7 +64,7 @@ licence:
 
 schema:
   entity:
-    - {name: <field>, type: <string|date|integer>}
+    - {name: <field>, type: <string|date|integer|boolean>}
   # Optional: the predicate this source emits and the confidence/method to record.
   mention_predicate: <predicate>
   confidence: <asserted|inferred|conflicting>
@@ -90,7 +90,9 @@ provenance:
 - `provider` names the institution, not the website.
 
 ### `acquisition`
-- `method: api` for a JSON/XML API; `file` for a bulk download or local GEDCOM; `scrape` only as a
+- `method: api` for a JSON/XML API; `file` for a bulk download or local GEDCOM; `bulk_download`
+  for large multi-file downloads (page images, transcription sets); `manual` for lookups that
+  require a human at the keyboard (subscription sites with no bulk path); `scrape` only as a
   last resort and say why in the comments.
 - `urls` must contain the endpoint you actually tested. Put the date you tested it in a comment.
   **A URL in code is a failed review.** The repo's check greps for `https?://` in source files.
@@ -167,9 +169,8 @@ These produce a descriptor that looks valid and behaves wrongly:
 - **Vendoring the data.** A descriptor points at the data. If the licence does not allow
   redistribution, the data stays where it lives and the descriptor records that.
 
-## Known gap in the current validator
+## Validation
 
-`scripts/checks.py` globs `sources/*.yaml` (flat only). The `sources/README.md` describes a nested
-path shape (`sources/<country>/<kind>/<source>.yaml`). A descriptor placed in a subdirectory would
-bypass the licence check. Until the check recurses, keep descriptors flat in `sources/` and note the
-nested shape as planned. If you need a subdirectory now, update the check first.
+`scripts/checks.py` recurses into `sources/` with `rglob("*.yaml")`, so nested paths
+(`sources/<country>/<kind>/<source>.yaml`) are covered by the licence check. A descriptor
+placed in any subdirectory is still validated.

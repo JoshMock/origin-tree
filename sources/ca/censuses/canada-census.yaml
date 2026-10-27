@@ -1,0 +1,62 @@
+# Canada Census 1851-1921 - population schedules at Library and Archives Canada.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: bulk download of the LAC-held digitised images and their
+# transcriptions. LAC releases Canadian census records under open licence
+# once the 92-year privacy window closes; 1921 is the most recent released.
+# The per-record search page is the human-facing entry; the bulk image sets
+# are distributed as TIFF/JP2 downloads from the holdings pages.
+id: canada_census
+title: Canada Census 1851-1921
+kind: source
+provider: Library and Archives Canada
+acquisition:
+  method: bulk_download
+  urls:
+    # LAC census holdings landing; the per-decade download paths sit behind
+    # this and vary by year.
+    # endpoint not probed yet; verify before adapter work
+    - https://www.bac-lac.gc.ca/eng/search/Pages/census.aspx
+  auth: none
+  size_estimate: several GB of page images across the six censuses; transcriptions smaller
+  refresh: as released (92-year rule; 1926 census released 2022)
+coverage:
+  dates: 1851-1921 (1926 partial for the prairie provinces)
+  places: Canada
+  entities: [household, person]
+licence:
+  status: open
+  url: https://library-archives.canada.ca/eng/services/reproduction-copyright/Pages/copyright.aspx
+  note: >-
+    Crown copyright administered by LAC permits non-commercial reproduction
+    and the census records themselves are public-domain once the privacy
+    window closes. Attribution to Library and Archives Canada is required.
+schema:
+  entity:
+    - {name: year, type: integer}
+    - {name: province, type: string}
+    - {name: district, type: string}
+    - {name: subdistrict, type: string}
+    - {name: page_reference, type: string}
+    - {name: family_id, type: string}
+    - {name: line_number, type: integer}
+    - {name: name, type: string}
+    - {name: age, type: string}
+    - {name: sex, type: string}
+    - {name: marital_status, type: string}
+    - {name: birthplace, type: string}
+    - {name: origin, type: string}
+    - {name: occupation, type: string}
+    - {name: image_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + age + birthplace + household composition. Never automatic: a
+      person_link row records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: LAC image URL and page/line coordinates, carried as the
+    assertion's source_record_id so the citation points at the page

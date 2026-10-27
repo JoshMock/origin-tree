@@ -1,0 +1,59 @@
+# NARA Catalog - the National Archives and Records Administration's searchable
+# catalog of archival holdings.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the NARA Catalog API v1, which returns JSON for archival
+# descriptions, digitised objects and their metadata. The API is keyless and
+# the records themselves are US Government work; the adapter uses it for
+# provenance lookups (finding the archival description that a census image or
+# military record points at) rather than as a primary data source.
+id: nara_catalog
+title: NARA Catalog
+kind: source
+provider: National Archives and Records Administration
+acquisition:
+  method: api
+  urls:
+    - https://catalog.archives.gov/api/v1
+  params:
+    format: json
+  auth: none
+  size_estimate: a few KB per description; digitised object metadata is larger
+  refresh: continuous
+coverage:
+  dates: all (holdings from the 1700s onward; strongest 1860s-present)
+  places: United States
+  entities: [archival_description, digitised_object]
+licence:
+  status: open
+  url: https://www.archives.gov/open
+  note: >-
+    US Government work, public domain. The catalog metadata and the
+    digitised records it describes are public-domain; the adapter records
+    the NARA identifier so the citation points at the archival description.
+schema:
+  entity:
+    - {name: na_id, type: string}
+    - {name: title, type: string}
+    - {name: scope_and_content, type: string}
+    - {name: date_range, type: string}
+    - {name: creator, type: string}
+    - {name: record_group, type: string}
+    - {name: level_of_description, type: string}
+    - {name: digital_object_url, type: string}
+    - {name: catalog_url, type: string}
+  # Date ranges are often expressed as "1861-1865" or "ca. 1900"; the field
+  # stays a string so the adapter does not have to parse them.
+joins:
+  - target: gedcom
+    via: >-
+      archival description cited as the source of a fact (e.g. a military
+      service record). The adapter records the NARA identifier as the
+      assertion's source_record_id.
+provenance:
+  required: true
+  record_pointer: NARA Catalog URL (https://catalog.archives.gov/id/<na_id>),
+    carried as the assertion's source_record_id so the citation is clickable

@@ -50,6 +50,12 @@ Ingest is idempotent: the canonical tables carry primary keys and inserts use `O
 NOTHING`, so re-running an adapter does not duplicate rows. Note that `CREATE TABLE IF NOT EXISTS`
 means an existing database does not gain the keys — rebuild rather than migrate.
 
+The catalog has begun: twelve source descriptors exist, grouped by country and kind. Five are open,
+five carry terms nobody has read yet, and two are viewable but not redistributable (the UK census via
+Findmypast, and Find a Grave). Every descriptor points at the data and states what its licence
+actually allows; none vendors a record. That mix is the point — the catalog records why a source
+cannot ship, not only the ones that can.
+
 Nothing here is useful to a genealogist yet, but the provenance spine works end to end.
 
 ## Guardrails
@@ -101,7 +107,7 @@ src/genealogy/        the Python package
   report.py           the evidence-linked timeline renderer (Markdown and HTML)
   cli.py              the genealogy command line
 tests/                schema drift guard and model round-trips
-sources/              one YAML per source dataset
+sources/              one YAML per source dataset, grouped <country>/<kind>/
 schemas/              per-source field mappings
 transforms/           normalisation logic
 joins/                join recipes and identifier bridges

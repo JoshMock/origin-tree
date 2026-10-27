@@ -1,0 +1,62 @@
+# DigitalNZ - aggregated New Zealand digital content at the National Library
+# of New Zealand.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the DigitalNZ API, which returns JSON for records aggregated
+# from New Zealand memory institutions (libraries, archives, museums,
+# newspapers). A free API key is required and the rate limit is generous
+# enough for a laptop PoC. The API returns metadata and a link to the
+# contributing institution's page; it does not host the content itself.
+id: digitalnz
+title: DigitalNZ
+kind: source
+provider: National Library of New Zealand
+acquisition:
+  method: api
+  urls:
+    # DigitalNZ API landing; the per-record search endpoint sits behind this.
+    # endpoint not probed yet; verify before adapter work
+    - https://api.digitalnz.org/
+  params:
+    format: json
+  auth: api_key
+  size_estimate: a few KB per search; full-record retrievals are larger
+  refresh: continuous
+coverage:
+  dates: all (strongest 1840s-present)
+  places: New Zealand
+  entities: [newspaper_article, photograph, manuscript, archival_record]
+licence:
+  status: needs-check
+  url: https://digitalnz.org/terms-of-use
+  note: >-
+    DigitalNZ aggregates content from many institutions, each with its own
+    rights statement; the API returns a rights field per record but the
+    overall terms of use have not been reviewed against this repo's
+    redistribution model. Treat as needs-check until a human confirms.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: title, type: string}
+    - {name: description, type: string}
+    - {name: date, type: string}
+    - {name: creator, type: string}
+    - {name: contributor, type: string}
+    - {name: subject, type: string}
+    - {name: rights, type: string}
+    - {name: url, type: string}
+    - {name: landing_url, type: string}
+  # Dates are often partial (year only, or a range); the field stays a string
+  # so the adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a
+      link. A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: DigitalNZ landing URL, carried as the assertion's
+    source_record_id so the citation is clickable
