@@ -1,0 +1,63 @@
+# Homestead patent records - land patents issued under the Homestead Act of
+# 1862, from the General Land Office Records at the Bureau of Land Management.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the GLO Records search interface, which returns HTML for
+# land patent records. The records are US Government work and public domain;
+# the adapter records the GLO page URL so a reader can revisit the entry
+# themselves.
+id: homestead_patents
+title: Homestead Patent Records
+kind: source
+provider: Bureau of Land Management, General Land Office
+acquisition:
+  method: bulk_download
+  urls:
+    # GLO Records search interface; the per-patent URL is constructed from
+    # the accessions number returned by a search.
+    # probed 2026-10-27: HTTP 200 (the search interface is live)
+    - https://glorecords.blm.gov/search/
+  auth: none
+  size_estimate: a few KB per patent record; no bulk download path
+  refresh: one-off (historical records, 1862-1900s)
+coverage:
+  dates: 1862-present (strongest 1862-1900; the Homestead Act was repealed
+    in 1976, with a 10-year extension for Alaska)
+  places: United States (30 public-land states)
+  entities: [land_patent]
+licence:
+  status: open
+  url: https://www.archives.gov/open
+  note: >-
+    US Government work, public domain. The homestead patent records are
+    public-domain; the adapter records the GLO accession number so the
+    citation points at the patent record.
+schema:
+  entity:
+    - {name: accession_number, type: string}
+    - {name: patentee_name, type: string}
+    - {name: issue_date, type: string}
+    - {name: land_office, type: string}
+    - {name: state, type: string}
+    - {name: county, type: string}
+    - {name: legal_description, type: string}
+    - {name: township, type: string}
+    - {name: range, type: string}
+    - {name: section, type: string}
+    - {name: acres, type: string}
+    - {name: land_class, type: string}
+    - {name: record_url, type: string}
+  # Issue dates are often day-precision but occasionally month-only; the
+  # field stays a string so the adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      patentee name + issue date + land office. Never automatic: a
+      person_link row records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: GLO Records patent URL, carried as the assertion's
+    source_record_id so the citation is clickable

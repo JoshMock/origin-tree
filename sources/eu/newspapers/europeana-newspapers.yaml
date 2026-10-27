@@ -1,0 +1,69 @@
+# Europeana Newspapers - digitised newspaper pages aggregated by Europeana
+# from libraries and archives across Europe.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the Europeana Search and Record API v2, which returns JSON
+# for aggregated records. A free API key (wskey) is required and the rate
+# limit is generous enough for a laptop PoC. The newspaper collection is a
+# subset of the full Europeana holdings; each record carries OCR text,
+# publication metadata and a link to the contributing institution's page.
+id: europeana_newspapers
+title: Europeana Newspapers
+kind: source
+provider: Europeana
+acquisition:
+  method: api
+  urls:
+    # Europeana API v2 search endpoint; a registered wskey is required.
+    # probed 2026-10-27: HTTP 400 without a key (Europeana answers 400, not
+    # 401, when the wskey is missing or bogus). auth: api_key below is what
+    # tells the probe this is an access gate rather than a dead endpoint, so
+    # the entry stays fresh. A 404 here would still demote it.
+    - https://api.europeana.eu/api/v2/search.json
+  params:
+    query: "*:*"
+    qf: "TYPE:TEXT"
+    rows: 12
+  auth: api_key
+  size_estimate: a few KB per search; full-record retrievals are larger
+  refresh: continuous
+coverage:
+  dates: 1600s-present (strongest 1800-1950)
+  places: Europe (aggregated from national libraries across member states)
+  entities: [newspaper_article, newspaper_page]
+licence:
+  status: needs-check
+  url: https://pro.europeana.eu/page/rights
+  note: >-
+    Europeana aggregates content from many institutions, each with its own
+    rights statement; the API returns a rights field per record (often
+    public-domain for pre-1900 newspapers, but not always). The overall
+    terms have not been reviewed against this repo's redistribution model.
+    Treat as needs-check until a human confirms.
+schema:
+  entity:
+    - {name: europeana_id, type: string}
+    - {name: title, type: string}
+    - {name: newspaper_title, type: string}
+    - {name: publication_date, type: string}
+    - {name: place_of_publication, type: string}
+    - {name: language, type: string}
+    - {name: provider, type: string}
+    - {name: rights, type: string}
+    - {name: url, type: string}
+    - {name: snippet, type: string}
+  # Publication dates are often day-precision but occasionally month-only or
+  # year-only; the field stays a string so the adapter does not have to
+  # invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name match against OCR. Never automatic identity: a mention is an
+      article fact, not a link. A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: Europeana record URL, carried as the assertion's
+    source_record_id so the citation is clickable

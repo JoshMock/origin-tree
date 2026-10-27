@@ -1,0 +1,71 @@
+# Ireland Census 1901 & 1911 - population schedules at the National Archives
+# of Ireland, freely searchable online.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the National Archives of Ireland census search interface,
+# which returns HTML for household returns. The site describes itself as
+# "free to use" but has not published a formal licence; the adapter records
+# the census page URL so a reader can revisit the entry themselves.
+id: ireland_census
+title: Ireland Census 1901 & 1911
+kind: source
+provider: National Archives of Ireland
+acquisition:
+  method: api
+  urls:
+    # Census search interface; the per-household URL is constructed from the
+    # DED and townland returned by a search.
+    # probed 2026-10-27: no response. The connection times out after 20 s from
+    # this machine, on both http:// and https://. The site is real, so this is
+    # a reachability problem rather than a wrong URL - but the probe cannot
+    # tell the difference, and it SHOULD demote the entry: a source nobody can
+    # fetch right now is not fresh. The entry stays in the catalog with the
+    # failure visible instead of being hidden or pointed elsewhere.
+    - http://www.census.nationalarchives.ie/search/
+  auth: none
+  size_estimate: a few KB per household return; no bulk download path
+  refresh: one-off (historical records, 1901 and 1911)
+coverage:
+  dates: 1901, 1911
+  places: Ireland (all 32 counties)
+  entities: [household, person]
+licence:
+  status: needs-check
+  url: http://www.census.nationalarchives.ie/
+  note: >-
+    The National Archives of Ireland describes the census site as "free to
+    use" but has not published a formal licence or terms of reuse. Public
+    access is not a licence; treat as needs-check until a human confirms
+    the terms against this repo's redistribution model.
+schema:
+  entity:
+    - {name: year, type: integer}
+    - {name: county, type: string}
+    - {name: district_electoral_division, type: string}
+    - {name: townland, type: string}
+    - {name: house_number, type: integer}
+    - {name: family_name, type: string}
+    - {name: given_name, type: string}
+    - {name: relationship, type: string}
+    - {name: religion, type: string}
+    - {name: education, type: string}
+    - {name: age, type: string}
+    - {name: sex, type: string}
+    - {name: occupation, type: string}
+    - {name: birthplace, type: string}
+    - {name: irish_language, type: string}
+    - {name: record_url, type: string}
+  # Ages are often given as exact numbers but occasionally "over 80"; the
+  # field stays a string so the adapter does not have to invent precision.
+joins:
+  - target: gedcom
+    via: >-
+      name + age + birthplace + household composition. Never automatic: a
+      person_link row records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: Census page URL, carried as the assertion's
+    source_record_id so the citation is clickable

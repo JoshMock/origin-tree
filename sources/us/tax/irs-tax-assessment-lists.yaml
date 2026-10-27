@@ -1,0 +1,61 @@
+# US IRS tax assessment lists - Internal Revenue Service tax assessment lists
+# from the National Archives and Records Administration.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the NARA Catalog API, which returns JSON for archival
+# descriptions and digitised objects. The IRS tax assessment lists are US
+# Government work and public domain; the adapter uses the NARA Catalog to
+# locate the archival description and the digitised records.
+id: irs_tax_assessment_lists
+title: US IRS Tax Assessment Lists
+kind: source
+provider: National Archives and Records Administration
+acquisition:
+  method: bulk_download
+  urls:
+    # NARA Catalog API; the per-record URL is constructed from the NARA
+    # Catalog identifier.
+    # probed 2026-10-27: HTTP 200
+    - https://catalog.archives.gov/api/v1
+  auth: none
+  size_estimate: a few KB per description; digitised records are larger
+  refresh: one-off (historical records, 1862-1910s)
+coverage:
+  dates: 1862-1910s (the first federal income tax was 1862-1872; later
+    assessments cover the 1890s-1910s)
+  places: United States
+  entities: [tax_assessment]
+licence:
+  status: open
+  url: https://www.archives.gov/open
+  note: >-
+    US Government work, public domain. The IRS tax assessment lists and the
+    NARA Catalog metadata are public-domain; the adapter records the NARA
+    identifier so the citation points at the archival description.
+schema:
+  entity:
+    - {name: na_id, type: string}
+    - {name: name, type: string}
+    - {name: address, type: string}
+    - {name: occupation, type: string}
+    - {name: assessment_year, type: string}
+    - {name: state, type: string}
+    - {name: county, type: string}
+    - {name: district, type: string}
+    - {name: assessed_value, type: string}
+    - {name: tax_amount, type: string}
+    - {name: digitized_image_url, type: string}
+  # Assessment years are often year-only; the field stays a string so the
+  # adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + address + assessment year. Never automatic: a person_link row
+      records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: NARA Catalog URL (https://catalog.archives.gov/id/<na_id>),
+    carried as the assertion's source_record_id so the citation is clickable

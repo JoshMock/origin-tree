@@ -62,11 +62,11 @@ def sources_dir(tmp_path: Path) -> Path:
     return root
 
 
-def _ok_fetch(url: str, timeout: int) -> tuple[str, int | None, str | None]:
+def _ok_fetch(url: str, timeout: int, gated: bool = False) -> tuple[str, int | None, str | None]:
     return "ok", 200, None
 
 
-def _fail_fetch(url: str, timeout: int) -> tuple[str, int | None, str | None]:
+def _fail_fetch(url: str, timeout: int, gated: bool = False) -> tuple[str, int | None, str | None]:
     if "broken" in url:
         return "failed", None, "URLError: connection refused"
     return "ok", 200, None
@@ -121,7 +121,9 @@ def test_dry_run_makes_no_requests(sources_dir: Path):
     """Dry run lists what would be probed without calling the fetch function."""
     calls: list[str] = []
 
-    def recording_fetch(url: str, timeout: int) -> tuple[str, int | None, str | None]:
+    def recording_fetch(
+        url: str, timeout: int, gated: bool = False
+    ) -> tuple[str, int | None, str | None]:
         calls.append(url)
         return "ok", 200, None
 
@@ -209,3 +211,50 @@ def test_urls_field_must_be_a_list(tmp_path: Path):
     entry = index["entries"][0]
     assert entry["freshness"] == "unknown"
     assert entry["urls"] == []
+
+
+def test_gated_400_is_not_a_dead_endpoint(tmp_path: Path):
+    """A key-gated API that answers 400 to an anonymous request stays live.
+
+    Europeana returns 400 (not 401) when the wskey is missing, so a plain
+    "400 is dead" rule demoted a working source. The manifest declares
+    auth: api_key, and that declaration is what makes the difference.
+    """
+    root = tmp_path / "sources"
+    root.mkdir()
+    (root / "gated.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "id": "gated_source",
+                "title": "Gated Source",
+                "licence": {"status": "needs-check"},
+                "acquisition": {"urls": ["https://example.com/api"], "auth": "api_key"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    (root / "ungated.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "id": "ungated_source",
+                "title": "Ungated Source",
+                "licence": {"status": "open"},
+                "acquisition": {"urls": ["https://example.com/api"], "auth": "none"},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    def four_hundred(url: str, timeout: int, gated: bool = False):
+        return _classify(400, gated)
+
+    index = probe_sources(root, fetch=four_hundred)
+    by_id = {e["id"]: e for e in index["entries"]}
+    assert by_id["gated_source"]["freshness"] == "ok"
+    assert by_id["ungated_source"]["freshness"] == "failed"
+
+
+def test_gated_404_is_still_dead():
+    """A declared key does not excuse a wrong path."""
+    assert _classify(404, gated=True)[0] == "failed"
+    assert _classify(410, gated=True)[0] == "failed"

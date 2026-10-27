@@ -50,19 +50,22 @@ Ingest is idempotent: the canonical tables carry primary keys and inserts use `O
 NOTHING`, so re-running an adapter does not duplicate rows. Note that `CREATE TABLE IF NOT EXISTS`
 means an existing database does not gain the keys — rebuild rather than migrate.
 
-The catalog has grown: thirty-two source descriptors exist, grouped by country and kind. Fourteen
-are open, thirteen carry terms nobody has read yet, and five are viewable but not redistributable
-(the UK census via Findmypast, Find a Grave, FamilySearch, the British Newspaper Archive, and
-ScotlandsPeople). Every descriptor points at the data and states what its licence actually allows;
-none vendors a record. That mix is the point — the catalog records why a source cannot ship, not
-only the ones that can.
+The catalog has grown: forty-two source descriptors exist, grouped by country and kind. Seventeen
+are open, nineteen carry terms nobody has read yet, and six are viewable but not redistributable
+(the UK census via Findmypast, Find a Grave, FamilySearch, the British Newspaper Archive,
+ScotlandsPeople, and Fold3). Every descriptor points at the data and states what its licence
+actually allows; none vendors a record. That mix is the point — the catalog records why a source
+cannot ship, not only the ones that can.
 
 A tier-2 fetchability probe (`genealogy probe`) HEADs every URL declared in the source manifests
 and writes `catalog/index.json` with a per-source freshness signal. A dead URL visibly demotes its
 entry's freshness badge to `failed` instead of silently breaking a build; a source with no URLs or
 an unparseable manifest is recorded as `unknown`. **What counts as dead matters:** a 404 or 410 is a
 dead endpoint and demotes the entry, while 401/403/429 mean the host answered and access is merely
-gated or rate-limited, so those stay live with the reason recorded. Treating every 4xx as "reachable,
+gated or rate-limited, so those stay live with the reason recorded; and when the manifest itself
+declares `auth:` (a key or login is required by design), a 400 counts as that gate rather than a
+failure — Europeana answers 400, not 401, to an anonymous request, and demoting it would libel a
+working source. Treating every 4xx as "reachable,
 therefore fine" is how a 404 landing page ends up wearing a fresh badge. Restricted sources are probed
 like any other URL — the licence restricts redistribution of data, not a HEAD request — and no page
 body is ever downloaded: a 403/405/501 from HEAD falls back to `Range: bytes=0-0`, one byte.

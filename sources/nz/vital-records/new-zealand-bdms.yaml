@@ -1,0 +1,62 @@
+# New Zealand Births, Deaths & Marriages - historical vital records at the
+# Department of Internal Affairs.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup on the BDM Historical Records search interface,
+# not a bulk download or an API. The historical records (births older than
+# 100 years, marriages older than 80 years, deaths older than 50 years) are
+# viewable online for free but the terms of reuse have not been clarified.
+# The adapter records the search result URL so a reader can revisit the
+# entry themselves.
+id: new_zealand_bdms
+title: New Zealand Births, Deaths & Marriages
+kind: source
+provider: New Zealand Department of Internal Affairs
+acquisition:
+  method: manual
+  urls:
+    # BDM Historical Records search interface; the per-record URL is
+    # constructed from the registration number returned by a search.
+    # probed 2026-10-27: HTTP 200 (the search interface is live)
+    - https://www.bdmhistoricalrecords.dia.govt.nz/search
+  auth: none
+  size_estimate: a few KB per record view; no bulk path under the current terms
+  refresh: continuous (records become historical once the privacy window closes)
+coverage:
+  dates: 1840s-present (births > 100 years, marriages > 80 years, deaths > 50 years)
+  places: New Zealand
+  entities: [birth_registration, marriage_registration, death_registration]
+licence:
+  status: needs-check
+  url: https://www.bdmhistoricalrecords.dia.govt.nz/about
+  note: >-
+    The DIA publishes historical BDM records online for free but has not
+    clarified the terms for downstream reuse or redistribution of the
+    transcribed data. The site's terms have not been reviewed against this
+    repo's redistribution model. Treat as needs-check until a human confirms.
+schema:
+  entity:
+    - {name: registration_number, type: string}
+    - {name: event_type, type: string}
+    - {name: event_date, type: string}
+    - {name: name, type: string}
+    - {name: father_name, type: string}
+    - {name: mother_name, type: string}
+    - {name: spouse_name, type: string}
+    - {name: age_at_death, type: string}
+    - {name: place, type: string}
+    - {name: record_url, type: string}
+  # Dates are often day-precision but occasionally month-only or year-only;
+  # the field stays a string so the adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + event date + place. Never automatic: a person_link row records
+      the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: BDM search result URL, carried as the assertion's
+    source_record_id so the citation is clickable

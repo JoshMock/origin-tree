@@ -1,0 +1,63 @@
+# Quebec parish registers - digitised Catholic parish registers at
+# Bibliothèque et Archives nationales du Québec (BAnQ).
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup on the BAnQ Pistard archival search interface,
+# not a bulk download or an API. The parish registers are viewable online but
+# the site is gated by a bot-detection layer and the terms of reuse have not
+# been clarified. The adapter records the Pistard page URL so a reader can
+# revisit the entry themselves.
+id: quebec_parish_registers
+title: Quebec Parish Registers
+kind: source
+provider: Bibliothèque et Archives nationales du Québec
+acquisition:
+  method: manual
+  urls:
+    # Pistard archival search interface; the per-register URL is constructed
+    # from the fonds and series returned by a search.
+    # probed 2026-10-27: HTTP 303 redirect to bot-detection wall (the site
+    # is reachable but requires a browser session to proceed)
+    - https://pistard.banq.qc.ca/
+  auth: none
+  size_estimate: a few KB per register page view; no bulk path under the current terms
+  refresh: one-off (historical records, 1600s-1900s)
+coverage:
+  dates: 1621-1900s (Catholic parish registers; some extend to the mid-1900s)
+  places: Quebec, Canada
+  entities: [baptism, marriage, burial]
+licence:
+  status: needs-check
+  url: https://www.banq.qc.ca/en/about-us/terms-of-use/
+  note: >-
+    BAnQ publishes the parish registers online but has not clarified the
+    terms for downstream reuse or redistribution of the transcribed data.
+    The site's terms of use have not been reviewed against this repo's
+    redistribution model. Treat as needs-check until a human confirms.
+schema:
+  entity:
+    - {name: register_id, type: string}
+    - {name: parish_name, type: string}
+    - {name: event_type, type: string}
+    - {name: event_date, type: string}
+    - {name: name, type: string}
+    - {name: father_name, type: string}
+    - {name: mother_name, type: string}
+    - {name: spouse_name, type: string}
+    - {name: witnesses, type: string}
+    - {name: page_reference, type: string}
+    - {name: record_url, type: string}
+  # Dates are often day-precision but occasionally month-only or year-only;
+  # the field stays a string so the adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + event date + parish. Never automatic: a person_link row records
+      the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: Pistard page URL, carried as the assertion's
+    source_record_id so the citation is clickable

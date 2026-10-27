@@ -1,0 +1,60 @@
+# Fold3 - military historical records, now owned by Ancestry.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup on the Fold3 website, not a bulk download or
+# an API. Fold3 is a subscription site; the terms of use forbid scraping and
+# redistribution of the record content. The adapter records the Fold3 page
+# URL so a reader can revisit the entry themselves.
+id: fold3
+title: Fold3
+kind: source
+provider: Ancestry (Fold3)
+acquisition:
+  method: manual
+  urls:
+    # Fold3 home page; the per-record URL is constructed from the record ID
+    # returned by a search.
+    # probed 2026-10-27: HTTP 200 (the site is live)
+    - https://www.fold3.com/
+  auth: account
+  size_estimate: a few KB per record view; no bulk path under the current terms
+  refresh: continuous (new records added periodically)
+coverage:
+  dates: all (strongest US military records from the Revolutionary War onward)
+  places: United States (with some international military records)
+  entities: [military_record]
+licence:
+  status: restricted
+  url: https://www.ancestry.com/cs/legal/terms
+  note: >-
+    Viewable on the Fold3 site under Ancestry's terms of use but not
+    redistributable: the terms forbid copying record text, images or
+    transcriptions into a downstream dataset. The adapter must not cache
+    the record content; it records the Fold3 URL so a reader can revisit
+    the page themselves.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: title, type: string}
+    - {name: name, type: string}
+    - {name: date, type: string}
+    - {name: location, type: string}
+    - {name: military_branch, type: string}
+    - {name: rank, type: string}
+    - {name: unit, type: string}
+    - {name: record_type, type: string}
+    - {name: record_url, type: string}
+  # Dates are often partial (year only, or a range); the field stays a string
+  # so the adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + date + military unit. Never automatic: a person_link row
+      records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: Fold3 record URL, carried as the assertion's
+    source_record_id so the citation is clickable

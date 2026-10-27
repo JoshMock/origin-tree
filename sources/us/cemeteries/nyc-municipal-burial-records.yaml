@@ -1,0 +1,59 @@
+# NYC Municipal Burial Records - burial records from New York City's municipal
+# cemeteries, published on the NYC Open Data portal.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the NYC Open Data SODA API, which returns JSON for the
+# Hart Island burial records dataset. The dataset is published by the NYC
+# Department of Correction and covers burials from 1866 onward. The terms
+# of use have not been reviewed against this repo's redistribution model.
+id: nyc_municipal_burial_records
+title: NYC Municipal Burial Records
+kind: source
+provider: NYC Department of Records and Information Services
+acquisition:
+  method: bulk_download
+  urls:
+    # SODA API endpoint for the Hart Island burial records dataset.
+    # probed 2026-10-27: HTTP 200 (the dataset is live and returns JSON)
+    - https://data.cityofnewyork.us/resource/f5mc-f3zp.json
+  auth: none
+  size_estimate: a few MB total; the full dataset fits in a single request
+  refresh: continuous (new burials added as they occur)
+coverage:
+  dates: 1866-present
+  places: New York City (Hart Island, Bronx)
+  entities: [burial_record]
+licence:
+  status: needs-check
+  url: https://data.cityofnewyork.us/terms-of-service
+  note: >-
+    The NYC Open Data portal publishes datasets under the City of New York's
+    open data terms, but the specific terms for this burial records dataset
+    have not been reviewed against this repo's redistribution model. Treat
+    as needs-check until a human confirms.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: name, type: string}
+    - {name: burial_date, type: string}
+    - {name: death_date, type: string}
+    - {name: age, type: string}
+    - {name: sex, type: string}
+    - {name: race, type: string}
+    - {name: cause_of_death, type: string}
+    - {name: cemetery_section, type: string}
+    - {name: grave_number, type: string}
+  # Dates are often partial (year only, or missing); the fields stay strings
+  # so the adapter does not have to invent a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + death date + burial date. Never automatic: a person_link row
+      records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: NYC Open Data record URL, carried as the assertion's
+    source_record_id so the citation is clickable

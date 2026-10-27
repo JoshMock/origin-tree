@@ -61,34 +61,44 @@ def _load_manifests(root: Path) -> list[tuple[Path, dict | None, str | None]]:
     return results
 
 
-def _classify(code: int) -> tuple[str, int, str | None]:
+def _classify(code: int, gated: bool = False) -> tuple[str, int, str | None]:
     """Map an HTTP status to a probe verdict. Never a plain "4xx is fine".
 
     Gone means gone: 404 and 410 are dead endpoints, so they demote the source
-    instead of showing a fresh badge for a URL nobody can fetch. The catch is
-    that not every 4xx is dead - 401/403/429 mean the host answered and access
-    is controlled or rate-limited, which is a live endpoint. 2xx/3xx are live.
-    Everything else, including 5xx, is a failure.
+    instead of showing a fresh badge for a URL nobody can fetch. 401/403/429
+    mean the host answered and access is controlled or rate-limited, which is a
+    live endpoint. 2xx/3xx are live. Everything else, including 5xx, fails.
+
+    ``gated`` says the manifest itself declares that a key or login is needed
+    (``auth`` is anything but ``none``). Some key-gated APIs answer an anonymous
+    request with 400 ("bad request") rather than 401 - Europeana does exactly
+    that - so with ``gated`` set, a 400 also counts as reachable-but-gated. It
+    still does not excuse 404/410: a gated source whose declared path is wrong
+    is wrong.
 
     This is the whole judgement the probe makes, kept as one function so a test
     can pin it without touching the network.
     """
     if code in (401, 403, 429):
         return "ok", code, f"HTTP {code} (access-controlled)"
+    if gated and code == 400:
+        return "ok", code, "HTTP 400 (access-controlled: manifest declares auth)"
     if 200 <= code < 400:
         return "ok", code, None
     return "failed", code, f"HTTP {code}"
 
 
-def _probe_url(url: str, fetch, timeout: int) -> dict:
+def _probe_url(url: str, fetch, timeout: int, gated: bool = False) -> dict:
     """Probe one URL. Returns {url, status, http_status, checked_at, error}.
 
     The fetch function is injected so tests can monkeypatch it without
-    hitting the network.
+    hitting the network. ``gated`` is passed through from the manifest's
+    ``auth`` field, so a request that fails only for want of a key is not
+    mistaken for a dead endpoint.
     """
     checked_at = _utc_now()
     try:
-        status, http_status, error = fetch(url, timeout)
+        status, http_status, error = fetch(url, timeout, gated)
     except Exception as exc:
         return {
             "url": url,
@@ -106,7 +116,9 @@ def _probe_url(url: str, fetch, timeout: int) -> dict:
     }
 
 
-def _default_fetch(url: str, timeout: int) -> tuple[str, int | None, str | None]:
+def _default_fetch(
+    url: str, timeout: int, gated: bool = False
+) -> tuple[str, int | None, str | None]:
     """HEAD with a one-byte Range-GET fallback. Returns (status, http_status, error).
 
     A refused HEAD is not a dead URL: servers and WAFs commonly answer HEAD with
@@ -133,10 +145,10 @@ def _default_fetch(url: str, timeout: int) -> tuple[str, int | None, str | None]
                 with urllib.request.urlopen(req2, timeout=timeout) as resp:
                     return "ok", resp.status, None
             except urllib.error.HTTPError as exc2:
-                return _classify(exc2.code)
+                return _classify(exc2.code, gated)
             except (urllib.error.URLError, TimeoutError, OSError) as exc2:
                 return "failed", None, f"{type(exc2).__name__}: {exc2}"
-        return _classify(exc.code)
+        return _classify(exc.code, gated)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         return "failed", None, f"{type(exc).__name__}: {exc}"
 
@@ -172,7 +184,11 @@ def probe_sources(
         source_id = data.get("id") or path.stem
         title = data.get("title")
         licence_status = (data.get("licence") or {}).get("status", "unknown")
-        urls = (data.get("acquisition") or {}).get("urls") or []
+        acquisition = data.get("acquisition") or {}
+        urls = acquisition.get("urls") or []
+        # A manifest that declares auth is telling the probe that a bare request
+        # cannot succeed by design; that is a gate, not a dead endpoint.
+        gated = str(acquisition.get("auth") or "none").lower() not in ("none", "", "null")
         # Defensive: a manifest that declares urls as something other than a list
         # is malformed; treat it as having no URLs rather than iterating characters.
         if not isinstance(urls, list):
@@ -204,7 +220,7 @@ def probe_sources(
             freshness = "unknown"
         else:
             fetcher = fetch or _default_fetch
-            url_results = [_probe_url(u, fetcher, timeout) for u in urls]
+            url_results = [_probe_url(u, fetcher, timeout, gated) for u in urls]
             freshness = "ok" if all(r["status"] == "ok" for r in url_results) else "failed"
 
         entries.append(
