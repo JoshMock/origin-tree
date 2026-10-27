@@ -25,8 +25,9 @@ v0 behaviour worth knowing:
   lifespan when birth and death dates are known. The window default lives
   in the manifest and mirrors the identity-matching threshold on purpose,
   so there is one window number in the system rather than two.
-* The row cap is 20 per query. The API allows up to 160; 20 keeps each
-  fetch small and is the owner's chosen default.
+* The row cap is 160 per query, which is the API's maximum. One request
+  returns the whole result set, so pagination is not a source of variance
+  between runs.
 * The post-filter rejects any result whose ``relevant_snippet`` does not
   contain the searched name after the ``[[tag]]`` markers are stripped.
   The search index produces false positives; without the filter the hit
@@ -37,6 +38,7 @@ v0 behaviour worth knowing:
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import time
@@ -81,7 +83,9 @@ def _default_window_years(manifest: dict) -> int:
 
 
 def _default_row_cap(manifest: dict) -> int:
-    return int(manifest.get("acquisition", {}).get("row_cap", 20))
+    # 160 is the API's maximum; it is also the fallback when a manifest omits the
+    # cap, so an unconfigured source still gets the whole result set in one request.
+    return int(manifest.get("acquisition", {}).get("row_cap", 160))
 
 
 def _default_timeout(manifest: dict) -> int:
@@ -144,11 +148,15 @@ def build_search_url(
 def _fetch_json(url: str, timeout: int, retries: int) -> dict:
     """Fetch JSON, retrying transport failures and giving up on the rest.
 
-    Retried: timeouts, connection errors and 5xx. Not retried: a 4xx, because the
-    request itself is wrong and repeating it changes nothing; nor a parse failure,
-    because the bytes already arrived. Loc's latency is uneven enough that a
-    timeout is worth one more attempt, but a malformed URL is a bug here, not a
-    flake, and retrying it would disguise that.
+    Retried: timeouts, connection errors, truncated reads and 5xx. A truncated
+    read (``IncompleteRead``) is the server closing the connection before the
+    ``Content-Length`` was satisfied; it arrives as an ``http.client`` error
+    rather than an ``OSError``, so both are caught. At the 160-row cap the
+    payload is large enough that this is not hypothetical. Not retried: a 4xx,
+    because the request itself is wrong and repeating it changes nothing; nor a
+    parse failure, because the bytes already arrived. Loc's latency is uneven
+    enough that a timeout is worth one more attempt, but a malformed URL is a bug
+    here, not a flake, and retrying it would disguise that.
     """
     last_exc: Exception | None = None
     for attempt in range(1 + retries):
@@ -163,7 +171,7 @@ def _fetch_json(url: str, timeout: int, retries: int) -> dict:
                 raise OSError(f"{url} returned HTTP {exc.code}") from exc
             last_exc = exc
             continue
-        except OSError as exc:
+        except (OSError, http.client.HTTPException) as exc:
             last_exc = exc
             continue
         return json.loads(body)
@@ -227,7 +235,12 @@ def _post_filter(
             continue
         try:
             payload = _fetch_json(coords_url, timeout, retries)
-        except OSError:
+        except (OSError, http.client.HTTPException):
+            # A failed word-coordinates fetch means "cannot verify this hit",
+            # not "no mention here". Dropping it silently is what made an
+            # identical query return 20 results once and 19 the next time; the
+            # API was deterministic all along. Keep the drop, but keep it here
+            # rather than letting it crash the batch.
             continue
         if not isinstance(payload, dict):
             continue

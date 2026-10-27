@@ -11,6 +11,7 @@ network is a test that fails when the network does.
 
 from __future__ import annotations
 
+import http.client
 from pathlib import Path
 
 import duckdb
@@ -42,7 +43,7 @@ def test_manifest_is_a_source_descriptor(manifest):
     assert manifest["licence"]["status"] == "open"
     assert manifest["acquisition"]["method"] == "api"
     assert manifest["acquisition"]["date_window_years"] == 2
-    assert manifest["acquisition"]["row_cap"] == 20
+    assert manifest["acquisition"]["row_cap"] == 160
     assert manifest["schema"]["mention_predicate"] == "mentioned_in"
     assert manifest["schema"]["confidence"] == "inferred"
     assert manifest["schema"]["method"] == "chronicling_america_name_match"
@@ -88,9 +89,10 @@ def test_build_search_url_uses_manifest_endpoint_and_params(manifest):
     url = build_search_url(manifest, "William Waugh", (1818, 1822))
     assert "loc.gov/collections/chronicling-america" in url
     assert "fo=json" in url
+    assert "sort=date" in url
     assert "dates=1818%2F1822" in url
     assert "q=%22William+Waugh%22" in url or "q=%22William%20Waugh%22" in url
-    assert "c=20" in url
+    assert "c=160" in url
 
 
 def test_build_search_url_respects_row_cap_override(manifest):
@@ -258,6 +260,42 @@ def test_post_filter_tolerates_fetch_failures(monkeypatch, manifest):
     monkeypatch.setattr(ca, "_fetch_json", fake_fetch)
     kept = ca._post_filter(results, "William Waugh", manifest, timeout=5, retries=0)
     assert kept == []
+
+
+def test_fetch_json_retries_a_truncated_read(monkeypatch):
+    """A short read is a transport failure, not a reason to crash the run.
+
+    ``IncompleteRead`` arrives when the server closes before the declared
+    ``Content-Length``. It is an ``http.client`` error, not an ``OSError``, so a
+    plain ``except OSError`` misses it. Observed against the real API at the
+    160-row cap on 2026-10-27.
+    """
+    calls = {"n": 0}
+
+    class FakeResponse:
+        def __init__(self, body: bytes) -> None:
+            self.body = body
+
+        def read(self) -> bytes:
+            return self.body
+
+        def __enter__(self) -> FakeResponse:
+            return self
+
+        def __exit__(self, *exc: object) -> bool:
+            return False
+
+    def fake_urlopen(request, timeout):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise http.client.IncompleteRead(b"partial", 100)
+        return FakeResponse(b'{"results": []}')
+
+    monkeypatch.setattr(ca.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(ca.time, "sleep", lambda seconds: None)
+    payload = ca._fetch_json("https://example.test/", timeout=5, retries=1)
+    assert payload == {"results": []}
+    assert calls["n"] == 2
 
 
 def test_ingest_person_end_to_end_with_monkeypatched_network(monkeypatch, manifest, tmp_path):

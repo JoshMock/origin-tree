@@ -20,12 +20,18 @@ acquisition:
     - https://www.loc.gov/collections/chronicling-america/
   params:
     fo: json
+    # Date order makes repeated runs comparable: the same query returns the same
+    # pages in the same order, so a difference between two runs means a difference
+    # in the data, not in the API's ranking.
+    sort: date
   auth: none
   size_estimate: a few KB per search, ~1 KB per word-coordinates fetch
   refresh: continuous
-  # The row cap is the per-query maximum the adapter asks for. The API allows
-  # up to 160; 20 keeps each fetch small and is the owner's chosen default.
-  row_cap: 20
+  # The row cap is the per-query maximum the adapter asks for. 160 is the API's
+  # own maximum: one request returns the whole result set for a query, which
+  # removes pagination as a source of variance between runs. Josh's call,
+  # 2026-10-27.
+  row_cap: 160
   # The date window the adapter places around each known event date for the
   # person. Mirrors the +/- 2 year threshold used by the identity-matching
   # recipes on purpose, so there is one window number in the system rather

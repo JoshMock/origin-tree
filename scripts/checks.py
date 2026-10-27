@@ -121,7 +121,10 @@ def check_manifests_declare_licence() -> None:
     """
     import yaml
 
-    manifests = sorted((ROOT / "sources").glob("*.yaml"))
+    # Recursive on purpose: sources/ is grouped into subdirectories as the catalog
+    # grows (newspapers/, censuses/, ...), and a flat glob would silently skip every
+    # manifest that moved into one. A skipped manifest is an unchecked licence.
+    manifests = sorted((ROOT / "sources").rglob("*.yaml"))
     if not manifests:
         raise Failure("no source manifests found under sources/")
     for path in manifests:

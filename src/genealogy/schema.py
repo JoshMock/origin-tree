@@ -18,7 +18,15 @@ with, so re-running an adapter silently duplicated its rows (39 page rows over 2
 distinct ids, measured). With a key the same re-run is a no-op, which is what the
 join recipes already promise. This is decision 12 in the plan, closed by Josh.
 
-Two gaps worth knowing:
+Time windows are part of the key. ``person_name`` and ``relationship`` carry
+``valid_from`` / ``valid_to`` and both columns sit in their primary keys, so the
+same name or edge recorded for two different periods stays two rows. Those
+columns are ``str`` with a default of ``""``, meaning "unknown or unbounded"; an
+empty string is a value the key can hold, where NULL could not be part of a key
+at all. Non-nullable text fields carrying an empty-string default also get
+``DEFAULT ''`` in the DDL, so an adapter that omits the column still inserts.
+
+One gap worth knowing:
 
 - **Existing databases do not gain keys.** ``CREATE TABLE IF NOT EXISTS`` means a
   database created before this change keeps its keyless schema, and ``ON CONFLICT
@@ -26,11 +34,6 @@ Two gaps worth knowing:
   database from scratch is the migration path; there is no ALTER TABLE here
   because the schema is still young enough that a rebuild is cheaper than a
   migration script.
-- **Time-windowed rows collapse on the key.** ``person_name`` and ``relationship``
-  carry ``valid_from`` / ``valid_to`` but the key does not include them, so two
-  records of the same name (or relationship) from the same source in different
-  windows would collide. Current adapters do not populate the windows, so this is
-  not yet a real loss; if one starts, the key needs revisiting.
 """
 
 from __future__ import annotations
@@ -55,12 +58,19 @@ PRIMARY_KEYS: dict[str, tuple[str, ...]] = {
     "person_identifier": ("person_id", "scheme", "value", "source_id"),
     "person_link": ("link_id",),
     "match_candidate": ("candidate_id",),
-    "person_name": ("person_id", "name", "source_id"),
+    "person_name": ("person_id", "name", "valid_from", "valid_to", "source_id"),
     "place": ("place_id",),
     "page": ("page_id",),
     "event": ("event_id",),
     "participation": ("event_id", "person_id", "role"),
-    "relationship": ("subject_id", "predicate", "object_id", "source_id"),
+    "relationship": (
+        "subject_id",
+        "predicate",
+        "object_id",
+        "valid_from",
+        "valid_to",
+        "source_id",
+    ),
     "assertion": ("assertion_id",),
 }
 
@@ -90,7 +100,12 @@ def table_ddl(name: str, model: type[BaseModel]) -> str:
     for field_name, field in model.model_fields.items():
         sql_type, nullable = column_type(field.annotation)
         null_clause = "" if nullable else " NOT NULL"
-        columns.append(f'    "{field_name}" {sql_type}{null_clause}')
+        # An empty string is a real value for a non-nullable text field that means
+        # "unknown", and it is part of two primary keys. Emitting it as the SQL
+        # default lets an adapter insert a row without naming the column and still
+        # satisfy the key, instead of failing at insert time.
+        default_clause = " DEFAULT ''" if not nullable and field.default == "" else ""
+        columns.append(f'    "{field_name}" {sql_type}{null_clause}{default_clause}')
     key = PRIMARY_KEYS.get(name)
     if key:
         # A key naming a column the model does not have would produce DDL DuckDB

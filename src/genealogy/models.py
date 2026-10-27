@@ -39,7 +39,13 @@ class Person(BaseModel):
 
 
 class PersonName(BaseModel):
-    """One recorded spelling of a person's name, with the window it was used."""
+    """One recorded spelling of a person's name, with the window it was used.
+
+    ``valid_from`` / ``valid_to`` are part of the primary key, so they cannot be
+    null. An empty string means "unknown or unbounded window" - it is a real
+    value, not a missing one. Two records of the same name in different windows
+    are two claims and must not collapse into one.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -49,8 +55,8 @@ class PersonName(BaseModel):
     surname: str | None = None
     prefix: str | None = None
     suffix: str | None = None
-    valid_from: str | None = None
-    valid_to: str | None = None
+    valid_from: str = ""
+    valid_to: str = ""
     source_id: str
 
 
@@ -93,15 +99,21 @@ class Participation(BaseModel):
 
 
 class Relationship(BaseModel):
-    """The working graph edge, derived from assertions."""
+    """The working graph edge, derived from assertions.
+
+    The window is part of the key: the same pair of people can hold the same
+    relationship in different periods (a marriage that ended and was resumed, a
+    guardianship that lapsed), and those are separate edges. Empty string means
+    "unknown or unbounded", the same convention as :class:`PersonName`.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     subject_id: str
     predicate: str
     object_id: str
-    valid_from: str | None = None
-    valid_to: str | None = None
+    valid_from: str = ""
+    valid_to: str = ""
     source_id: str
 
 
