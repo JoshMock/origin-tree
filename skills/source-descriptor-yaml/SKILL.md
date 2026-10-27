@@ -106,6 +106,13 @@ provenance:
   records. Declaring one turns a dead or missing data endpoint into a green badge, which is worse
   than declaring the real endpoint and letting it demote. If the real endpoint does not answer, say
   so in the comment and let the entry show `failed`; an honest failure is the point of the probe.
+- **A manual source with no online interface declares `urls: []`.** Some records - Vermont's town
+  clerk deeds and cemetery registers are the example - are only ever read in person or ordered as a
+  certified copy. There is no search page and no download, so there is nothing to probe, and the
+  empty list makes the probe record `unknown`: "nothing to check", which is not the same claim as
+  `ok`. Do not put the overseeing agency's or society's homepage in `urls` to fill the gap. An
+  agency that regulates the clerks who hold the records is not where the records are. Name the
+  entry point in a comment and the terms page in `licence.url` instead.
 - `auth: none` is the common case. If a key is needed, say where it comes from and never commit it.
 - `size_estimate` and `refresh` are honest guesses that help someone decide whether to run it. Say
   "unknown" rather than inventing precision.

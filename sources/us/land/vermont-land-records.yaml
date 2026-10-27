@@ -1,0 +1,62 @@
+# Vermont land records - land deeds and property records held by Vermont town
+# clerks.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup at the town level, not a central online index.
+# Vermont land records are held by individual town clerks; there is no central
+# online catalogue or search interface. The records are looked up by a human,
+# town by town. The Vermont Secretary of State oversees town clerks but does
+# not maintain a central land records index. The licence terms vary per town
+# and have not been reviewed.
+id: vermont_land_records
+title: Vermont land records
+kind: source
+provider: Vermont town clerks
+acquisition:
+  method: manual
+  urls: []
+    # Deliberately empty: Vermont land records sit with individual town clerks
+    # and there is no central online catalogue or search interface to probe.
+    # The probe therefore records `unknown` (nothing to check), not `ok`.
+    # The Secretary of State oversees town clerks but holds no deeds, so its
+    # homepage must not stand in here - it would be a green badge over nothing.
+    # probed 2026-10-27: no URL declared, see licence.url for the terms page.
+  auth: none
+  size_estimate: unknown (records held by N towns, fetched town by town)
+  refresh: as towns update their records
+coverage:
+  dates: all (Vermont land records; strongest 1700s-present)
+  places: Vermont, United States
+  entities: [land_deed, property]
+licence:
+  status: needs-check
+  url: https://sos.vermont.gov/
+  note: >-
+    Vermont land records are held by individual town clerks; there is no
+    central online catalogue. The licence terms vary per town and have not
+    been reviewed against this repo's redistribution model. Treat as
+    needs-check until a human confirms the terms for each town's records.
+schema:
+  entity:
+    - {name: grantor, type: string}
+    - {name: grantee, type: string}
+    - {name: date, type: string}
+    - {name: town, type: string}
+    - {name: description, type: string}
+    - {name: book, type: string}
+    - {name: page, type: string}
+    - {name: record_url, type: string}
+  # Dates are often partial; the field stays a string so the adapter does not
+  # have to invent a precision.
+joins:
+  - target: gedcom
+    via: >-
+      name + town + date. Never automatic: a person_link row records the
+      equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: town, book, and page reference, carried as the assertion's
+    source_record_id so the citation names where the record was looked up

@@ -1,0 +1,58 @@
+# UK outgoing passenger lists - passenger lists of people leaving the UK, held
+# by The National Archives.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup via The National Archives Discovery catalogue.
+# The outgoing passenger lists are held as archival records (series BT 27) and
+# are accessed via the Discovery search interface; there is no bulk download
+# path. The licence terms have not been reviewed.
+id: uk_outgoing_passenger_lists
+title: UK outgoing passenger lists
+kind: source
+provider: The National Archives
+acquisition:
+  method: manual
+  urls:
+    # The National Archives Discovery catalogue; the per-record URL is
+    # constructed from search results.
+    # probed 2026-10-27: HTTP 200
+    - https://discovery.nationalarchives.gov.uk/
+  auth: none
+  size_estimate: a few KB per record view; no bulk download path
+  refresh: as records are catalogued
+coverage:
+  dates: 1890-1960 (outward passenger lists, series BT 27)
+  places: United Kingdom (departures)
+  entities: [passenger, voyage]
+licence:
+  status: needs-check
+  url: https://www.nationalarchives.gov.uk/help-with-your-research/research-guides/copyright/
+  note: >-
+    The UK outgoing passenger lists are held by The National Archives and are
+    accessible via the Discovery catalogue. The licence terms for bulk
+    redistribution have not been reviewed against this repo's redistribution
+    model. Treat as needs-check until a human confirms.
+schema:
+  entity:
+    - {name: name, type: string}
+    - {name: age, type: string}
+    - {name: occupation, type: string}
+    - {name: last_residence, type: string}
+    - {name: destination, type: string}
+    - {name: departure_date, type: string}
+    - {name: ship_name, type: string}
+    - {name: record_url, type: string}
+  # Ages are often partial; the field stays a string so the adapter does not
+  # have to invent a precision.
+joins:
+  - target: gedcom
+    via: >-
+      name + age + destination + departure date. Never automatic: a person_link
+      row records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: The National Archives Discovery record URL, carried as the
+    assertion's source_record_id so the citation is clickable

@@ -1,0 +1,64 @@
+# NSW Censuses 1828-1901 - historical census returns held by the NSW State
+# Archives and Records Authority.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup via the NSW State Archives search interface.
+# The censuses are held as archival records and are accessed via the Primo
+# search interface; there is no bulk download path. The licence status has
+# not been reviewed against this repo's redistribution model.
+id: nsw_censuses
+title: NSW Censuses 1828-1901
+kind: source
+provider: NSW State Archives and Records Authority
+acquisition:
+  method: manual
+  urls:
+    # NSW State Archives Primo search interface; the per-record URL is
+    # constructed from search results.
+    # probed 2026-10-27: HTTP 200
+    - https://search.records.nsw.gov.au/primo-explore/search
+  params:
+    vid: HSRV_VU2
+    sortby: rank
+    lang: en_US
+    mode: advanced
+  auth: none
+  size_estimate: a few KB per record view; no bulk download path
+  refresh: as records are digitised
+coverage:
+  dates: 1828-1901
+  places: New South Wales, Australia
+  entities: [household, person]
+licence:
+  status: needs-check
+  url: https://www.records.nsw.gov.au/about-us/copyright
+  note: >-
+    The historical NSW censuses are held by the NSW State Archives and are
+    accessible via the search interface. The licence terms for bulk
+    redistribution have not been reviewed against this repo's redistribution
+    model. Treat as needs-check until a human confirms.
+schema:
+  entity:
+    - {name: year, type: integer}
+    - {name: district, type: string}
+    - {name: name, type: string}
+    - {name: age, type: string}
+    - {name: sex, type: string}
+    - {name: occupation, type: string}
+    - {name: birthplace, type: string}
+    - {name: religion, type: string}
+    - {name: record_url, type: string}
+  # Ages are often partial or estimated; the field stays a string so the
+  # adapter does not have to invent a precision.
+joins:
+  - target: gedcom
+    via: >-
+      name + age + birthplace + household composition. Never automatic: a
+      person_link row records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: NSW State Archives record URL, carried as the assertion's
+    source_record_id so the citation is clickable

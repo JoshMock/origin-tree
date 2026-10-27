@@ -50,12 +50,19 @@ Ingest is idempotent: the canonical tables carry primary keys and inserts use `O
 NOTHING`, so re-running an adapter does not duplicate rows. Note that `CREATE TABLE IF NOT EXISTS`
 means an existing database does not gain the keys — rebuild rather than migrate.
 
-The catalog has grown: forty-two source descriptors exist, grouped by country and kind. Seventeen
-are open, nineteen carry terms nobody has read yet, and six are viewable but not redistributable
+The catalog has grown: fifty source descriptors exist, grouped by country and kind. Seventeen
+are open, twenty-five carry terms nobody has read yet, and eight are viewable but not redistributable
 (the UK census via Findmypast, Find a Grave, FamilySearch, the British Newspaper Archive,
-ScotlandsPeople, and Fold3). Every descriptor points at the data and states what its licence
-actually allows; none vendors a record. That mix is the point — the catalog records why a source
-cannot ship, not only the ones that can.
+ScotlandsPeople, Fold3, the 1939 Register, and Newspapers.com). Every descriptor either points at
+where the data is or declares plainly that there is no online endpoint, and every one states what
+its licence actually allows; none vendors a record. That mix is the point — the catalog records why
+a source cannot ship, not only the ones that can.
+
+Four of the fifty declare `urls: []` on purpose. Vermont's cemetery records, land records, archival
+holdings and vital records are read in a town clerk's office or ordered as a certified copy; there is
+no search page to probe, so the entry records `unknown` — "nothing to check", which is a different
+claim from `ok`. The overseeing agency's homepage deliberately does not stand in for the endpoint: it
+answers HTTP 200 and holds no records, so declaring it would buy a green badge over an empty source.
 
 A tier-2 fetchability probe (`genealogy probe`) HEADs every URL declared in the source manifests
 and writes `catalog/index.json` with a per-source freshness signal. A dead URL visibly demotes its

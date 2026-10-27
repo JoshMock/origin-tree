@@ -1,0 +1,62 @@
+# Vermont State Archives - state government records held by the Vermont
+# Historical Society.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup at the Vermont Historical Society, which houses
+# the Vermont State Archives. There is no central online catalogue for the
+# archival holdings; the records are looked up by a human. The Vermont
+# Historical Society provides some digital collections online (Digital Vermont)
+# but the archival holdings themselves are not centrally indexed online. The
+# licence terms have not been reviewed.
+id: vermont_state_archives
+title: Vermont State Archives
+kind: source
+provider: Vermont Historical Society
+acquisition:
+  method: manual
+  urls: []
+    # Deliberately empty: the archival holdings have no central online
+    # catalogue, so there is nothing for the probe to check and the entry
+    # records `unknown`. The Vermont Historical Society's Digital Vermont
+    # collection is a separate, online body of material and is not part of
+    # this source's archival holdings.
+    # probed 2026-10-27: no URL declared; see licence.url for the terms page.
+  auth: none
+  size_estimate: unknown (records looked up by a human)
+  refresh: as records are processed
+coverage:
+  dates: all (Vermont state government records; strongest 1800s-1900s)
+  places: Vermont, United States
+  entities: [record, person, organization]
+licence:
+  status: needs-check
+  url: https://vermonthistory.org/
+  note: >-
+    The Vermont State Archives are housed by the Vermont Historical Society.
+    There is no central online catalogue for the archival holdings; the
+    records are looked up by a human. The licence terms have not been reviewed
+    against this repo's redistribution model. Treat as needs-check until a
+    human confirms.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: series, type: string}
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: description, type: string}
+    - {name: record_url, type: string}
+  # Dates are often partial; the field stays a string so the adapter does not
+  # have to invent a precision.
+joins:
+  - target: gedcom
+    via: >-
+      name + date + record series. Never automatic: a person_link row records
+      the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: Vermont Historical Society record reference, carried as the
+    assertion's source_record_id so the citation names where the record was
+    looked up

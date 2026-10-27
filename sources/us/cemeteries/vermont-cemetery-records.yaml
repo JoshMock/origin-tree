@@ -1,0 +1,67 @@
+# Vermont cemetery records - burial records held by Vermont town clerks and
+# historical societies.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup at the town level, not a central online index.
+# Vermont cemetery records are held by individual town clerks and historical
+# societies; there is no central online catalogue or search interface. The
+# records are looked up by a human, town by town. The Vermont Secretary of
+# State oversees town clerks but does not maintain a central cemetery index.
+# The licence terms vary per town and have not been reviewed.
+id: vermont_cemetery_records
+title: Vermont cemetery records
+kind: source
+provider: Vermont town clerks and historical societies
+acquisition:
+  method: manual
+  urls: []
+    # Deliberately empty: there is no online search or download interface for
+    # these records. They live with individual town clerks and local historical
+    # societies, and each town is visited by a human. An empty list makes the
+    # probe record `unknown` - "nothing to check" - which is the true state, and
+    # is not the same as `ok`. The fetchability probe passed 2026-10-27.
+    # Do NOT add sos.vermont.gov here: it is the agency that oversees town
+    # clerks and it holds no cemetery records, so a 200 from it would buy a
+    # green badge for a source with no data behind it. The agency page is named
+    # in licence.url purely as the terms reference.
+  auth: none
+  size_estimate: unknown (records held by N towns, fetched town by town)
+  refresh: as towns update their records
+coverage:
+  dates: all (Vermont burials; strongest 1800s-present)
+  places: Vermont, United States
+  entities: [burial]
+licence:
+  status: needs-check
+  url: https://sos.vermont.gov/
+  note: >-
+    Vermont cemetery records are held by individual town clerks and historical
+    societies; there is no central online catalogue. The licence terms vary
+    per town and have not been reviewed against this repo's redistribution
+    model. Treat as needs-check until a human confirms the terms for each
+    town's records.
+schema:
+  entity:
+    - {name: cemetery_name, type: string}
+    - {name: town, type: string}
+    - {name: name, type: string}
+    - {name: birth_date, type: string}
+    - {name: death_date, type: string}
+    - {name: age, type: string}
+    - {name: plot_location, type: string}
+    - {name: source_url, type: string}
+  # Dates are transcribed from local records and often partial (year only, or
+  # "unknown"); the fields stay strings so the adapter does not have to invent
+  # a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + death date + town + cemetery. Never automatic: a person_link row
+      records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: town and cemetery name, carried as the assertion's
+    source_record_id so the citation names where the record was looked up

@@ -1,0 +1,65 @@
+# 1939 Register - the national register of England and Wales taken on
+# 29 September 1939, held by The National Archives and hosted online by
+# Findmypast.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup on Findmypast, not a bulk download. The 1939
+# Register is viewable under Findmypast's subscription terms but the licence
+# forbids redistribution of the images or transcriptions. The register is
+# closed for 100 years from the record date: records of people born under
+# 100 years ago are redacted and not yet open. The adapter records the
+# Findmypast record URL so a reader can revisit the page themselves.
+id: "1939_register"
+title: 1939 Register (England & Wales)
+kind: source
+provider: The National Archives / Findmypast
+acquisition:
+  method: manual
+  urls:
+    # Findmypast 1939 Register page; the per-record URL is constructed from
+    # the search results.
+    # probed 2026-10-27: HTTP 200
+    - https://www.findmypast.co.uk/1939register
+  auth: account
+  size_estimate: a few KB per record view; no bulk path under the current licence
+  refresh: as records are opened (100-year closure rule)
+coverage:
+  dates: 1939 (taken 29 September 1939; records of people born under 100 years
+    ago are redacted)
+  places: England, Wales
+  entities: [household, person]
+licence:
+  status: restricted
+  url: https://www.findmypast.co.uk/terms-and-conditions
+  note: >-
+    Viewable under Findmypast's subscription terms but not redistributable:
+    the licence forbids copying images or transcriptions into a downstream
+    dataset. The register is closed for 100 years from the record date:
+    records of people born under 100 years ago are redacted. The adapter must
+    not cache the record text; it records the Findmypast URL so a reader can
+    revisit the page themselves.
+schema:
+  entity:
+    - {name: schedule_number, type: integer}
+    - {name: name, type: string}
+    - {name: birth_date, type: string}
+    - {name: sex, type: string}
+    - {name: occupation, type: string}
+    - {name: marital_status, type: string}
+    - {name: address, type: string}
+    - {name: record_url, type: string}
+  # Birth dates are day-precision but the 100-year closure rule means some
+  # records are redacted; the field stays a string so the adapter does not
+  # have to invent a date.
+joins:
+  - target: gedcom
+    via: >-
+      name + birth date + address. Never automatic: a person_link row records
+      the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: Findmypast record URL, carried as the assertion's
+    source_record_id so the citation is clickable

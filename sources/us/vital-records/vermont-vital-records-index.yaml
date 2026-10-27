@@ -1,0 +1,59 @@
+# Vermont vital records index - birth, marriage, and death records held by the
+# Vermont Department of Health.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup via the Vermont Department of Health. The vital
+# records are not centrally indexed online; the records are looked up by a
+# human by requesting certified copies of historical records. The licence terms
+# have not been reviewed.
+id: vermont_vital_records_index
+title: Vermont vital records index
+kind: source
+provider: Vermont Department of Health
+acquisition:
+  method: manual
+  urls: []
+    # Deliberately empty: the Department of Health's page is how a human orders
+    # a certified copy, not a queryable index, so there is nothing to probe and
+    # the entry records `unknown`. Building a claim from this source means
+    # ordering a certificate and reading it, which no adapter can do.
+    # probed 2026-10-27: no URL declared; see licence.url for the terms page.
+  auth: none
+  size_estimate: unknown (records looked up by a human)
+  refresh: as records are processed
+coverage:
+  dates: all (Vermont vital records; strongest 1800s-present)
+  places: Vermont, United States
+  entities: [birth, marriage, death]
+licence:
+  status: needs-check
+  url: https://healthvermont.gov/vital-records
+  note: >-
+    Vermont vital records are held by the Vermont Department of Health. The
+    records are not centrally indexed online; the records are looked up by a
+    human by requesting certified copies of historical records. The licence
+    terms have not been reviewed against this repo's redistribution model.
+    Treat as needs-check until a human confirms.
+schema:
+  entity:
+    - {name: record_type, type: string}
+    - {name: name, type: string}
+    - {name: date, type: string}
+    - {name: place, type: string}
+    - {name: certificate_number, type: string}
+    - {name: record_url, type: string}
+  # Dates are often partial; the field stays a string so the adapter does not
+  # have to invent a precision.
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place + record type. Never automatic: a person_link row
+      records the equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: Vermont Department of Health certificate reference, carried
+    as the assertion's source_record_id so the citation names where the record
+    was looked up
