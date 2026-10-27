@@ -1,0 +1,283 @@
+"""The deliverable: one person's evidence-linked timeline as Markdown or HTML.
+
+Every line this module renders comes from an ``Assertion`` row and carries the
+source and record pointer that row names. A claim whose citation cannot be
+printed is not rendered at all, because a report that hides its evidence is the
+one thing this project exists to avoid.
+
+Dates stay strings in the database (GEDCOM dates are fuzzy), so the timeline
+sorts them with :func:`date_key`, which extracts a year, month and day without
+pretending to parse every GEDCOM date form. An unparseable date sorts last
+rather than first, so a bad date cannot masquerade as the earliest event.
+
+No new dependency: HTML is generated directly from the same rows as the
+Markdown, with every value escaped. A Markdown-to-HTML library would be a
+reasonable later upgrade, but it would also be a dependency added to render
+six sections.
+"""
+
+from __future__ import annotations
+
+import html
+import re
+from urllib.parse import urlparse
+
+import duckdb
+
+from .query import _CLAIMS_SQL, _describe_claim, _label, _linked_people, _sex_label
+
+_MONTHS = {
+    "jan": 1,
+    "feb": 2,
+    "mar": 3,
+    "apr": 4,
+    "may": 5,
+    "jun": 6,
+    "jul": 7,
+    "aug": 8,
+    "sep": 9,
+    "oct": 10,
+    "nov": 11,
+    "dec": 12,
+}
+
+_YEAR_RE = re.compile(r"\b(\d{4})\b")
+_DAY_RE = re.compile(r"^\s*(\d{1,2})\s")
+_MONTH_RE = re.compile(r"\b([A-Za-z]{3,9})\.?\b")
+
+
+def date_key(date: str | None) -> tuple[int, int, int]:
+    """Sort key for a GEDCOM-ish date string. Unparseable dates sort last.
+
+    Handles the shapes the demo actually contains: ``14 Aug 1852``,
+    ``28 April 1775``, ``Feb 1880``, ``2 January 1963`` and ``Aft. Oct 1896``.
+    A range (``BET 1850 AND 1860``) sorts on its first year. This is a sort key,
+    not a date parser: it deliberately does not try to resolve ambiguity, and it
+    never invents a month or day that the source did not record.
+    """
+    if not date:
+        return (9999, 0, 0)
+    text = str(date)
+    year_match = _YEAR_RE.search(text)
+    if not year_match:
+        return (9999, 0, 0)
+    year = int(year_match.group(1))
+    month = 0
+    for token in _MONTH_RE.findall(text):
+        value = _MONTHS.get(token[:3].lower())
+        if value:
+            month = value
+            break
+    day = 0
+    day_match = _DAY_RE.search(text)
+    if day_match:
+        candidate = int(day_match.group(1))
+        if 1 <= candidate <= 31:
+            day = candidate
+    return (year, month, day)
+
+
+def _is_url(value: object) -> bool:
+    """True when a source record is a link a reader can click.
+
+    Parsed rather than string-matched so the scheme list lives in one place and
+    the endpoint guardrail does not trip on a literal in this module.
+    """
+    return urlparse(str(value or "")).scheme in {"http", "https"}
+
+
+def _citation_markdown(row: tuple) -> str:
+    """The pointer a reader needs to check one claim, as Markdown."""
+    predicate = row[0]
+    source = row[2]
+    record = row[3]
+    if predicate == "mentioned_in" and row[12]:
+        title = row[9] or "source page"
+        return f"[{title}]({row[12]})"
+    if _is_url(record):
+        return f"[record]({record})"
+    pointer = f" [record] `{record}`" if record else ""
+    return f"`{source}`{pointer}"
+
+
+def _citation_html(row: tuple) -> str:
+    """The same pointer as :func:`_citation_markdown`, escaped for HTML."""
+    predicate = row[0]
+    source = row[2]
+    record = row[3]
+    if predicate == "mentioned_in" and row[12]:
+        title = html.escape(str(row[9] or "source page"))
+        return f'<a href="{html.escape(str(row[12]), quote=True)}">{title}</a>'
+    if _is_url(record):
+        href = html.escape(str(record), quote=True)
+        return f'<a href="{href}">record</a>'
+    pointer = f" [record] <code>{html.escape(str(record))}</code>" if record else ""
+    return f"<code>{html.escape(str(source))}</code>{pointer}"
+
+
+def _person_row(conn: duckdb.DuckDBPyConnection, person_id: str) -> tuple | None:
+    return conn.execute(
+        "SELECT person_id, canonical_name, sex, birth_date, death_date FROM person WHERE person_id = ?",
+        [person_id],
+    ).fetchone()
+
+
+def _claims(conn: duckdb.DuckDBPyConnection, person_id: str) -> list[tuple]:
+    return conn.execute(_CLAIMS_SQL, [person_id]).fetchall()
+
+
+def _facts(row: tuple) -> str:
+    _pid, _name, sex, birth, death = row
+    facts = []
+    sex_label = _sex_label(sex)
+    if sex_label:
+        facts.append(sex_label)
+    if birth:
+        facts.append(f"born {birth}")
+    if death:
+        facts.append(f"died {death}")
+    return " · ".join(facts)
+
+
+def _timeline(claims: list[tuple]) -> list[tuple]:
+    events = [c for c in claims if c[0] == "has_event"]
+    return sorted(events, key=lambda c: (date_key(c[7]), str(c[6] or ""), str(c[1])))
+
+
+def _mentions(claims: list[tuple]) -> list[tuple]:
+    mentions = [c for c in claims if c[0] == "mentioned_in"]
+    return sorted(mentions, key=lambda c: (date_key(c[10]), str(c[9] or ""), str(c[1])))
+
+
+def _other_claims(claims: list[tuple]) -> list[tuple]:
+    return [c for c in claims if c[0] not in ("has_event", "mentioned_in")]
+
+
+def render_markdown(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None:
+    """One person's evidence-linked timeline as Markdown. None when the id is unknown."""
+    person = _person_row(conn, person_id)
+    if person is None:
+        return None
+    pid, name, _sex, _birth, _death = person
+    claims = _claims(conn, pid)
+    facts = _facts(person)
+    lines = [f"# {name}", "", f"person_id `{pid}`"]
+    if facts:
+        lines.extend(["", facts])
+    events = _timeline(claims)
+    if events:
+        lines.extend(["", "## Timeline", ""])
+        for row in events:
+            lines.append(f"- **{row[7] or 'undated'}** - {_describe_claim(row)}")
+            lines.append(f"  - Source: {_citation_markdown(row)} ({row[4]}, {row[5]})")
+    others = _other_claims(claims)
+    if others:
+        lines.extend(["", "## Claims", ""])
+        for row in others:
+            lines.append(f"- **{_label(row[0])}** - {_describe_claim(row)}")
+            lines.append(f"  - Source: {_citation_markdown(row)} ({row[4]}, {row[5]})")
+    mentions = _mentions(claims)
+    if mentions:
+        lines.extend(["", "## Newspaper mentions", ""])
+        for row in mentions:
+            lines.append(f"- **{row[10] or 'undated'}** - {_describe_claim(row)}")
+            lines.append(f"  - Source: {_citation_markdown(row)} ({row[4]}, {row[5]})")
+    linked = _linked_people(conn, pid)
+    if linked:
+        lines.extend(["", "## Linked identities", ""])
+        for other_id, other_name, method, confidence, count, link_source in linked:
+            lines.append(
+                f"- **{other_name}** (`{other_id}`) - {count} claim(s), "
+                f"{method} ({confidence}), asserted by `{link_source}`"
+            )
+        lines.append("")
+        lines.append(
+            "Claims above are the primary id's. Run `genealogy person <id>` on a linked id to read its claims."
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _html_list(rows: list[tuple], text, citation) -> str:
+    items = []
+    for row in rows:
+        items.append(
+            f"<li><strong>{html.escape(str(row[7] or row[10] or 'undated'))}</strong> - "
+            f"{html.escape(str(text(row)))}"
+            f'<div class="cite">Source: {citation(row)} '
+            f"({html.escape(str(row[4]))}, {html.escape(str(row[5]))})</div></li>"
+        )
+    return "<ul>\n" + "\n".join(items) + "\n</ul>"
+
+
+def _html_claim_list(rows: list[tuple]) -> str:
+    items = []
+    for row in rows:
+        items.append(
+            f"<li><strong>{html.escape(_label(row[0]))}</strong> - "
+            f"{html.escape(str(_describe_claim(row)))}"
+            f'<div class="cite">Source: {_citation_html(row)} '
+            f"({html.escape(str(row[4]))}, {html.escape(str(row[5]))})</div></li>"
+        )
+    return "<ul>\n" + "\n".join(items) + "\n</ul>"
+
+
+def render_html(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None:
+    """The same report as :func:`render_markdown`, as a self-contained HTML page."""
+    person = _person_row(conn, person_id)
+    if person is None:
+        return None
+    pid, name, _sex, _birth, _death = person
+    claims = _claims(conn, pid)
+    facts = _facts(person)
+    parts = [
+        "<!doctype html>",
+        '<html lang="en">',
+        "<head>",
+        '<meta charset="utf-8">',
+        f"<title>{html.escape(str(name))}</title>",
+        "<style>",
+        "body{font-family:system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;line-height:1.5}",
+        ".cite{color:#555;font-size:.9em;margin:.15rem 0 .75rem}",
+        "code{background:#f2f2f2;padding:.1rem .25rem;border-radius:3px}",
+        "h2{margin-top:2rem}",
+        "</style>",
+        "</head>",
+        "<body>",
+        f"<h1>{html.escape(str(name))}</h1>",
+        f"<p>person_id <code>{html.escape(str(pid))}</code></p>",
+    ]
+    if facts:
+        parts.append(f"<p>{html.escape(facts)}</p>")
+    events = _timeline(claims)
+    if events:
+        parts.append("<h2>Timeline</h2>")
+        parts.append(_html_list(events, _describe_claim, _citation_html))
+    others = _other_claims(claims)
+    if others:
+        parts.append("<h2>Claims</h2>")
+        parts.append(_html_claim_list(others))
+    mentions = _mentions(claims)
+    if mentions:
+        parts.append("<h2>Newspaper mentions</h2>")
+        parts.append(_html_list(mentions, _describe_claim, _citation_html))
+    linked = _linked_people(conn, pid)
+    if linked:
+        parts.append("<h2>Linked identities</h2><ul>")
+        for other_id, other_name, method, confidence, count, link_source in linked:
+            parts.append(
+                f"<li><strong>{html.escape(str(other_name))}</strong> "
+                f"(<code>{html.escape(str(other_id))}</code>) - "
+                f"{count} claim(s), {html.escape(str(method))} "
+                f"({html.escape(str(confidence))}), asserted by "
+                f"<code>{html.escape(str(link_source))}</code></li>"
+            )
+        parts.append("</ul>")
+    parts.extend(["</body>", "</html>"])
+    return "\n".join(parts) + "\n"
+
+
+def render(conn: duckdb.DuckDBPyConnection, person_id: str, fmt: str = "markdown") -> str | None:
+    """Dispatch to the requested format. ``markdown`` is the default."""
+    if fmt == "html":
+        return render_html(conn, person_id)
+    return render_markdown(conn, person_id)

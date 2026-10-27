@@ -106,6 +106,29 @@ def person(person_id: str, database: Path) -> int:
     return 0
 
 
+def report(person_id: str, database: Path, fmt: str, out: Path | None) -> int:
+    """Render one person's evidence-linked timeline as Markdown or HTML."""
+    from .report import render
+
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    try:
+        text = render(conn, person_id, fmt)
+    finally:
+        conn.close()
+    if text is None:
+        print(f"error: no person with id {person_id}", file=sys.stderr)
+        print("run `genealogy persons` to list ids", file=sys.stderr)
+        return 1
+    if out is not None:
+        out.write_text(text, encoding="utf-8")
+        print(f"wrote {out}")
+    else:
+        print(text, end="")
+    return 0
+
+
 def persons(database: Path) -> int:
     """List every person, so the opaque ids are discoverable."""
     from .query import _sex_label, list_people
@@ -339,6 +362,21 @@ def main(argv: list[str] | None = None) -> int:
     p_person.add_argument("person_id")
     p_person.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_report = sub.add_parser(
+        "report", help="render one person's evidence-linked timeline as Markdown or HTML"
+    )
+    p_report.add_argument("person_id")
+    p_report.add_argument(
+        "--format",
+        choices=["markdown", "html"],
+        default="markdown",
+        help="output format; markdown is the default",
+    )
+    p_report.add_argument(
+        "--out", type=Path, default=None, help="write to this file instead of stdout"
+    )
+    p_report.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     p_persons = sub.add_parser("persons", help="list every person in the database")
     p_persons.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
@@ -425,6 +463,8 @@ def _dispatch(args, parser) -> int:
         return ingest(args.gedcom, args.source_id, args.database)
     if args.command == "person":
         return person(args.person_id, args.database)
+    if args.command == "report":
+        return report(args.person_id, args.database, args.format, args.out)
     if args.command == "persons":
         return persons(args.database)
     if args.command == "wikidata":
