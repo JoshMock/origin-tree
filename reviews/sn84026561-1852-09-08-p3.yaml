@@ -27,9 +27,11 @@ extraction:
     shipping-market text. Quotes below are transcribed with [sic] where the OCR
     is wrong; nothing is silently corrected.
   limitations: >-
-    This obituary names no surviving relatives. It supports place and event
-    claims, not family relationships. A family-link extraction needs an obituary
-    that names kin; this one should not be stretched to prove that case.
+    This obituary names no surviving relatives, so it demonstrates relationships
+    in the broad sense only: an affiliation with the Masonic Fraternity and a
+    community tie to "a large concourse of mourning friends", neither of which is
+    a kin link. Family-link extraction (parent, spouse, sibling) needs an
+    obituary that names kin; this one should not be stretched to prove that case.
 
 claims:
   - claim_id: "obit-1852-09-08-1"
@@ -87,7 +89,7 @@ claims:
       note: "OCR renders the place as 'RTilksbvr6'; read from the following clause and the death place."
 
   - claim_id: "obit-1852-09-08-4"
-    kind: "attribute"
+    kind: "relationship"
     subject_id: "530d078475cc46a2"
     proposed:
       predicate: "funeral_attended_by"

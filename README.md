@@ -34,10 +34,17 @@ keeps only pages whose OCR actually contains the name, and records each as a `pa
 `person --mentioned_in--> page` assertion (`inferred`). `genealogy person <id>` prints the snippet
 and a clickable LOC URL. A name match is not an identity, so it never writes a `person_link`.
 
+The deliverable is the report: `genealogy report <id>` renders one person's claims as an
+evidence-linked timeline in Markdown (`--format html` gives a self-contained page, `--out` writes to a
+file). Every line carries the source and record pointer its assertion names, and events sort by
+parsed date — an unparseable date sorts last rather than pretending to be the earliest event.
+
 Reading claims out of the text is a separate, human-reviewed step. A file under `reviews/` lists
 what was extracted from one source record, the sentence each claim rests on, and leaves every claim
 `pending`; nothing in that directory is loaded into the database automatically. The first example is
-the 1852 obituary of William Pitt Waugh, which yields place and event claims but names no relatives.
+the 1852 obituary of William Pitt Waugh: place and event claims plus one relationship in the broad
+sense (the Masonic Fraternity followed the remains), and no named relatives — kin links need an
+obituary that names them.
 
 Ingest is idempotent: the canonical tables carry primary keys and inserts use `ON CONFLICT DO
 NOTHING`, so re-running an adapter does not duplicate rows. Note that `CREATE TABLE IF NOT EXISTS`
@@ -71,6 +78,8 @@ uv run genealogy init --database genealogy.duckdb
 uv run genealogy ingest --gedcom path/to/file.ged --source-id my-gedcom
 uv run genealogy persons                          # list ids
 uv run genealogy person <id>                      # every claim, with its source
+uv run genealogy report <id>                      # evidence-linked timeline (Markdown)
+uv run genealogy report <id> --format html --out person.html   # or a standalone page
 uv run genealogy link <id> <id> --source-id curator:you   # these two are one person
 uv run genealogy chronicling <id>                  # cite newspaper mentions (LOC, ±2 years)
 uv run genealogy wikidata Q42                     # fetch Wikidata entities as assertions
@@ -89,6 +98,7 @@ src/genealogy/        the Python package
   models.py           canonical schema, authored as Pydantic models
   schema.py           SQL DDL generated from those models, plus PRIMARY_KEYS
   chronicling.py      Chronicling America newspaper-mention adapter
+  report.py           the evidence-linked timeline renderer (Markdown and HTML)
   cli.py              the genealogy command line
 tests/                schema drift guard and model round-trips
 sources/              one YAML per source dataset
