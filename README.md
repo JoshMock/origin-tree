@@ -56,6 +56,16 @@ Findmypast, and Find a Grave). Every descriptor points at the data and states wh
 actually allows; none vendors a record. That mix is the point — the catalog records why a source
 cannot ship, not only the ones that can.
 
+A tier-2 fetchability probe (`genealogy probe`) HEADs every URL declared in the source manifests
+and writes `catalog/index.json` with a per-source freshness signal. A dead URL visibly demotes its
+entry's freshness badge to `failed` instead of silently breaking a build; a source with no URLs or
+an unparseable manifest is recorded as `unknown`. **What counts as dead matters:** a 404 or 410 is a
+dead endpoint and demotes the entry, while 401/403/429 mean the host answered and access is merely
+gated or rate-limited, so those stay live with the reason recorded. Treating every 4xx as "reachable,
+therefore fine" is how a 404 landing page ends up wearing a fresh badge. Restricted sources are probed
+like any other URL — the licence restricts redistribution of data, not a HEAD request — and no page
+body is ever downloaded: a 403/405/501 from HEAD falls back to `Range: bytes=0-0`, one byte.
+
 Nothing here is useful to a genealogist yet, but the provenance spine works end to end.
 
 ## Guardrails
@@ -93,6 +103,9 @@ uv run genealogy identify <id> --scheme wikidata --value Q42 --source-id curator
 uv run genealogy resolve                           # propose candidate equivalences
 uv run genealogy candidates                        # review them
 uv run genealogy decide <candidate_id> accept --source-id curator:you
+uv run genealogy probe                              # HEAD every source URL, write catalog/index.json
+uv run genealogy probe --dry-run                    # list what would be probed, no network
+uv run genealogy probe --out catalog/index.json     # override the output path
 uv run genealogy schema | head        # the DDL, as text
 uv run pytest
 ```
@@ -104,6 +117,7 @@ src/genealogy/        the Python package
   models.py           canonical schema, authored as Pydantic models
   schema.py           SQL DDL generated from those models, plus PRIMARY_KEYS
   chronicling.py      Chronicling America newspaper-mention adapter
+  probe.py            tier-2 fetchability probe (HEADs every source URL)
   report.py           the evidence-linked timeline renderer (Markdown and HTML)
   cli.py              the genealogy command line
 tests/                schema drift guard and model round-trips
@@ -114,7 +128,8 @@ joins/                join recipes and identifier bridges
 pipelines/            end-to-end pipelines
 examples/             worked examples on public data
 reviews/              extracted claims awaiting a person's accept/reject
-catalog/              generated catalog artifacts
+catalog/              generated catalog artifacts (index.json from `genealogy probe`;
+                      regenerated per run and gitignored, since it carries a timestamp)
 skills/               contributor guides, starting with source-descriptor-yaml
 ```
 

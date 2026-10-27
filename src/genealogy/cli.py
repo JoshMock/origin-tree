@@ -42,14 +42,29 @@ def emit_schema() -> int:
     return 0
 
 
-def probe() -> int:
-    """Print the DuckDB version this build links against."""
-    conn = duckdb.connect(":memory:")
-    try:
-        version = conn.execute("SELECT version()").fetchone()[0]
-    finally:
-        conn.close()
-    print(f"genealogy {__version__} links DuckDB {version}")
+def probe(out: Path, dry_run: bool) -> int:
+    """Probe every source manifest URL and write the freshness index.
+
+    A failed URL visibly demotes its entry's freshness badge instead of
+    silently breaking the build. The generated index lives at
+    ``catalog/index.json`` by default.
+    """
+    from .probe import probe_sources, write_index
+
+    sources_root = Path("sources")
+    if not sources_root.exists():
+        print(f"error: {sources_root} does not exist", file=sys.stderr)
+        return 1
+    index = probe_sources(sources_root, dry_run=dry_run)
+    if dry_run:
+        for entry in index["entries"]:
+            urls = entry.get("urls") or []
+            print(f"{entry['id']}  freshness={entry['freshness']}  urls={len(urls)}")
+        return 0
+    write_index(index, out)
+    failed = sum(1 for e in index["entries"] if e.get("freshness") == "failed")
+    total = len(index["entries"])
+    print(f"wrote {out} ({total} source(s), {failed} failed)")
     return 0
 
 
@@ -349,7 +364,28 @@ def main(argv: list[str] | None = None) -> int:
     p_init.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
     sub.add_parser("schema", help="print the canonical schema as SQL DDL")
-    sub.add_parser("probe", help="print the DuckDB version this build links against")
+
+    p_probe = sub.add_parser(
+        "probe",
+        help="probe every source manifest URL and write the freshness index",
+    )
+    p_probe.add_argument(
+        "--database",
+        type=Path,
+        default=Path("genealogy.duckdb"),
+        help=argparse.SUPPRESS,
+    )
+    p_probe.add_argument(
+        "--out",
+        type=Path,
+        default=Path("catalog/index.json"),
+        help="where to write the generated index (default: catalog/index.json)",
+    )
+    p_probe.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="list what would be probed without making network calls",
+    )
 
     p_ingest = sub.add_parser("ingest", help="load a GEDCOM into the canonical tables")
     p_ingest.add_argument("--gedcom", type=Path, required=True)
@@ -458,7 +494,7 @@ def _dispatch(args, parser) -> int:
     if args.command == "schema":
         return emit_schema()
     if args.command == "probe":
-        return probe()
+        return probe(args.out, args.dry_run)
     if args.command == "ingest":
         return ingest(args.gedcom, args.source_id, args.database)
     if args.command == "person":
