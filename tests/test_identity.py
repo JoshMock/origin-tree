@@ -181,7 +181,22 @@ def test_wikidata_import_records_the_identifier():
             "Q42": {
                 "id": "Q42",
                 "labels": {"en": {"language": "en", "value": "Douglas Adams"}},
-                "claims": {},
+                "claims": {
+                    "P31": [
+                        {
+                            "rank": "normal",
+                            "mainsnak": {
+                                "datavalue": {
+                                    "value": {
+                                        "entity-type": "item",
+                                        "numeric-id": 5,
+                                        "id": "Q5",
+                                    }
+                                }
+                            },
+                        }
+                    ]
+                },
             }
         }
     }

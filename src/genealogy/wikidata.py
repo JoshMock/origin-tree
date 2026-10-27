@@ -171,13 +171,35 @@ def _aliases(entity: dict) -> list[str]:
     return [a.get("value") for a in entity.get("aliases", {}).get("en", []) if a.get("value")]
 
 
+def _is_human(entity: dict) -> bool:
+    """True when the entity's P31 (instance of) includes Q5 (human).
+
+    The adapter imports entities as person rows, so a county or city that
+    lacks P31=Q5 must not become a person named "Wilkes County". An entity
+    with no P31 claim at all is also not confirmed human and is skipped.
+    """
+    p31_statements = _statements(entity, "P31")
+    for statement in p31_statements:
+        value = _datavalue(statement)
+        if isinstance(value, dict) and value.get("id") == "Q5":
+            return True
+    return False
+
+
 def normalise(
     payload: dict,
     manifest: dict,
     source_id: str | None = None,
     labels: dict[str, str] | None = None,
 ) -> IngestResult:
-    """Map a wbgetentities payload into canonical rows. No database access."""
+    """Map a wbgetentities payload into canonical rows. No database access.
+
+    Entities whose P31 (instance of) does not include Q5 (human) are skipped
+    and recorded in ``result.skipped`` with the reason. The adapter imports
+    entities as person rows, so a county or city must not become a person
+    named "Wilkes County". Place support is not implemented; that is a known
+    gap, not something this change builds.
+    """
     source = source_id or manifest.get("id", "wikidata")
     claims_map: dict = manifest.get("schema", {}).get("claims", {})
     sex_property = manifest.get("schema", {}).get("sex_property")
@@ -187,6 +209,14 @@ def normalise(
 
     for qid, entity in payload.get("entities", {}).items():
         if not isinstance(entity, dict) or "claims" not in entity:
+            continue
+        if not _is_human(entity):
+            p31_statements = _statements(entity, "P31")
+            if not p31_statements:
+                reason = "no P31 claim; not confirmed human"
+            else:
+                reason = "P31 does not include Q5 (human); place support is not implemented"
+            result.skipped.append({"qid": qid, "reason": reason})
             continue
         person_id = _hash("person", source, qid)
         label = _label(entity)

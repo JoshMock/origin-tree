@@ -312,7 +312,58 @@ def wikidata(qids: list[str], manifest: Path, database: Path, timeout: int) -> i
     finally:
         conn.close()
     counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
-    print(f"ingested {len(qids)} Wikidata entities: {counts}")
+    if result.skipped:
+        skipped_details = "; ".join(
+            f"{entry['qid']} ({entry['reason']})" for entry in result.skipped
+        )
+        print(
+            f"ingested {len(qids)} Wikidata entities: {counts}; "
+            f"skipped {len(result.skipped)}: {skipped_details}"
+        )
+    else:
+        print(f"ingested {len(qids)} Wikidata entities: {counts}")
+    return 0
+
+
+def export_package_cmd(directory: Path, database: Path) -> int:
+    """Write a Frictionless Data Package of the derived dataset into ``directory``."""
+    from .package import export_package as _export
+
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        result = _export(database, directory)
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    counts = (
+        ", ".join(f"{n} {table}" for table, n in result["row_counts"].items() if n) or "no rows"
+    )
+    print(f"wrote {directory} ({len(result['resources'])} resource(s); {counts})")
+    return 0
+
+
+def import_package_cmd(directory: Path, database: Path) -> int:
+    """Load a Frictionless Data Package into a fresh DuckDB."""
+    from .package import PackageError
+    from .package import import_package as _import
+
+    try:
+        result = _import(directory, database)
+    except PackageError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    counts = (
+        ", ".join(f"{n} {table}" for table, n in result["row_counts"].items() if n) or "no rows"
+    )
+    print(f"loaded {directory} into {database} ({counts})")
     return 0
 
 
@@ -478,6 +529,20 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_decide.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_export = sub.add_parser(
+        "export",
+        help="write the derived dataset as a Frictionless Data Package",
+    )
+    p_export.add_argument("directory", type=Path, help="where to write the package")
+    p_export.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
+    p_import = sub.add_parser(
+        "import-package",
+        help="load a Frictionless Data Package into a fresh DuckDB",
+    )
+    p_import.add_argument("directory", type=Path, help="the package directory to read")
+    p_import.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     args = parser.parse_args(argv)
     try:
         return _dispatch(args, parser)
@@ -526,6 +591,10 @@ def _dispatch(args, parser) -> int:
             args.confidence,
             args.source_record_id,
         )
+    if args.command == "export":
+        return export_package_cmd(args.directory, args.database)
+    if args.command == "import-package":
+        return import_package_cmd(args.directory, args.database)
     parser.error(f"unknown command {args.command}")
     return 2
 

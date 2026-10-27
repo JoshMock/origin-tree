@@ -78,6 +78,7 @@ class IngestResult:
     identifiers: list[dict] = field(default_factory=list)
     assertions: list[dict] = field(default_factory=list)
     skipped_tags: dict[str, int] = field(default_factory=dict)
+    skipped: list[dict] = field(default_factory=list)
 
     @property
     def counts(self) -> dict[str, int]:
@@ -263,6 +264,7 @@ def insert(conn, result: IngestResult, source_id: str) -> None:
             # duplication. The tables carry primary keys from schema.PRIMARY_KEYS;
             # without one there is no conflict to detect and this clause would do
             # nothing at all, which is why the keys are declared rather than hoped for.
+            # SQL_SCHEMA_IDENTIFIERS: table comes from the tables dict keys (canonical schema), columns come from row dict keys (also schema-derived)
             conn.execute(
                 f'INSERT INTO "{table}" ({columns}) VALUES ({placeholders}) ON CONFLICT DO NOTHING',
                 list(row.values()),

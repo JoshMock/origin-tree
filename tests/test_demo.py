@@ -102,3 +102,65 @@ def test_makefile_pins_the_demo_url_and_sha256():
     sha_match = re.search(r"DEMO_SHA256\s*:=\s*([0-9a-f]{64})", text)
     assert sha_match is not None, "Makefile does not pin a 64-character sha256"
     assert len(sha_match.group(1)) == 64, "sha256 is not 64 hex characters"
+
+
+def test_demo_online_is_not_a_dependency_of_demo_test_or_check():
+    """demo-online needs the network; it must not be pulled in by offline targets."""
+    text = MAKEFILE.read_text(encoding="utf-8")
+    # demo-online depends on demo, not the other way around.
+    demo_line = next(line for line in text.splitlines() if re.match(r"^demo:", line))
+    assert "demo-online" not in demo_line, "demo must not depend on demo-online"
+    # test and check must not depend on demo-online either.
+    for target in ("test", "check"):
+        target_line = next(
+            (line for line in text.splitlines() if re.match(rf"^{target}:", line)),
+            None,
+        )
+        assert target_line is not None, f"Makefile has no {target} target"
+        assert "demo-online" not in target_line, f"{target} must not depend on demo-online"
+
+
+def test_makefile_pins_the_online_page_id_and_qids():
+    """The pinned page id and the four place QIDs live in the Makefile, not in code."""
+    text = MAKEFILE.read_text(encoding="utf-8")
+    assert "sn83026170/1820-03-20" in text, "Makefile does not pin the online page id"
+    for qid in ("Q351865", "Q88", "Q430328", "Q1025995"):
+        assert qid in text, f"Makefile does not list {qid} in DEMO_ONLINE_QIDS"
+
+
+def test_verify_demo_online_fails_when_pinned_page_missing(tmp_path):
+    """The verify script fails loudly when the pinned page id is absent."""
+    import subprocess
+
+    report = tmp_path / "report.md"
+    report.write_text("# Someone\n\nNo mentions here.\n", encoding="utf-8")
+    script = ROOT / "scripts" / "verify_demo_online.py"
+    proc = subprocess.run(
+        ["uv", "run", "python", str(script), str(report)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode != 0, "verify should fail when pinned page is missing"
+    assert "sn83026170/1820-03-20" in proc.stderr
+
+
+def test_verify_demo_online_passes_when_pinned_page_present(tmp_path):
+    """The verify script passes when the pinned page id is present."""
+    import subprocess
+
+    report = tmp_path / "report.md"
+    report.write_text(
+        "# Someone\n\n## Newspaper mentions\n\n"
+        "- **20 Mar 1820** - Alexandria gazette (sn83026170/1820-03-20)\n",
+        encoding="utf-8",
+    )
+    script = ROOT / "scripts" / "verify_demo_online.py"
+    proc = subprocess.run(
+        ["uv", "run", "python", str(script), str(report)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, f"verify should pass: {proc.stderr}"
+    assert "sn83026170/1820-03-20" in proc.stdout

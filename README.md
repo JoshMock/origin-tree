@@ -34,10 +34,22 @@ keeps only pages whose OCR actually contains the name, and records each as a `pa
 `person --mentioned_in--> page` assertion (`inferred`). `genealogy person <id>` prints the snippet
 and a clickable LOC URL. A name match is not an identity, so it never writes a `person_link`.
 
+The Wikidata adapter imports only entities whose P31 (instance of) includes Q5 (human); a county
+or city is skipped with a reason rather than silently becoming a person row named "Wilkes County".
+Place support in the adapter is a known gap.
+
 The deliverable is the report: `genealogy report <id>` renders one person's claims as an
 evidence-linked timeline in Markdown (`--format html` gives a self-contained page, `--out` writes to a
 file). Every line carries the source and record pointer its assertion names, and events sort by
 parsed date — an unparseable date sorts last rather than pretending to be the earliest event.
+
+The derived dataset travels as a Frictionless Data Package: `genealogy export <dir>` writes one CSV
+per canonical table plus a self-describing `datapackage.json` and a short `README.md`; `genealogy
+import-package <dir> --database <path>` loads it back into a fresh DuckDB. Exports are byte-
+identical across runs (rows sort by primary key, no timestamps or host names in the manifest), so a
+round-trip through the package produces the same `genealogy report <id>` output as the source
+database. The assertion table is part of the package — without it, the provenance the whole product
+rests on would not survive the trip.
 
 Reading claims out of the text is a separate, human-reviewed step. A file under `reviews/` lists
 what was extracted from one source record, the sentence each claim rests on, and leaves every claim
@@ -97,8 +109,9 @@ check can enforce, and the review step before pushing.
 ## Quickstart
 
 ```sh
-make demo     # fetch the demo GEDCOM, run the pipeline, render the report
-make check    # run the test suite plus every guardrail in scripts/checks.py
+make demo          # fetch the demo GEDCOM, run the pipeline, render the report (offline)
+make demo-online   # same, plus newspaper mentions and the Wikidata beat (needs network)
+make check         # run the test suite plus every guardrail in scripts/checks.py
 ```
 
 `make demo` is the whole thing as one command: it fetches the Waugh family
@@ -110,6 +123,15 @@ account, no API key, no network beyond the one fetch. The outputs are committed
 to the repo so you can read them without running anything; see
 [`demo/README.md`](demo/README.md) for what they show and what they
 deliberately do not.
+
+`make demo-online` runs the offline demo first, then adds the networked beats:
+Chronicling America newspaper mentions with clickable LOC URLs, and the Wikidata
+beat against the four place QIDs the demo person's events name. The adapter's
+entity filter now refuses to import entities whose P31 (instance of) does not
+include Q5 (human), so the four place QIDs are skipped with a reason rather
+than silently becoming person rows named "Wilkes County". The outputs are
+`demo/report-online.md` and `demo/report-online.html`, also committed. See
+[`demo/README.md`](demo/README.md) for what is pinned and why.
 
 ## Build
 
@@ -131,6 +153,8 @@ uv run genealogy identify <id> --scheme wikidata --value Q42 --source-id curator
 uv run genealogy resolve                           # propose candidate equivalences
 uv run genealogy candidates                        # review them
 uv run genealogy decide <candidate_id> accept --source-id curator:you
+uv run genealogy export ./derived-package           # write the derived dataset as a Frictionless package
+uv run genealogy import-package ./derived-package --database fresh.duckdb   # load it back
 uv run genealogy probe                              # HEAD every source URL, write catalog/index.json
 uv run genealogy probe --dry-run                    # list what would be probed, no network
 uv run genealogy probe --out catalog/index.json     # override the output path

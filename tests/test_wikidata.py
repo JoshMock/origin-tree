@@ -108,6 +108,20 @@ PAYLOAD = {
                     }
                 ],
                 "P569_deprecated": [],
+                "P31": [
+                    {
+                        "rank": "normal",
+                        "mainsnak": {
+                            "datavalue": {
+                                "value": {
+                                    "entity-type": "item",
+                                    "numeric-id": 5,
+                                    "id": "Q5",
+                                }
+                            }
+                        },
+                    }
+                ],
             },
         }
     }
@@ -226,3 +240,100 @@ def test_ingest_qids_reads_the_manifest(manifest, monkeypatch):
         ingest_qids(["Q42"], MANIFEST)
     assert "wikidata.org/w/api.php" in calls["url"]
     assert "wbgetentities" in calls["url"]
+
+
+# A county with P31 = Q515 (city) - not a human, must be skipped.
+COUNTY_PAYLOAD = {
+    "entities": {
+        "Q430328": {
+            "type": "item",
+            "id": "Q430328",
+            "labels": {"en": {"language": "en", "value": "Wilkes County"}},
+            "claims": {
+                "P31": [
+                    {
+                        "rank": "normal",
+                        "mainsnak": {
+                            "datavalue": {
+                                "value": {
+                                    "entity-type": "item",
+                                    "numeric-id": 515,
+                                    "id": "Q515",
+                                }
+                            }
+                        },
+                    }
+                ]
+            },
+        }
+    }
+}
+
+# An entity with no P31 claim at all - also not confirmed human, must be skipped.
+NO_P31_PAYLOAD = {
+    "entities": {
+        "Q999999": {
+            "type": "item",
+            "id": "Q999999",
+            "labels": {"en": {"language": "en", "value": "Something"}},
+            "claims": {},
+        }
+    }
+}
+
+# A human with P31 = Q5 - must be imported.
+HUMAN_PAYLOAD = {
+    "entities": {
+        "Q500": {
+            "type": "item",
+            "id": "Q500",
+            "labels": {"en": {"language": "en", "value": "A Person"}},
+            "claims": {
+                "P31": [
+                    {
+                        "rank": "normal",
+                        "mainsnak": {
+                            "datavalue": {
+                                "value": {
+                                    "entity-type": "item",
+                                    "numeric-id": 5,
+                                    "id": "Q5",
+                                }
+                            }
+                        },
+                    }
+                ]
+            },
+        }
+    }
+}
+
+
+def test_county_is_skipped_with_reason(manifest):
+    """A county (P31 = Q515) must not become a person row named 'Wilkes County'."""
+    result = normalise(COUNTY_PAYLOAD, manifest)
+    assert len(result.people) == 0
+    assert len(result.names) == 0
+    assert len(result.identifiers) == 0
+    assert len(result.assertions) == 0
+    assert len(result.skipped) == 1
+    assert result.skipped[0]["qid"] == "Q430328"
+    assert "P31" in result.skipped[0]["reason"]
+    assert "place support" in result.skipped[0]["reason"]
+
+
+def test_entity_without_p31_is_skipped(manifest):
+    """An entity with no P31 claim is not confirmed human and must be skipped."""
+    result = normalise(NO_P31_PAYLOAD, manifest)
+    assert len(result.people) == 0
+    assert len(result.skipped) == 1
+    assert result.skipped[0]["qid"] == "Q999999"
+    assert "no P31" in result.skipped[0]["reason"]
+
+
+def test_human_entity_is_imported(manifest):
+    """An entity with P31 = Q5 (human) is imported as a person row."""
+    result = normalise(HUMAN_PAYLOAD, manifest)
+    assert len(result.people) == 1
+    assert result.people[0]["canonical_name"] == "A Person"
+    assert len(result.skipped) == 0
