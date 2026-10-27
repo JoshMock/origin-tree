@@ -1,0 +1,175 @@
+---
+name: source-descriptor-yaml
+description: "Use when writing a source descriptor YAML for the genealogy data layer. Produces a valid manifest that passes the repo's checks and documents the source honestly."
+version: 1.0.0
+author: Hermes Agent
+license: MIT
+platforms: [linux, macos]
+metadata:
+  hermes:
+    tags: [genealogy, catalog, yaml, source, validation]
+    category: data-engineering
+---
+
+# Writing a source descriptor YAML
+
+A source descriptor is the only way a new dataset enters the system. It says where the data lives,
+what it means, how to acquire it, and what licence it carries. It never vendors the data itself.
+
+Two rules from `sources/README.md`:
+
+1. A descriptor never vendors the data. It points at the data and records the licence.
+2. Nothing reaches the canonical tables except through a descriptor.
+
+The validator in `scripts/checks.py` enforces one field above all others: **`licence.status` must be
+present and must be one of `open`, `restricted`, or `needs-check`**. An unstated status is the one
+answer that is always wrong.
+
+## The skeleton
+
+Start from this, fill every section, and delete nothing without a reason:
+
+```yaml
+# <Source name> — one-line description of what the dataset is.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter in src/genealogy/<adapter>.py
+# reads this file and does the work; nothing here hardcodes a URL in code.
+id: <snake_case_id>
+title: <Human-readable title>
+kind: source
+provider: <Institution or maintainer>
+
+acquisition:
+  method: api | file | scrape
+  urls:
+    - <the working endpoint, verbatim>
+  params: <query parameters that matter>
+  auth: none | api_key | oauth
+  size_estimate: <KB/MB/GB per request or per dump>
+  refresh: continuous | daily | monthly | annual | one-off
+
+coverage:
+  dates: <range or "all">
+  places: <region>
+  entities: [person, place, event, organization, newspaper_page]
+
+licence:
+  status: open | restricted | needs-check
+  id: <SPDX id when known>
+  url: <the licence or rights statement URL>
+  note: >-
+    <What the licence actually allows, and what it does not. Put the caveat here
+    rather than asserting a blanket clearance.>
+
+schema:
+  entity:
+    - {name: <field>, type: <string|date|integer>}
+  # Optional: the predicate this source emits and the confidence/method to record.
+  mention_predicate: <predicate>
+  confidence: <asserted|inferred|conflicting>
+  method: <adapter_method_name>
+
+joins:
+  - target: <canonical table or other source>
+    via: >-
+      <How records connect. Never claim an automatic identity here — a candidate is
+      not a link. Name the signals and leave matching thresholds to a human.>
+
+provenance:
+  required: true
+  record_pointer: <the field or URL that becomes the assertion's source_record_id>
+```
+
+## Field guidance
+
+### `id`, `title`, `kind`, `provider`
+- `id` is a stable snake_case handle used by adapters and tests. Changing it later breaks stored
+  `source_id` values, so choose it once.
+- `kind` is always `source` for an external dataset. Leave room for `derived` later.
+- `provider` names the institution, not the website.
+
+### `acquisition`
+- `method: api` for a JSON/XML API; `file` for a bulk download or local GEDCOM; `scrape` only as a
+  last resort and say why in the comments.
+- `urls` must contain the endpoint you actually tested. Put the date you tested it in a comment.
+  **A URL in code is a failed review.** The repo's check greps for `https?://` in source files.
+- `params` should include only what the adapter sends. If the API needs `fo=json`, say so.
+- `auth: none` is the common case. If a key is needed, say where it comes from and never commit it.
+- `size_estimate` and `refresh` are honest guesses that help someone decide whether to run it. Say
+  "unknown" rather than inventing precision.
+
+### `coverage`
+- `dates` is the range the dataset covers, not the range you plan to query.
+- `entities` lists the canonical table families this source can produce. `newspaper_page` and
+  `person` are different enough to be worth naming separately.
+
+### `licence`
+- **`status` is mandatory.** `open` means redistribution and reuse are permitted; `restricted`
+  means the data cannot be redistributed; `needs-check` means the terms are unclear and a human must
+  look. Do not mark something `open` because the website is public — public access is not a licence.
+- `url` points at the rights statement. If there is no stable URL, say so in `note`.
+- `note` should carry the caveat that matters. For newspapers: pre-1929 pages are public domain;
+  later items leave the assessment to the user. For Wikidata: entity data is CC0 but cited sources
+  keep their own rights. Write that down instead of claiming blanket clearance.
+- If the licence is unclear, `needs-check` plus a note naming the open question is a valid answer.
+  Guessing `open` is not.
+
+### `schema`
+- `entity` lists the fields the adapter extracts. Use `type: date` only when the value is a date;
+  fuzzy GEDCOM dates (`ABT 1820`) stay strings so precision is not lost.
+- If the source emits an assertion rather than a row, name the `predicate`, `confidence`, and
+  `method` here so the adapter does not hardcode them.
+- Field names must match what the payload actually contains. A field called `description` may not
+  contain the description; read one real payload before keying logic on a name.
+
+### `joins`
+- State the signals, not the verdict. "Name + date + place" is a join description. "Same person" is
+  a conclusion the system must not store without a human decision.
+- If the source cannot join yet, write that down rather than leaving the key absent. An empty
+  `joins:` is more honest than a fabricated one.
+
+### `provenance`
+- `required: true` for every source. The repo's non-negotiable is that every derived claim traces to
+  the record it came from.
+- `record_pointer` names the field or URL that becomes `source_record_id`. If the source has no
+  stable pointer, say so here and explain what the adapter uses instead.
+
+## Validation checklist
+
+Before considering a descriptor done:
+
+1. `licence.status` is present and is `open`, `restricted`, or `needs-check`.
+2. No URL appears in any `src/` file for this source. The endpoint lives here.
+3. The `urls` entry was tested live and the response shape was inspected. Note the test date in a
+   comment.
+4. `schema.entity` fields match the real payload. One field name that lies will silently produce
+   empty columns.
+5. `joins.via` describes signals, not identities. No automatic `person_link`.
+6. `provenance.record_pointer` names a real field or URL. If it is absent, the descriptor says so.
+7. Run `uv run python scripts/checks.py` — the manifest licence check must pass.
+
+## Common failure modes
+
+These produce a descriptor that looks valid and behaves wrongly:
+
+- **A dead endpoint copied from a tutorial.** Test the URL before writing it. A search engine will
+  offer the dead URL first because older tutorials rank better. Put the working endpoint in, and the
+  dead one in a comment so the next person does not repeat the mistake.
+- **A field's name is not its content.** `description` held an arbitrary OCR chunk, not the matching
+  text. If a filter is built on the wrong field, it drops every hit and passes its own test.
+- **Pagination names are inverted.** In the LOC API, `of` is the result count and `total` is the page
+  count. A downstream count silently becomes a page count. Read one payload and record the shape.
+- **Assuming a public website means an open licence.** Public access is not permission to
+  redistribute. Mark `needs-check` and name the question.
+- **Claiming an automatic join.** A name match is not an identity. Write the signals and let a human
+  accept the candidate.
+- **Vendoring the data.** A descriptor points at the data. If the licence does not allow
+  redistribution, the data stays where it lives and the descriptor records that.
+
+## Known gap in the current validator
+
+`scripts/checks.py` globs `sources/*.yaml` (flat only). The `sources/README.md` describes a nested
+path shape (`sources/<country>/<kind>/<source>.yaml`). A descriptor placed in a subdirectory would
+bypass the licence check. Until the check recurses, keep descriptors flat in `sources/` and note the
+nested shape as planned. If you need a subdirectory now, update the check first.

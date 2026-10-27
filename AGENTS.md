@@ -47,6 +47,11 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
 - **One decision per source of truth.** The plan and architecture live in the wiki repo
   (`llm-wiki/genealogy/`), not here. Do not restate them here, and do not change
   architecture in this repo without Josh.
+- **README stays current.** Any change that alters what the repo does — a new command,
+  a new source, a new invariant, a completed milestone — updates `README.md` in the same
+  commit. It is the first thing a stranger reads and the only place the state of the repo
+  is stated in one page. A stale README is a wrong README, and it is worse than no README
+  because it is trusted.
 
 ## Review before you push
 

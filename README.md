@@ -26,8 +26,19 @@ same individual, so a second dataset can attach evidence to a person it did not 
 and events carry no `source_id` — they are derived from assertions, which is what makes that merge
 possible without arbitrating ownership. External identifiers (`genealogy identify`) and join recipes
 (`genealogy resolve`) propose candidate equivalences; a candidate is never a merge, and only a human
-decision (`genealogy decide`) turns one into a link. Nothing here is useful to a genealogist yet, but
-the provenance spine works end to end.
+decision (`genealogy decide`) turns one into a link.
+
+Newspaper mentions are the first end-to-end citation from an outside source: `genealogy chronicling
+<id>` searches the Library of Congress's Chronicling America collection across a ±2-year window,
+keeps only pages whose OCR actually contains the name, and records each as a `page` row plus a
+`person --mentioned_in--> page` assertion (`inferred`). `genealogy person <id>` prints the snippet
+and a clickable LOC URL. A name match is not an identity, so it never writes a `person_link`.
+
+Ingest is idempotent: the canonical tables carry primary keys and inserts use `ON CONFLICT DO
+NOTHING`, so re-running an adapter does not duplicate rows. Note that `CREATE TABLE IF NOT EXISTS`
+means an existing database does not gain the keys — rebuild rather than migrate.
+
+Nothing here is useful to a genealogist yet, but the provenance spine works end to end.
 
 ## Guardrails
 
@@ -56,6 +67,7 @@ uv run genealogy ingest --gedcom path/to/file.ged --source-id my-gedcom
 uv run genealogy persons                          # list ids
 uv run genealogy person <id>                      # every claim, with its source
 uv run genealogy link <id> <id> --source-id curator:you   # these two are one person
+uv run genealogy chronicling <id>                  # cite newspaper mentions (LOC, ±2 years)
 uv run genealogy wikidata Q42                     # fetch Wikidata entities as assertions
 uv run genealogy identify <id> --scheme wikidata --value Q42 --source-id curator:you
 uv run genealogy resolve                           # propose candidate equivalences
@@ -70,7 +82,8 @@ uv run pytest
 ```text
 src/genealogy/        the Python package
   models.py           canonical schema, authored as Pydantic models
-  schema.py           SQL DDL generated from those models
+  schema.py           SQL DDL generated from those models, plus PRIMARY_KEYS
+  chronicling.py      Chronicling America newspaper-mention adapter
   cli.py              the genealogy command line
 tests/                schema drift guard and model round-trips
 sources/              one YAML per source dataset
@@ -80,6 +93,7 @@ joins/                join recipes and identifier bridges
 pipelines/            end-to-end pipelines
 examples/             worked examples on public data
 catalog/              generated catalog artifacts
+skills/               contributor guides, starting with source-descriptor-yaml
 ```
 
 ## Licence
