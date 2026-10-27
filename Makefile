@@ -65,8 +65,8 @@ demo-online: demo fetch-demo-data  ## Run the demo plus networked cross-dataset 
 	echo ""; \
 	echo "The online report adds newspaper mentions with clickable LOC URLs and"; \
 	echo "the cross-dataset evidence the offline demo deliberately does not show."; \
-	echo "The Wikidata beat refused to invent a person for the four place QIDs"; \
-	echo "(place support in the adapter is a known gap)."
+	echo "The Wikidata beat ingested the four place QIDs as place rows with"; \
+	echo "coordinates and parent-place links."
 
 fetch-demo-data:  ## Fetch the demo GEDCOM dataset and verify its checksum
 	@mkdir -p .cache/demo

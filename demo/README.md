@@ -38,10 +38,13 @@ would then show.
 
 2. **Wikidata beat.** Fetches the four place QIDs the demo person's events name
    (Adams County PA, Alexandria VA, Wilkes County NC, Wilkesboro NC). The
-   adapter's entity filter now refuses to import entities whose P31 (instance
-   of) does not include Q5 (human), so the four place QIDs are skipped with a
-   reason rather than silently becoming person rows named "Wilkes County". Place
-   support in the adapter is a known gap; this change does not build it.
+   adapter imports entities whose P31 (instance of) includes Q5 (human) as
+   person rows; entities with a P31 that does not include Q5 become place rows
+   with coordinates (P625) and parent place (P131) when the parent is also in
+   the batch. The four place QIDs therefore land as four place rows, each with
+   coordinates and a provenance assertion tracing back to the QID. The adapter
+   also fetches coordinates for referenced places (from P19/P20 claims on
+   persons), so stub place rows are not coordinate-less.
 
 The outputs are `demo/report-online.md` and `demo/report-online.html`, committed
 so a reader can see the cross-dataset report without running anything. The

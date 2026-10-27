@@ -55,6 +55,11 @@ schema:
     P25: {predicate: mother, type: entity}
     P26: {predicate: spouse, type: entity}
     P106: {predicate: occupation, type: entity}
+  # Place-entity properties. Read when the entity itself is a place (P31 != Q5).
+  # P625 is a globe-coordinate (latitude/longitude dict); P131 is a parent QID.
+  place_properties:
+    P625: {predicate: has_coordinate, type: coordinate}
+    P131: {predicate: located_in, type: parent_place}
   sex_property: P21
   sex_values:
     Q6581097: M

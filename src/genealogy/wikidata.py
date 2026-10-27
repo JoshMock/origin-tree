@@ -134,26 +134,37 @@ def _referenced_qids(entity: dict, claims: dict) -> set[str]:
     return found
 
 
-def _labels_for(qids: set[str], manifest: dict, timeout: int) -> dict[str, str]:
-    """One extra request for referenced entities' labels. Best effort."""
+def _labels_and_coords_for(
+    qids: set[str], manifest: dict, timeout: int
+) -> tuple[dict[str, str], dict[str, tuple[float, float]]]:
+    """One extra request for referenced entities' labels and coordinates. Best effort."""
     if not qids:
-        return {}
+        return {}, {}
     params = _request_params(manifest)
     params["ids"] = "|".join(sorted(qids)[:50])
-    params["props"] = "labels"
+    params["props"] = "labels|claims"
     url = _api_url(manifest) + "?" + urllib.parse.urlencode(params)
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             payload = json.loads(response.read().decode("utf-8"))
-    except Exception:  # labels are a display nicety; never fail the import over them
-        return {}
+    except Exception:  # labels/coords are a nicety; never fail the import over them
+        return {}, {}
     labels = {}
+    coords = {}
     for qid, entity in payload.get("entities", {}).items():
         label = entity.get("labels", {}).get("en", {}).get("value")
         if label:
             labels[qid] = label
-    return labels
+        # Extract P625 coordinate if present
+        p625_statements = [
+            s for s in entity.get("claims", {}).get("P625", []) if s.get("rank") != "deprecated"
+        ]
+        if p625_statements:
+            coord = _coordinate(p625_statements[0])
+            if coord is not None:
+                coords[qid] = coord
+    return labels, coords
 
 
 def _label(entity: dict) -> str:
@@ -172,12 +183,7 @@ def _aliases(entity: dict) -> list[str]:
 
 
 def _is_human(entity: dict) -> bool:
-    """True when the entity's P31 (instance of) includes Q5 (human).
-
-    The adapter imports entities as person rows, so a county or city that
-    lacks P31=Q5 must not become a person named "Wilkes County". An entity
-    with no P31 claim at all is also not confirmed human and is skipped.
-    """
+    """True when the entity's P31 (instance of) includes Q5 (human)."""
     p31_statements = _statements(entity, "P31")
     for statement in p31_statements:
         value = _datavalue(statement)
@@ -186,175 +192,296 @@ def _is_human(entity: dict) -> bool:
     return False
 
 
+def _has_p31(entity: dict) -> bool:
+    """True when the entity has at least one non-deprecated P31 statement."""
+    return bool(_statements(entity, "P31"))
+
+
+def _coordinate(statement: dict) -> tuple[float, float] | None:
+    """Extract (latitude, longitude) from a P625 globe-coordinate value.
+
+    Wikidata's globe-coordinate shape is a dict with ``latitude`` and
+    ``longitude`` keys (both floats). If the shape is unexpected, return
+    None rather than crashing - a malformed value must not break the import.
+    """
+    value = _datavalue(statement)
+    if not isinstance(value, dict):
+        return None
+    try:
+        lat = float(value["latitude"])
+        lon = float(value["longitude"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return lat, lon
+
+
+def _parent_qid(statement: dict) -> str | None:
+    """Extract the parent place QID from a P131 statement."""
+    value = _datavalue(statement)
+    if isinstance(value, dict) and value.get("id"):
+        return value["id"]
+    return None
+
+
 def normalise(
     payload: dict,
     manifest: dict,
     source_id: str | None = None,
     labels: dict[str, str] | None = None,
+    coords: dict[str, tuple[float, float]] | None = None,
 ) -> IngestResult:
     """Map a wbgetentities payload into canonical rows. No database access.
 
-    Entities whose P31 (instance of) does not include Q5 (human) are skipped
-    and recorded in ``result.skipped`` with the reason. The adapter imports
-    entities as person rows, so a county or city must not become a person
-    named "Wilkes County". Place support is not implemented; that is a known
-    gap, not something this change builds.
+    Entities whose P31 (instance of) includes Q5 (human) become person rows.
+    Entities with a P31 that does not include Q5 become place rows (the place
+    path). Entities with no P31 claim at all are skipped and recorded in
+    ``result.skipped`` with the reason.
     """
     source = source_id or manifest.get("id", "wikidata")
     claims_map: dict = manifest.get("schema", {}).get("claims", {})
     sex_property = manifest.get("schema", {}).get("sex_property")
     sex_values: dict = manifest.get("schema", {}).get("sex_values", {})
+    place_properties: dict = manifest.get("schema", {}).get("place_properties", {})
     labels = labels or {}
+    coords = coords or {}
+
+    # Collect the QIDs in this batch so we can resolve parent_place_id only
+    # when the parent is also being ingested (no dangling references).
+    batch_qids = set(payload.get("entities", {}).keys())
+
     result = IngestResult()
 
     for qid, entity in payload.get("entities", {}).items():
         if not isinstance(entity, dict) or "claims" not in entity:
             continue
-        if not _is_human(entity):
-            p31_statements = _statements(entity, "P31")
-            if not p31_statements:
-                reason = "no P31 claim; not confirmed human"
-            else:
-                reason = "P31 does not include Q5 (human); place support is not implemented"
-            result.skipped.append({"qid": qid, "reason": reason})
-            continue
-        person_id = _hash("person", source, qid)
-        label = _label(entity)
-        birth_date = death_date = None
-        sex = None
+        if _is_human(entity):
+            _ingest_person(
+                entity, qid, source, claims_map, sex_property, sex_values, labels, coords, result
+            )
+        elif _has_p31(entity):
+            _ingest_place(entity, qid, source, place_properties, batch_qids, result)
+        else:
+            result.skipped.append(
+                {"qid": qid, "reason": "no P31 claim; not confirmed human or place"}
+            )
+    return result
 
-        # Dates first: they fill person columns, so the row is complete before assertions land.
-        for prop, spec in claims_map.items():
-            if spec.get("type") != "date":
+
+def _ingest_person(
+    entity: dict,
+    qid: str,
+    source: str,
+    claims_map: dict,
+    sex_property: str | None,
+    sex_values: dict,
+    labels: dict[str, str],
+    coords: dict[str, tuple[float, float]],
+    result: IngestResult,
+) -> None:
+    """Ingest a human entity (P31 includes Q5) as a person row + assertions"""
+    person_id = _hash("person", source, qid)
+    label = _label(entity)
+    birth_date = death_date = None
+    sex = None
+
+    # Dates first: they fill person columns, so the row is complete before assertions land.
+    for prop, spec in claims_map.items():
+        if spec.get("type") != "date":
+            continue
+        for statement in _statements(entity, prop):
+            text = _time_text(_datavalue(statement) or {})
+            if text is None:
                 continue
-            for statement in _statements(entity, prop):
-                text = _time_text(_datavalue(statement) or {})
-                if text is None:
-                    continue
-                column = spec.get("column")
-                if column == "birth_date":
-                    birth_date = birth_date or text
-                elif column == "death_date":
-                    death_date = death_date or text
+            column = spec.get("column")
+            if column == "birth_date":
+                birth_date = birth_date or text
+            elif column == "death_date":
+                death_date = death_date or text
+            result.assertions.append(
+                _assertion(
+                    person_id,
+                    spec["predicate"],
+                    text,
+                    source,
+                    _reference_pointer(statement),
+                    "wikidata_import",
+                )
+            )
+
+    if sex_property:
+        for statement in _statements(entity, sex_property):
+            value = _datavalue(statement)
+            qid_value = value.get("id") if isinstance(value, dict) else None
+            if qid_value in sex_values:
+                sex = sex_values[qid_value]
                 result.assertions.append(
                     _assertion(
                         person_id,
-                        spec["predicate"],
-                        text,
+                        "has_sex",
+                        sex,
                         source,
                         _reference_pointer(statement),
                         "wikidata_import",
                     )
                 )
+            break
 
-        if sex_property:
-            for statement in _statements(entity, sex_property):
-                value = _datavalue(statement)
-                qid_value = value.get("id") if isinstance(value, dict) else None
-                if qid_value in sex_values:
-                    sex = sex_values[qid_value]
-                    result.assertions.append(
-                        _assertion(
-                            person_id,
-                            "has_sex",
-                            sex,
-                            source,
-                            _reference_pointer(statement),
-                            "wikidata_import",
-                        )
-                    )
-                break
-
-        result.people.append(
-            {
-                "person_id": person_id,
-                "canonical_name": label,
-                "sex": sex,
-                "birth_date": birth_date,
-                "death_date": death_date,
-            }
-        )
-        scheme = manifest.get("schema", {}).get("identifier_scheme")
-        if scheme:
-            result.identifiers.append(
-                {
-                    "person_id": person_id,
-                    "scheme": scheme,
-                    "value": qid,
-                    "source_id": source,
-                    "created_at": _now(),
-                }
-            )
+    result.people.append(
+        {
+            "person_id": person_id,
+            "canonical_name": label,
+            "sex": sex,
+            "birth_date": birth_date,
+            "death_date": death_date,
+        }
+    )
+    scheme = "wikidata"  # identifier scheme is always wikidata for this adapter
+    result.identifiers.append(
+        {
+            "person_id": person_id,
+            "scheme": scheme,
+            "value": qid,
+            "source_id": source,
+            "created_at": _now(),
+        }
+    )
+    result.names.append(
+        {
+            "person_id": person_id,
+            "name": label,
+            "given": None,
+            "surname": None,
+            "source_id": source,
+        }
+    )
+    result.assertions.append(
+        _assertion(person_id, "has_name", label, source, qid, "wikidata_import")
+    )
+    for alias in _aliases(entity):
         result.names.append(
             {
                 "person_id": person_id,
-                "name": label,
+                "name": alias,
                 "given": None,
                 "surname": None,
                 "source_id": source,
             }
         )
         result.assertions.append(
-            _assertion(person_id, "has_name", label, source, qid, "wikidata_import")
+            _assertion(person_id, "has_name", alias, source, qid, "wikidata_import")
         )
-        for alias in _aliases(entity):
-            result.names.append(
-                {
-                    "person_id": person_id,
-                    "name": alias,
-                    "given": None,
-                    "surname": None,
-                    "source_id": source,
-                }
-            )
-            result.assertions.append(
-                _assertion(person_id, "has_name", alias, source, qid, "wikidata_import")
-            )
 
-        for prop, spec in claims_map.items():
-            if spec.get("type") == "date":
-                continue
-            for statement in _statements(entity, prop):
-                value = _datavalue(statement)
-                pointer = _reference_pointer(statement)
-                if isinstance(value, dict) and value.get("id"):
-                    target = value["id"]
-                    if spec.get("place"):
-                        place_id = _hash("place", target)
-                        result.places.append(
-                            {
-                                "place_id": place_id,
-                                "name": labels.get(target, target),
-                                "latitude": None,
-                                "longitude": None,
-                                "parent_place_id": None,
-                                "valid_from": None,
-                                "valid_to": None,
-                            }
-                        )
-                        target = place_id
+    for prop, spec in claims_map.items():
+        if spec.get("type") == "date":
+            continue
+        for statement in _statements(entity, prop):
+            value = _datavalue(statement)
+            pointer = _reference_pointer(statement)
+            if isinstance(value, dict) and value.get("id"):
+                target = value["id"]
+                if spec.get("place"):
+                    place_id = _hash("place", source, target)
+                    lat, lon = coords.get(target, (None, None))
+                    result.places.append(
+                        {
+                            "place_id": place_id,
+                            "name": labels.get(target, target),
+                            "latitude": lat,
+                            "longitude": lon,
+                            "parent_place_id": None,
+                            "valid_from": None,
+                            "valid_to": None,
+                        }
+                    )
+                    target = place_id
+                result.assertions.append(
+                    _assertion(
+                        person_id,
+                        spec["predicate"],
+                        target,
+                        source,
+                        pointer,
+                        "wikidata_import",
+                    )
+                )
+            elif isinstance(value, str):
+                result.assertions.append(
+                    _assertion(
+                        person_id,
+                        spec["predicate"],
+                        value,
+                        source,
+                        pointer,
+                        "wikidata_import",
+                    )
+                )
+
+
+def _ingest_place(
+    entity: dict,
+    qid: str,
+    source: str,
+    place_properties: dict,
+    batch_qids: set[str],
+    result: IngestResult,
+) -> None:
+    """Ingest a non-human entity (P31 exists but != Q5) as a place row + assertions."""
+    place_id = _hash("place", source, qid)
+    label = _label(entity)
+    latitude = None
+    longitude = None
+    parent_place_id = None
+
+    for prop, spec in place_properties.items():
+        for statement in _statements(entity, prop):
+            if spec.get("type") == "coordinate":
+                coord = _coordinate(statement)
+                if coord is not None:
+                    latitude, longitude = coord
                     result.assertions.append(
                         _assertion(
-                            person_id,
+                            place_id,
                             spec["predicate"],
-                            target,
+                            f"{coord[0]},{coord[1]}",
                             source,
-                            pointer,
+                            _reference_pointer(statement),
                             "wikidata_import",
                         )
                     )
-                elif isinstance(value, str):
+                break  # one coordinate per place
+            if spec.get("type") == "parent_place":
+                parent_qid = _parent_qid(statement)
+                if parent_qid and parent_qid in batch_qids:
+                    parent_place_id = _hash("place", source, parent_qid)
                     result.assertions.append(
                         _assertion(
-                            person_id,
+                            place_id,
                             spec["predicate"],
-                            value,
+                            parent_place_id,
                             source,
-                            pointer,
+                            _reference_pointer(statement),
                             "wikidata_import",
                         )
                     )
-    return result
+                elif parent_qid:
+                    # Parent not in batch; note it but leave NULL to avoid dangling reference.
+                    pass
+                break  # one parent per place
+
+    result.places.append(
+        {
+            "place_id": place_id,
+            "name": label,
+            "latitude": latitude,
+            "longitude": longitude,
+            "parent_place_id": parent_place_id,
+            "valid_from": None,
+            "valid_to": None,
+        }
+    )
+    result.assertions.append(
+        _assertion(place_id, "has_name", label, source, qid, "wikidata_import")
+    )
 
 
 def ingest_qids(
@@ -365,7 +492,7 @@ def ingest_qids(
     """Fetch and normalise in one call. The CLI connects and inserts the rows."""
     manifest = load_manifest(manifest_path)
     payload = fetch(qids, manifest, timeout)
-    labels = _labels_for(
+    labels, coords = _labels_and_coords_for(
         set().union(
             *(
                 _referenced_qids(e, manifest.get("schema", {}).get("claims", {}))
@@ -376,4 +503,4 @@ def ingest_qids(
         manifest,
         timeout,
     )
-    return normalise(payload, manifest, labels=labels)
+    return normalise(payload, manifest, labels=labels, coords=coords)

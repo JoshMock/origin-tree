@@ -242,7 +242,8 @@ def test_ingest_qids_reads_the_manifest(manifest, monkeypatch):
     assert "wbgetentities" in calls["url"]
 
 
-# A county with P31 = Q515 (city) - not a human, must be skipped.
+# A county with P31 = Q515 (city), P625 (coordinates), and P131 (parent).
+# Not a human, so it becomes a place row, not a person.
 COUNTY_PAYLOAD = {
     "entities": {
         "Q430328": {
@@ -263,7 +264,36 @@ COUNTY_PAYLOAD = {
                             }
                         },
                     }
-                ]
+                ],
+                "P625": [
+                    {
+                        "rank": "normal",
+                        "mainsnak": {
+                            "datavalue": {
+                                "value": {
+                                    "latitude": 36.1,
+                                    "longitude": -81.1,
+                                    "globe": "http://www.wikidata.org/entity/Q2",
+                                },
+                                "type": "globe-coordinate",
+                            }
+                        },
+                    }
+                ],
+                "P131": [
+                    {
+                        "rank": "normal",
+                        "mainsnak": {
+                            "datavalue": {
+                                "value": {
+                                    "entity-type": "item",
+                                    "numeric-id": 14623678,
+                                    "id": "Q14623678",
+                                }
+                            }
+                        },
+                    }
+                ],
             },
         }
     }
@@ -309,23 +339,51 @@ HUMAN_PAYLOAD = {
 }
 
 
-def test_county_is_skipped_with_reason(manifest):
+def test_county_becomes_a_place_not_a_person(manifest):
     """A county (P31 = Q515) must not become a person row named 'Wilkes County'."""
     result = normalise(COUNTY_PAYLOAD, manifest)
     assert len(result.people) == 0
     assert len(result.names) == 0
     assert len(result.identifiers) == 0
-    assert len(result.assertions) == 0
-    assert len(result.skipped) == 1
-    assert result.skipped[0]["qid"] == "Q430328"
-    assert "P31" in result.skipped[0]["reason"]
-    assert "place support" in result.skipped[0]["reason"]
+    assert len(result.places) == 1
+    place = result.places[0]
+    assert place["name"] == "Wilkes County"
+    assert place["latitude"] == 36.1
+    assert place["longitude"] == -81.1
+    # Parent Q14623678 is not in the batch, so parent_place_id must be NULL.
+    assert place["parent_place_id"] is None
+    # Place gets a has_name assertion with the QID as record pointer.
+    name_assertion = next(a for a in result.assertions if a["predicate"] == "has_name")
+    assert name_assertion["subject_id"] == place["place_id"]
+    assert name_assertion["source_record_id"] == "Q430328"
+    assert name_assertion["method"] == "wikidata_import"
+    assert len(result.skipped) == 0
+
+
+def test_county_place_id_is_deterministic(manifest):
+    """Same QID twice must produce the same place_id."""
+    r1 = normalise(COUNTY_PAYLOAD, manifest)
+    r2 = normalise(COUNTY_PAYLOAD, manifest)
+    assert r1.places[0]["place_id"] == r2.places[0]["place_id"]
+    assert r1.places[0]["place_id"] != r1.people[0]["person_id"] if r1.people else True
+
+
+def test_place_id_differs_from_person_id_for_same_qid(manifest):
+    """A place and a person with the same QID must have different ids."""
+    from genealogy.ingest import _hash
+
+    qid = "Q430328"
+    source = "wikidata"
+    person_id = _hash("person", source, qid)
+    place_id = _hash("place", source, qid)
+    assert person_id != place_id
 
 
 def test_entity_without_p31_is_skipped(manifest):
-    """An entity with no P31 claim is not confirmed human and must be skipped."""
+    """An entity with no P31 claim is not confirmed human or place and must be skipped."""
     result = normalise(NO_P31_PAYLOAD, manifest)
     assert len(result.people) == 0
+    assert len(result.places) == 0
     assert len(result.skipped) == 1
     assert result.skipped[0]["qid"] == "Q999999"
     assert "no P31" in result.skipped[0]["reason"]
@@ -336,4 +394,127 @@ def test_human_entity_is_imported(manifest):
     result = normalise(HUMAN_PAYLOAD, manifest)
     assert len(result.people) == 1
     assert result.people[0]["canonical_name"] == "A Person"
+    assert len(result.places) == 0
     assert len(result.skipped) == 0
+
+
+# A county whose P131 parent is also in the batch - parent_place_id must resolve.
+BATCH_WITH_PARENT_PAYLOAD = {
+    "entities": {
+        "Q100": {
+            "type": "item",
+            "id": "Q100",
+            "labels": {"en": {"language": "en", "value": "Child County"}},
+            "claims": {
+                "P31": [
+                    {
+                        "rank": "normal",
+                        "mainsnak": {
+                            "datavalue": {
+                                "value": {"entity-type": "item", "numeric-id": 515, "id": "Q515"}
+                            }
+                        },
+                    }
+                ],
+                "P131": [
+                    {
+                        "rank": "normal",
+                        "mainsnak": {
+                            "datavalue": {
+                                "value": {"entity-type": "item", "numeric-id": 200, "id": "Q200"}
+                            }
+                        },
+                    }
+                ],
+            },
+        },
+        "Q200": {
+            "type": "item",
+            "id": "Q200",
+            "labels": {"en": {"language": "en", "value": "Parent State"}},
+            "claims": {
+                "P31": [
+                    {
+                        "rank": "normal",
+                        "mainsnak": {
+                            "datavalue": {
+                                "value": {"entity-type": "item", "numeric-id": 515, "id": "Q515"}
+                            }
+                        },
+                    }
+                ],
+            },
+        },
+    }
+}
+
+
+def test_place_parent_in_batch_resolves(manifest):
+    """When the parent QID is also in the batch, parent_place_id is set."""
+    result = normalise(BATCH_WITH_PARENT_PAYLOAD, manifest)
+    assert len(result.places) == 2
+    child = next(p for p in result.places if p["name"] == "Child County")
+    parent = next(p for p in result.places if p["name"] == "Parent State")
+    assert child["parent_place_id"] == parent["place_id"]
+    assert parent["parent_place_id"] is None
+
+
+# A place with a malformed coordinate value - must not crash, columns stay NULL.
+MALFORMED_COORD_PAYLOAD = {
+    "entities": {
+        "Q500": {
+            "type": "item",
+            "id": "Q500",
+            "labels": {"en": {"language": "en", "value": "Weird Place"}},
+            "claims": {
+                "P31": [
+                    {
+                        "rank": "normal",
+                        "mainsnak": {
+                            "datavalue": {
+                                "value": {"entity-type": "item", "numeric-id": 515, "id": "Q515"}
+                            }
+                        },
+                    }
+                ],
+                "P625": [
+                    {
+                        "rank": "normal",
+                        "mainsnak": {
+                            "datavalue": {
+                                "value": "not a coordinate dict",
+                                "type": "string",
+                            }
+                        },
+                    }
+                ],
+            },
+        }
+    }
+}
+
+
+def test_malformed_coordinate_leaves_columns_null(manifest):
+    """A coordinate value of unexpected shape must not crash; lat/lon stay NULL."""
+    result = normalise(MALFORMED_COORD_PAYLOAD, manifest)
+    assert len(result.places) == 1
+    place = result.places[0]
+    assert place["name"] == "Weird Place"
+    assert place["latitude"] is None
+    assert place["longitude"] is None
+
+
+def test_idempotent_insert_does_not_duplicate(manifest, tmp_path):
+    """Re-running the same payload twice against the same database must not duplicate rows."""
+    path = tmp_path / "wd_idem.duckdb"
+    conn = duckdb.connect(str(path))
+    try:
+        conn.execute(ddl())
+        result = normalise(BATCH_WITH_PARENT_PAYLOAD, manifest)
+        insert(conn, result, "wikidata")
+        count1 = conn.execute("SELECT count(*) FROM place").fetchone()[0]
+        insert(conn, result, "wikidata")
+        count2 = conn.execute("SELECT count(*) FROM place").fetchone()[0]
+        assert count1 == count2 == 2
+    finally:
+        conn.close()

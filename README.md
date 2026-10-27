@@ -34,9 +34,9 @@ keeps only pages whose OCR actually contains the name, and records each as a `pa
 `person --mentioned_in--> page` assertion (`inferred`). `genealogy person <id>` prints the snippet
 and a clickable LOC URL. A name match is not an identity, so it never writes a `person_link`.
 
-The Wikidata adapter imports only entities whose P31 (instance of) includes Q5 (human); a county
-or city is skipped with a reason rather than silently becoming a person row named "Wilkes County".
-Place support in the adapter is a known gap.
+The Wikidata adapter imports entities whose P31 (instance of) includes Q5 (human) as person rows; entities with a P31 that does not include Q5 become place rows with coordinates (P625) and parent place (P131) when the parent is also in the batch. Entities with no P31 at all are skipped with a reason. Referenced places (from P19/P20 claims) are fetched with their coordinates when available, so stub place rows are not coordinate-less.
+
+**Database rebuild note (2026-10-27):** The place id hash changed from `_hash("place", qid)` to `_hash("place", source, qid)` for consistency with the ingested-place path. Existing databases created before this change hold place rows under the old ids; re-running the adapter writes new ids and `ON CONFLICT DO NOTHING` does not see them as the same row, so every referenced place duplicates. Rebuild the database (`rm <path> && genealogy init --database <path>`) to deduplicate. This is a one-time cost; the new hash is stable going forward.
 
 The deliverable is the report: `genealogy report <id>` renders one person's claims as an
 evidence-linked timeline in Markdown (`--format html` gives a self-contained page, `--out` writes to a
@@ -137,12 +137,11 @@ deliberately do not.
 
 `make demo-online` runs the offline demo first, then adds the networked beats:
 Chronicling America newspaper mentions with clickable LOC URLs, and the Wikidata
-beat against the four place QIDs the demo person's events name. The adapter's
-entity filter now refuses to import entities whose P31 (instance of) does not
-include Q5 (human), so the four place QIDs are skipped with a reason rather
-than silently becoming person rows named "Wilkes County". The outputs are
-`demo/report-online.md` and `demo/report-online.html`, also committed. See
-[`demo/README.md`](demo/README.md) for what is pinned and why.
+beat against the four place QIDs the demo person's events name. The adapter
+imports entities whose P31 (instance of) includes Q5 (human) as person rows;
+the four place QIDs become four place rows with coordinates and parent place
+links. The outputs are `demo/report-online.md` and `demo/report-online.html`,
+also committed. See [`demo/README.md`](demo/README.md) for what is pinned and why.
 
 ## Build
 
