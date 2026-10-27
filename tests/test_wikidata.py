@@ -198,7 +198,7 @@ def test_normalised_rows_insert_and_report(manifest, tmp_path):
         assert "1952-03-11" in report
         assert "Cambridge" in report
         assert "viaf.org/viaf/119033364" in report
-        assert "source wikidata [record]" in report
+        assert "source wikidata" in report
     finally:
         conn.close()
 

@@ -101,7 +101,7 @@ def _sex_label(sex: str | None) -> str | None:
     return {"M": "male", "F": "female", "U": "unknown"}.get(sex, sex)
 
 
-def _describe_claim(row: tuple) -> str:
+def _describe_claim(row: tuple, include_date: bool = True) -> str:
     predicate = row[0]
     obj = row[1]
     event_type = row[6]
@@ -112,7 +112,7 @@ def _describe_claim(row: tuple) -> str:
     page_snippet = row[11] if len(row) > 11 else None
     if predicate == "has_event":
         parts = [event_type or "Event"]
-        if event_date:
+        if include_date and event_date:
             parts.append(str(event_date))
         if place:
             parts.append(str(place))
@@ -125,7 +125,7 @@ def _describe_claim(row: tuple) -> str:
         parts = []
         if page_title:
             parts.append(str(page_title))
-        if page_date:
+        if include_date and page_date:
             parts.append(str(page_date))
         if page_snippet:
             trimmed = display_snippet(str(page_snippet))
@@ -166,7 +166,7 @@ def person_report(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None
         predicate, _obj, source, record, confidence, method = claim[:6]
         lines.append(f"  {_label(predicate):<12} {_describe_claim(claim)}")
         pointer = f"{record} " if record else ""
-        lines.append(f"      source {source} [record] {pointer}({confidence}, {method})".rstrip())
+        lines.append(f"      source {source} {pointer}({confidence}, {method})".rstrip())
     sources = {c[2] for c in claims}
     lines.append("")
     lines.append(f"{len(claims)} claims from {len(sources)} source(s)")

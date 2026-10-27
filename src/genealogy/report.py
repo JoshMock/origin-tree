@@ -96,7 +96,7 @@ def _citation_markdown(row: tuple) -> str:
         return f"[{title}]({row[12]})"
     if _is_url(record):
         return f"[record]({record})"
-    pointer = f" [record] `{record}`" if record else ""
+    pointer = f" `{record}`" if record else ""
     return f"`{source}`{pointer}"
 
 
@@ -111,7 +111,7 @@ def _citation_html(row: tuple) -> str:
     if _is_url(record):
         href = html.escape(str(record), quote=True)
         return f'<a href="{href}">record</a>'
-    pointer = f" [record] <code>{html.escape(str(record))}</code>" if record else ""
+    pointer = f" <code>{html.escape(str(record))}</code>" if record else ""
     return f"<code>{html.escape(str(source))}</code>{pointer}"
 
 
@@ -168,7 +168,9 @@ def render_markdown(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | No
     if events:
         lines.extend(["", "## Timeline", ""])
         for row in events:
-            lines.append(f"- **{row[7] or 'undated'}** - {_describe_claim(row)}")
+            lines.append(
+                f"- **{row[7] or 'undated'}** - {_describe_claim(row, include_date=False)}"
+            )
             lines.append(f"  - Source: {_citation_markdown(row)} ({row[4]}, {row[5]})")
     others = _other_claims(claims)
     if others:
@@ -180,7 +182,9 @@ def render_markdown(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | No
     if mentions:
         lines.extend(["", "## Newspaper mentions", ""])
         for row in mentions:
-            lines.append(f"- **{row[10] or 'undated'}** - {_describe_claim(row)}")
+            lines.append(
+                f"- **{row[10] or 'undated'}** - {_describe_claim(row, include_date=False)}"
+            )
             lines.append(f"  - Source: {_citation_markdown(row)} ({row[4]}, {row[5]})")
     linked = _linked_people(conn, pid)
     if linked:
@@ -197,12 +201,12 @@ def render_markdown(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | No
     return "\n".join(lines) + "\n"
 
 
-def _html_list(rows: list[tuple], text, citation) -> str:
+def _html_list(rows: list[tuple], text, citation, include_date: bool = True) -> str:
     items = []
     for row in rows:
         items.append(
             f"<li><strong>{html.escape(str(row[7] or row[10] or 'undated'))}</strong> - "
-            f"{html.escape(str(text(row)))}"
+            f"{html.escape(str(text(row, include_date=include_date)))}"
             f'<div class="cite">Source: {citation(row)} '
             f"({html.escape(str(row[4]))}, {html.escape(str(row[5]))})</div></li>"
         )
@@ -251,7 +255,7 @@ def render_html(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None:
     events = _timeline(claims)
     if events:
         parts.append("<h2>Timeline</h2>")
-        parts.append(_html_list(events, _describe_claim, _citation_html))
+        parts.append(_html_list(events, _describe_claim, _citation_html, include_date=False))
     others = _other_claims(claims)
     if others:
         parts.append("<h2>Claims</h2>")
@@ -259,7 +263,7 @@ def render_html(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None:
     mentions = _mentions(claims)
     if mentions:
         parts.append("<h2>Newspaper mentions</h2>")
-        parts.append(_html_list(mentions, _describe_claim, _citation_html))
+        parts.append(_html_list(mentions, _describe_claim, _citation_html, include_date=False))
     linked = _linked_people(conn, pid)
     if linked:
         parts.append("<h2>Linked identities</h2><ul>")

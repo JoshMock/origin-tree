@@ -94,6 +94,23 @@ git config core.hooksPath .githooks
 `AGENTS.md` is the contract for anyone changing this repo: the invariants, the rules no
 check can enforce, and the review step before pushing.
 
+## Quickstart
+
+```sh
+make demo     # fetch the demo GEDCOM, run the pipeline, render the report
+make check    # run the test suite plus every guardrail in scripts/checks.py
+```
+
+`make demo` is the whole thing as one command: it fetches the Waugh family
+GEDCOM (GPL-3.0, from the tidygedcom R package, pinned by URL and sha256),
+initialises a DuckDB database with the canonical schema, ingests the GEDCOM as
+one assertion per fact, and renders an evidence-linked timeline in both
+Markdown and HTML into `demo/report.md` and `demo/report.html`. No cloud
+account, no API key, no network beyond the one fetch. The outputs are committed
+to the repo so you can read them without running anything; see
+[`demo/README.md`](demo/README.md) for what they show and what they
+deliberately do not.
+
 ## Build
 
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).

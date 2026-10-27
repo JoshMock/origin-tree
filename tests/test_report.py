@@ -112,7 +112,7 @@ def test_markdown_cites_every_claim():
         conn.close()
     assert text is not None
     assert text.count("Source:") == 4
-    assert "`waugh` [record] `@I1@ INDI`" in text
+    assert "`waugh` `@I1@ INDI`" in text
     assert "http://example.test/page" in text
 
 
