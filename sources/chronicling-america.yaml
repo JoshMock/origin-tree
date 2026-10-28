@@ -68,6 +68,9 @@ schema:
   # Confidence and method recorded on the assertion.
   confidence: inferred
   method: chronicling_america_name_match
+  # The heading the report uses for mentions from this source. A mention is a
+  # claim about a page, and the heading says what the records actually are.
+  mentions_heading: Newspaper mentions
   # The post-filter reads word_coordinates_url and keeps only pages whose
   # OCR snippet actually contains the searched name. The search index matches
   # loosely; without this filter the hit list fills with noise.

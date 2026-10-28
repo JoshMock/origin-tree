@@ -30,13 +30,37 @@ decision (`genealogy decide`) turns one into a link.
 
 Newspaper mentions are the first end-to-end citation from an outside source: `genealogy chronicling
 <id>` searches the Library of Congress's Chronicling America collection across a ±2-year window,
-keeps only pages whose OCR actually contains the name, and records each as a `page` row plus a
-`person --mentioned_in--> page` assertion (`inferred`). `genealogy person <id>` prints the snippet
-and a clickable LOC URL. A name match is not an identity, so it never writes a `person_link`.
+keeps only pages whose OCR actually contains the name, and records each as a `record` row (with
+`record_kind: newspaper_page`) plus a `person --mentioned_in--> record` assertion (`inferred`).
+`genealogy person <id>` prints the snippet and a clickable LOC URL. A name match is not an identity,
+so it never writes a `person_link`.
+
+The generic search engine (`genealogy search <id> --source <source_id>`) extends this to other
+catalogued sources. The Internet Archive adapter searches the advancedsearch endpoint (keyless) for
+items whose metadata names the person, and records each as a `record` row with `record_kind: book`.
+The NARA Catalog adapter searches the API v2 endpoint (requires a free API key, 10,000 queries/month)
+for archival descriptions that name the person, and records each as a `record` row with
+`record_kind: archival_description`. Both adapters post-filter the results to keep only records
+whose searchable text actually contains the name, and both refuse cleanly when a required key is
+missing. The engine is manifest-driven: adding a searchable source is a data change (a `search:`
+block in the manifest) rather than a code change.
+
+Two failure modes in a new mapping are silent, so the engine refuses them instead of reporting an
+empty result. A parameter placeholder it cannot fill (`{row_cap}` left unsubstituted) raises: the
+Internet Archive answers such a request with a well-formed envelope reporting 701 matches and zero
+documents, which reads exactly like "this person is not in the collection". And when the manifest
+declares `total_path`, a response that reports matches while returning none raises, because that is a
+wrong `results_path` — the likeliest mistake in a new mapping. Neither guard is a substitute for a
+live run: the Internet Archive mapping was verified live on 2026-10-28 (42 records and 42 mentions
+for one name, second run a no-op), while the NARA `results_path` and `total_path` are still from the
+API documentation, since no key exists yet. The first keyed run is the check, and it will fail loudly
+rather than quietly.
 
 The Wikidata adapter imports entities whose P31 (instance of) includes Q5 (human) as person rows; entities with a P31 that does not include Q5 become place rows with coordinates (P625) and parent place (P131) when the parent is also in the batch. Entities with no P31 at all are skipped with a reason. Referenced places (from P19/P20 claims) are fetched with their coordinates when available, so stub place rows are not coordinate-less.
 
 **Database rebuild note (2026-10-27):** The place id hash changed from `_hash("place", qid)` to `_hash("place", source, qid)` for consistency with the ingested-place path. Existing databases created before this change hold place rows under the old ids; re-running the adapter writes new ids and `ON CONFLICT DO NOTHING` does not see them as the same row, so every referenced place duplicates. Rebuild the database (`rm <path> && genealogy init --database <path>`) to deduplicate. This is a one-time cost; the new hash is stable going forward.
+
+**Database rebuild note (2026-10-28):** The `page` table was renamed to `record` to honestly reflect that it holds any source artifact that can carry a mention (newspaper pages, books, archival descriptions, ...), distinguished by a `record_kind` column. Column names were also renamed for honesty: `page_id` → `record_id`, `page_url` → `record_url`, `publication_date` → `record_date` (for a newspaper page it is the issue date), `resource_id` → `record_key` (the source's own identifier). Existing databases created before this change still have the old `page` table; rebuild (`rm <path> && genealogy init --database <path>`) to get the new `record` table. There is no migration script because the demo database is disposable and the schema is still young enough that a rebuild is cheaper than a migration.
 
 The deliverable is the report: `genealogy report <id>` renders one person's claims as an
 evidence-linked timeline in Markdown (`--format html` gives a self-contained page, `--out` writes to a
@@ -158,6 +182,8 @@ uv run genealogy report <id>                      # evidence-linked timeline (Ma
 uv run genealogy report <id> --format html --out person.html   # or a standalone page
 uv run genealogy link <id> <id> --source-id curator:you   # these two are one person
 uv run genealogy chronicling <id>                  # cite newspaper mentions (LOC, ±2 years)
+uv run genealogy search <id> --source internet_archive   # search Internet Archive for books/items
+uv run genealogy search <id> --source nara_catalog       # search NARA Catalog (needs NARA_API_KEY)
 uv run genealogy wikidata Q42                     # fetch Wikidata entities as assertions
 uv run genealogy identify <id> --scheme wikidata --value Q42 --source-id curator:you
 uv run genealogy resolve                           # propose candidate equivalences
@@ -179,6 +205,7 @@ src/genealogy/        the Python package
   models.py           canonical schema, authored as Pydantic models
   schema.py           SQL DDL generated from those models, plus PRIMARY_KEYS
   chronicling.py      Chronicling America newspaper-mention adapter
+  search.py           generic, manifest-driven record search engine
   probe.py            tier-2 fetchability probe (HEADs every source URL)
   report.py           the evidence-linked timeline renderer (Markdown and HTML)
   cli.py              the genealogy command line

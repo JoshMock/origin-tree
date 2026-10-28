@@ -182,27 +182,32 @@ class PersonIdentifier(BaseModel):
     created_at: str
 
 
-class Page(BaseModel):
-    """A newspaper page that mentions a person, kept separate from the person row.
+class Record(BaseModel):
+    """A source artifact that can hold a mention.
 
-    A mention is a claim about a page, not a claim the person did anything. The
-    page row carries the OCR snippet and the LOC pointer so a reader can verify
-    the mention without re-fetching the collection.
+    A record is a claim about an artifact: a newspaper page, a book, an archival
+    description, anything a search returns. The record_kind column distinguishes
+    the kind. A mention is a claim about a record, not a claim the person did
+    anything. The record row carries the URL and the source's own identifier so
+    a reader can verify the mention without re-fetching the collection.
     """
 
     model_config = ConfigDict(extra="forbid")
 
-    page_id: str = Field(description="Content hash over (source_id, resource_id).")
+    record_id: str = Field(description="Content hash over (source_id, record_key).")
     source_id: str
-    page_url: str = Field(description="LOC page URL; clickable citation target.")
-    title: str = Field(description="Newspaper title as LOC records it.")
-    publication_date: str | None = Field(default=None, description="YYYY-MM-DD when known.")
+    record_kind: str = Field(description="newspaper_page, book, archival_description, ...")
+    record_url: str = Field(description="URL to the record; clickable citation target.")
+    title: str = Field(description="Title as the source records it.")
+    record_date: str | None = Field(
+        default=None, description="ISO date when known; for a newspaper page it is the issue date."
+    )
     snippet: str | None = Field(
         default=None,
-        description="OCR snippet with [[tag]] markers around the matched words.",
+        description="OCR snippet or description excerpt with [[tag]] markers around the matched words.",
     )
     image_url: str | None = None
-    resource_id: str = Field(description="LOC resource id; stable join key.")
+    record_key: str = Field(description="The source's own identifier; stable join key.")
 
 
 class MatchCandidate(BaseModel):
@@ -244,7 +249,7 @@ TABLES: tuple[tuple[str, type[BaseModel]], ...] = (
     ("match_candidate", MatchCandidate),
     ("person_name", PersonName),
     ("place", Place),
-    ("page", Page),
+    ("record", Record),
     ("event", Event),
     ("participation", Participation),
     ("relationship", Relationship),

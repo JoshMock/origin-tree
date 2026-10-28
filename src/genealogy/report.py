@@ -91,8 +91,8 @@ def _citation_markdown(row: tuple) -> str:
     predicate = row[0]
     source = row[2]
     record = row[3]
-    if predicate == "mentioned_in" and row[12]:
-        title = row[9] or "source page"
+    if predicate == "mentioned_in" and len(row) > 12 and row[12]:
+        title = row[9] or "source record"
         return f"[{title}]({row[12]})"
     if _is_url(record):
         return f"[record]({record})"
@@ -105,8 +105,8 @@ def _citation_html(row: tuple) -> str:
     predicate = row[0]
     source = row[2]
     record = row[3]
-    if predicate == "mentioned_in" and row[12]:
-        title = html.escape(str(row[9] or "source page"))
+    if predicate == "mentioned_in" and len(row) > 12 and row[12]:
+        title = html.escape(str(row[9] or "source record"))
         return f'<a href="{html.escape(str(row[12]), quote=True)}">{title}</a>'
     if _is_url(record):
         href = html.escape(str(record), quote=True)
@@ -149,6 +149,54 @@ def _mentions(claims: list[tuple]) -> list[tuple]:
     return sorted(mentions, key=lambda c: (date_key(c[10]), str(c[9] or ""), str(c[1])))
 
 
+def _mentions_by_kind(claims: list[tuple]) -> dict[str, list[tuple]]:
+    """Group mentions by record_kind, so the report can use a kind-aware heading."""
+    groups: dict[str, list[tuple]] = {}
+    for claim in claims:
+        if claim[0] == "mentioned_in":
+            # record_kind is at index 13.
+            record_kind = claim[13] if len(claim) > 13 else "unknown"
+            if record_kind not in groups:
+                groups[record_kind] = []
+            groups[record_kind].append(claim)
+    # Sort each group.
+    for record_kind in groups:
+        groups[record_kind] = sorted(
+            groups[record_kind], key=lambda c: (date_key(c[10]), str(c[9] or ""), str(c[1]))
+        )
+    return groups
+
+
+def _load_mentions_heading(record_kind: str) -> str:
+    """Return the heading for a record_kind.
+
+    For newspaper_page, return "Newspaper mentions" to keep the committed demo output byte-identical.
+    For other kinds, search the manifests for a mentions_heading, or return a default.
+    """
+    if record_kind == "newspaper_page":
+        return "Newspaper mentions"
+    # For other kinds, search the manifests.
+    from pathlib import Path
+
+    import yaml
+
+    sources_root = Path("sources")
+    if not sources_root.exists():
+        return "Mentions"
+    for path in sources_root.rglob("*.yaml"):
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                search_block = data.get("search") or {}
+                if search_block.get("record_kind") == record_kind:
+                    heading = (data.get("schema") or {}).get("mentions_heading")
+                    if heading:
+                        return heading
+        except Exception:
+            continue
+    return "Mentions"
+
+
 def _other_claims(claims: list[tuple]) -> list[tuple]:
     return [c for c in claims if c[0] not in ("has_event", "mentioned_in")]
 
@@ -178,14 +226,16 @@ def render_markdown(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | No
         for row in others:
             lines.append(f"- **{_label(row[0])}** - {_describe_claim(row)}")
             lines.append(f"  - Source: {_citation_markdown(row)} ({row[4]}, {row[5]})")
-    mentions = _mentions(claims)
-    if mentions:
-        lines.extend(["", "## Newspaper mentions", ""])
-        for row in mentions:
-            lines.append(
-                f"- **{row[10] or 'undated'}** - {_describe_claim(row, include_date=False)}"
-            )
-            lines.append(f"  - Source: {_citation_markdown(row)} ({row[4]}, {row[5]})")
+    mentions_by_kind = _mentions_by_kind(claims)
+    if mentions_by_kind:
+        for record_kind, mentions in mentions_by_kind.items():
+            heading = _load_mentions_heading(record_kind)
+            lines.extend(["", f"## {heading}", ""])
+            for row in mentions:
+                lines.append(
+                    f"- **{row[10] or 'undated'}** - {_describe_claim(row, include_date=False)}"
+                )
+                lines.append(f"  - Source: {_citation_markdown(row)} ({row[4]}, {row[5]})")
     linked = _linked_people(conn, pid)
     if linked:
         lines.extend(["", "## Linked identities", ""])
@@ -260,10 +310,12 @@ def render_html(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None:
     if others:
         parts.append("<h2>Claims</h2>")
         parts.append(_html_claim_list(others))
-    mentions = _mentions(claims)
-    if mentions:
-        parts.append("<h2>Newspaper mentions</h2>")
-        parts.append(_html_list(mentions, _describe_claim, _citation_html, include_date=False))
+    mentions_by_kind = _mentions_by_kind(claims)
+    if mentions_by_kind:
+        for record_kind, mentions in mentions_by_kind.items():
+            heading = _load_mentions_heading(record_kind)
+            parts.append(f"<h2>{html.escape(str(heading))}</h2>")
+            parts.append(_html_list(mentions, _describe_claim, _citation_html, include_date=False))
     linked = _linked_people(conn, pid)
     if linked:
         parts.append("<h2>Linked identities</h2><ul>")

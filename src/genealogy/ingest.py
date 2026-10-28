@@ -71,7 +71,7 @@ class IngestResult:
     people: list[dict] = field(default_factory=list)
     names: list[dict] = field(default_factory=list)
     places: list[dict] = field(default_factory=list)
-    pages: list[dict] = field(default_factory=list)
+    records: list[dict] = field(default_factory=list)
     events: list[dict] = field(default_factory=list)
     participations: list[dict] = field(default_factory=list)
     relationships: list[dict] = field(default_factory=list)
@@ -86,7 +86,7 @@ class IngestResult:
             "people": len(self.people),
             "names": len(self.names),
             "places": len(self.places),
-            "pages": len(self.pages),
+            "records": len(self.records),
             "events": len(self.events),
             "participations": len(self.participations),
             "relationships": len(self.relationships),
@@ -249,7 +249,7 @@ def insert(conn, result: IngestResult, source_id: str) -> None:
         "person": result.people,
         "person_name": result.names,
         "place": result.places,
-        "page": result.pages,
+        "record": result.records,
         "event": result.events,
         "participation": result.participations,
         "relationship": result.relationships,

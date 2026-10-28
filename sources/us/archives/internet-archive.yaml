@@ -57,6 +57,10 @@ schema:
     - {name: url, type: string}
   # Years are often "1850" or "ca. 1900"; the field stays a string so the
   # adapter does not have to invent a day.
+  # The heading the report uses for mentions from this source.
+  mentions_heading: Book and item mentions
+  # The method recorded on the assertion.
+  method: internet_archive_metadata_match
 joins:
   - target: gedcom
     via: >-
@@ -66,3 +70,58 @@ provenance:
   required: true
   record_pointer: Internet Archive item URL (https://archive.org/details/<identifier>),
     carried as the assertion's source_record_id so the citation is clickable
+
+# The search block drives the generic search engine (src/genealogy/search.py).
+# Nothing about the Internet Archive's endpoint, parameter names, response path,
+# or field names lives in Python.
+#
+# The advancedsearch endpoint matches the item's metadata (title, creator,
+# description, subject), not the people named inside the book. An IA hit is a
+# claim that the item's own description names the person, and the assertion's
+# method says exactly that (internet_archive_metadata_match). Searching inside
+# an item's text (its _djvu.txt file) is a further step and is out of scope.
+search:
+  url: https://archive.org/advancedsearch.php
+  params:
+    q: "{name}"
+    "fl[]": [identifier, title, year, mediatype, creator, description]
+    rows: "{row_cap}"
+    output: json
+  auth:
+    type: none
+  results_path: response.docs
+  # A response that reports matches while handing back none is a wrong
+  # envelope, not an empty collection. Verified live: asking for
+  # rows={row_cap} without substituting the placeholder answers numFound 701
+  # with zero docs, so without this the run would report "no mentions found".
+  total_path: response.numFound
+  row_cap: 50
+  date_window_years: 2
+  timeout_seconds: 30
+  retries: 1
+  record_kind: book
+  fields:
+    # record_key is the source's own identifier for the item; the engine hashes
+    # it with the source id to make our record_id, and keeps it in record_key.
+    record_key: identifier
+    title: title
+    url: identifier
+    date: year
+  post_filter:
+    # The post-filter checks the item's metadata fields. A hit is a claim that
+    # the item's own metadata names the person, not that the person appears in
+    # the text.
+    #
+    # Observed live 2026-10-28, querying the name "Evelyn Waugh": 42 rows
+    # written, and the `description` matches include items that are neither by
+    # nor about that person, because an IA description often carries a donor or
+    # collection note naming someone else. Candidate tightening: title + creator
+    # only. A mention resting on a donor note spends the reader's attention on a
+    # false hit, which is the cost this whole project exists to avoid.
+    fields:
+      - title
+      - creator
+      - description
+  # The record URL is built from the identifier. A source whose API returns a
+  # ready-made URL declares url: instead and omits url_template.
+  url_template: "https://archive.org/details/{identifier}"

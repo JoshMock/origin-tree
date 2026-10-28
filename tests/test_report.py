@@ -45,16 +45,17 @@ def _seed(conn: duckdb.DuckDBPyConnection) -> None:
             {"event_id": "e1", "person_id": "p1", "role": "principal"},
             {"event_id": "e2", "person_id": "p1", "role": "principal"},
         ],
-        pages=[
+        records=[
             {
-                "page_id": "pg1",
+                "record_id": "pg1",
                 "source_id": "chronicling_america",
-                "page_url": "http://example.test/page",
+                "record_kind": "newspaper_page",
+                "record_url": "http://example.test/page",
                 "title": "Spirit & age",
-                "publication_date": "1852-09-08",
+                "record_date": "1852-09-08",
                 "snippet": "[[tag]]WILLIAM[[/tag]] Waugh died at his residence.",
                 "image_url": None,
-                "resource_id": "http://example.test/page",
+                "record_key": "http://example.test/page",
             }
         ],
         assertions=[

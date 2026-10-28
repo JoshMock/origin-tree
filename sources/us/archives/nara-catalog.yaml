@@ -47,6 +47,8 @@ schema:
     - {name: catalog_url, type: string}
   # Date ranges are often expressed as "1861-1865" or "ca. 1900"; the field
   # stays a string so the adapter does not have to parse them.
+  # The heading the report uses for mentions from this source.
+  mentions_heading: Archival descriptions
 joins:
   - target: gedcom
     via: >-
@@ -57,3 +59,53 @@ provenance:
   required: true
   record_pointer: NARA Catalog URL (https://catalog.archives.gov/id/<na_id>),
     carried as the assertion's source_record_id so the citation is clickable
+
+# The search block drives the generic search engine (src/genealogy/search.py).
+# Nothing about the NARA Catalog's endpoint, parameter names, response path,
+# or field names lives in Python.
+#
+# IMPORTANT: The NARA Catalog API v2 requires an API key. Anyone may request
+# one at https://catalog.archives.gov/api-key-request (free, needs only an email,
+# no organisational affiliation). The key carries a limit of 10,000 queries per
+# month. API docs: https://catalog.archives.gov/api/v2/api-docs/
+#
+# Without a key every path returns an HTML app shell with status 200, so a probe
+# alone cannot tell you it is gated. The engine refuses before making any request
+# when the key is missing.
+search:
+  url: https://catalog.archives.gov/api/v2
+  params:
+    q: "{name}"
+    rows: "{row_cap}"
+    offset: 0
+  auth:
+    type: api_key
+    env_var: NARA_API_KEY
+    param: apikey
+    how_to_get: "request a free key at https://catalog.archives.gov/api-key-request (10,000 queries/month)"
+  # UNVERIFIED WITHOUT A KEY: results_path and total_path come from the API v2
+  # docs, not from a live response, because no key exists yet. The engine raises
+  # when the declared path is missing or when total_path reports matches and
+  # results_path returns none, so the first keyed run fails loudly rather than
+  # reporting "no mentions found". Confirm both paths on that first run.
+  results_path: result
+  total_path: total
+  row_cap: 50
+  date_window_years: 5
+  timeout_seconds: 30
+  retries: 1
+  record_kind: archival_description
+  fields:
+    # record_key is the source's own identifier; the engine hashes it with the
+    # source id to make our record_id, and keeps it in record_key.
+    record_key: naId
+    title: title
+    url: naId
+    date: inclusiveStartDate
+  post_filter:
+    # The post-filter checks the archival description's title and scopeAndContent.
+    # A hit is a claim that the archival description names the person.
+    fields:
+      - title
+      - scopeAndContentNote
+  url_template: "https://catalog.archives.gov/id/{naId}"
