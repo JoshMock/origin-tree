@@ -259,7 +259,25 @@ reviews/              extracted claims awaiting a person's accept/reject
 catalog/              generated catalog artifacts (index.json from `genealogy probe`;
                       regenerated per run and gitignored, since it carries a timestamp)
 skills/               contributor guides, starting with source-descriptor-yaml
+scripts/              guardrails and dev tooling (not part of the package)
+site/                 generated status page (gitignored; rebuilt on request)
 ```
+
+## Status page
+
+`scripts/status.py` renders one self-contained HTML page from real repo state: git
+branch and dirty files, plan tasks parsed from the wiki plan, the source catalog counted
+by licence status, the newest nightly probe snapshot, the adapter list, and the last run
+of pytest and the guardrails. It invents nothing; a section it cannot read says so.
+
+```bash
+uv run python scripts/status.py            # writes site/status.html
+uv run python scripts/serve_status.py      # serves it on 0.0.0.0:8765, regenerating when stale
+```
+
+`scripts/keep_status_server.sh` starts the server only when the port stops answering, so a
+cron tick keeps it up without stacking duplicate processes. `--fast` skips pytest and the
+guardrails when you want the page in under a second.
 
 ## Licence
 

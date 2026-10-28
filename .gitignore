@@ -9,3 +9,4 @@ catalog/index.json
 # GeoNames bulk dump cache (71 MB for US.zip); fetched by `make fetch-geonames`.
 # Never committed - the licence requires attribution, not redistribution of the raw dump.
 .cache/geonames/
+site/
