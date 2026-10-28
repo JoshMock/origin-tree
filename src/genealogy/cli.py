@@ -571,6 +571,62 @@ def gnd(
     return 0
 
 
+def geonames_cmd(manifest: Path, database: Path, person_id: str | None) -> int:
+    """Resolve place strings to coordinates via the GeoNames bulk dump.
+
+    When ``person_id`` is given, resolve only the places that person's events name.
+    Otherwise, resolve every place in the database.
+    """
+    from .geonames import load_dump, load_manifest, places_from_db, resolve_places
+    from .ingest import insert
+
+    if not manifest.exists():
+        print(f"error: manifest {manifest} does not exist", file=sys.stderr)
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    conn = _connect(database)
+    try:
+        manifest_data = load_manifest(manifest)
+        try:
+            index = load_dump(manifest_data)
+        except FileNotFoundError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        if person_id is not None:
+            # Resolve only the places this person's events name
+            place_ids = conn.execute(
+                "SELECT DISTINCT p.place_id, p.name FROM place p "
+                "JOIN event e ON e.place_id = p.place_id "
+                "JOIN participation pt ON pt.event_id = e.event_id "
+                "WHERE pt.person_id = ?",
+                [person_id],
+            ).fetchall()
+            places = [{"place_id": row[0], "name": row[1]} for row in place_ids]
+        else:
+            places = places_from_db(conn)
+        result = resolve_places(places, index, manifest_data)
+        try:
+            insert(conn, result, "geonames")
+        except Exception as exc:
+            print(f"error: inserting rows failed: {exc}", file=sys.stderr)
+            return 1
+    finally:
+        conn.close()
+    resolved = len(result.assertions)
+    skipped = len(result.skipped)
+    scope = f" for person {person_id}" if person_id else ""
+    print(f"geonames: resolved {resolved} place(s), skipped {skipped}{scope}")
+    if result.skipped:
+        for entry in result.skipped:
+            print(f"  skipped: {entry['name']!r} - {entry['reason']}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="genealogy",
@@ -740,6 +796,23 @@ def main(argv: list[str] | None = None) -> int:
     p_gnd.add_argument("--size", type=int, default=None, help="override the manifest's page size")
     p_gnd.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_gn = sub.add_parser(
+        "geonames",
+        help="resolve place strings to coordinates via the GeoNames bulk dump",
+    )
+    p_gn.add_argument(
+        "person_id",
+        nargs="?",
+        default=None,
+        help="optional person id; when given, resolve only that person's places",
+    )
+    p_gn.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path("sources/global/geospatial/geonames.yaml"),
+    )
+    p_gn.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     args = parser.parse_args(argv)
     try:
         return _dispatch(args, parser)
@@ -798,6 +871,8 @@ def _dispatch(args, parser) -> int:
         return viaf(args.name, args.manifest, args.database, args.timeout)
     if args.command == "gnd":
         return gnd(args.person_id, args.manifest, args.database, args.timeout, args.size)
+    if args.command == "geonames":
+        return geonames_cmd(args.manifest, args.database, args.person_id)
     parser.error(f"unknown command {args.command}")
     return 2
 

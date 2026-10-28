@@ -125,6 +125,33 @@ provenance:
   `delay_seconds` sets the polite pause between sequential requests. The adapter builds the query
   from these; the code never names an index or relation.
 
+**`bulk_download` shape.** When `method: bulk_download`, the manifest declares the files the adapter
+reads from the cache, the cache directory, and any filtering rules. The adapter never hardcodes a
+URL or file path; it reads everything from the manifest. The cache is fetched by an explicit
+`make fetch-<source>` target (never implicitly), gitignored, and the adapter refuses with a clear
+message when the cache is absent. Example (GeoNames):
+
+```yaml
+acquisition:
+  method: bulk_download
+  urls:
+    - https://download.geonames.org/export/dump/
+  bulk_dump:
+    country_file: US.zip
+    admin1_file: admin1CodesASCII.txt
+    admin2_file: admin2CodesASCII.txt
+    feature_classes: [P, A]
+  cache_dir: .cache/geonames
+  auth: none
+  size_estimate: 71 MB (US.zip)
+  refresh: daily
+```
+
+The `bulk_dump` block names the files the adapter reads (relative to `cache_dir`), any filtering
+rules (e.g., `feature_classes` to import only populated places and admin divisions), and the cache
+location. The Makefile target downloads the files with a user-agent header and the adapter reads
+from the cache.
+
 ### `coverage`
 - `dates` is the range the dataset covers, not the range you plan to query.
 - `entities` lists the canonical table families this source can produce. `newspaper_page` and

@@ -2,61 +2,92 @@
 # administrative divisions worldwide.
 #
 # This manifest is the source descriptor. It declares where the data lives and
-# how a claim maps into the canonical tables. The adapter reads this file and
-# does the work; nothing here hardcodes a URL in code.
+# how a claim maps into the canonical tables. The adapter in src/genealogy/geonames.py
+# reads this file and does the work; nothing here hardcodes a URL in code.
 #
-# Access choice: the GeoNames web API (free account required for most
-# endpoints) and the bulk download dumps. The data is CC BY 4.0; the adapter
-# uses it for place resolution (matching a place name to coordinates and an
-# administrative division) rather than as a primary data source.
+# Access choice: the bulk download dumps (keyless, CC-BY-4.0), not the web API
+# (which requires a free account). The adapter resolves place strings to coordinates
+# by matching against the cached dump. The dump is large (~71 MB for US.zip) and
+# is fetched via an explicit `make fetch-geonames` target, never implicitly.
+#
+# Matching rules (the adapter refuses to guess when candidates disagree):
+# - Parse the place string into parts: town, county, state, country
+# - Normalize: lowercase, strip "USA"/"United States", expand state abbreviations
+# - Look up by (name, admin1_code, admin2_code) when all are available
+# - If multiple matches at the same specificity, record nothing and report the ambiguity
+# - Prefer populated places (feature_class=P) over admin divisions (feature_class=A)
+#   when the name matches both, unless the place string explicitly names a county
+# - Attribution is a licence obligation: the adapter records the GeoNames ID and URL
+#   as the source_record_id so the citation is clickable
 id: geonames
 title: GeoNames
 kind: source
 provider: GeoNames
 acquisition:
-  method: api
+  method: bulk_download
   urls:
-    # GeoNames search API; returns JSON for places matching a query.
-    # probed 2026-10-27: HTTP 200
-    - https://www.geonames.org/search.html
     # Bulk download directory; contains the full database dumps.
     # probed 2026-10-27: HTTP 200
     - https://download.geonames.org/export/dump/
-  params:
-    q: London
-    format: json
-    username: demo
-  auth: api_key
-  size_estimate: a few KB per search; full dump is ~1 GB
+  # The adapter reads these files from the cache directory declared below.
+  # The Makefile target `fetch-geonames` downloads them.
+  bulk_dump:
+    # The country-specific dump (US.zip for the United States). Tab-delimited UTF-8.
+    # Columns: geonameid, name, asciiname, alternatenames, latitude, longitude,
+    # feature_class, feature_code, country_code, cc2, admin1_code, admin2_code,
+    # admin3_code, admin4_code, population, elevation, dem, timezone, modification_date.
+    country_file: US.zip
+    # Admin code mappings: turn "Wilkesboro, Wilkes County, North Carolina" into a
+    # specific geonameid by resolving admin codes to readable names.
+    admin1_file: admin1CodesASCII.txt
+    admin2_file: admin2Codes.txt
+    # Feature classes to import: P (populated places) and A (admin divisions).
+    # The dump has 12M+ rows; filtering by feature_class keeps the import tractable.
+    feature_classes: [P, A]
+  # Where the cached dump lives. The Makefile target downloads here; the adapter
+  # reads from here. Never committed (see .gitignore).
+  cache_dir: .cache/geonames
+  auth: none
+  size_estimate: 71 MB (US.zip); admin code files are small
   refresh: daily
 coverage:
   dates: present (current place names and coordinates)
-  places: worldwide
+  places: worldwide (per-country dumps)
   entities: [place]
 licence:
   status: open
   id: cc-by-4.0
   url: https://www.geonames.org/copyright.html
   note: >-
-    GeoNames data is CC BY 4.0. The adapter records the GeoNames ID so the
-    citation points at the place record.
+    GeoNames data is CC BY 4.0. Attribution is a licence obligation, not a nicety:
+    the adapter records the GeoNames ID and URL (https://www.geonames.org/<geonames_id>)
+    as the assertion's source_record_id so the citation is clickable and the attribution
+    is visible in the report output.
 schema:
   entity:
     - {name: geonames_id, type: string}
     - {name: name, type: string}
-    - {name: lat, type: string}
-    - {name: lon, type: string}
+    - {name: latitude, type: string}
+    - {name: longitude, type: string}
     - {name: country_code, type: string}
-    - {name: admin1, type: string}
-    - {name: admin2, type: string}
+    - {name: admin1_code, type: string}
+    - {name: admin2_code, type: string}
     - {name: feature_class, type: string}
     - {name: feature_code, type: string}
+  # The predicate this source emits when resolving a place to coordinates.
+  coordinate_predicate: has_coordinate
+  confidence: asserted
+  method: geonames_place_resolution
 joins:
-  - target: gedcom
+  - target: place
     via: >-
-      place name + country. Never automatic: a place_link row records the
-      equivalence and names who asserted it.
+      place name + admin1 (state) + admin2 (county). The adapter resolves a place
+      string to a GeoNames record and writes a has_coordinate assertion against the
+      existing place row. Never automatic: a place with multiple plausible matches
+      is left unresolved and the ambiguity is reported.
 provenance:
   required: true
-  record_pointer: GeoNames URL (https://www.geonames.org/<geonames_id>),
-    carried as the assertion's source_record_id so the citation is clickable
+  record_pointer: GeoNames URL, carried as the assertion's source_record_id so the
+    citation is clickable. The URL is built from the geonames_id using the template
+    in acquisition.record_url_template.
+  record_url_template: "https://www.geonames.org/{geonames_id}"
