@@ -5,9 +5,26 @@
 # how a claim maps into the canonical tables. The adapter reads this file and
 # does the work; nothing here hardcodes a URL in code.
 #
-# Access choice: the VIAF search API and the per-entity API, both keyless.
-# The data is CC0; the adapter uses it for name resolution (matching a person
-# name to a stable identifier) rather than as a primary data source.
+# VIAF clusters authority records for the same person across national libraries.
+# Its value is the cluster id and the preferred/alternate name forms, which is
+# an identifier join plus name variants. Like GND it covers notable people only,
+# not ordinary ones - do not mistake a VIAF miss for evidence that a farming
+# family did not exist.
+#
+# VIAF aggregates records from other agencies (LC, DNB, BNF, NLA, ...). The
+# licence of the underlying record is not automatically VIAF's; VIAF's own
+# data is CC0, but a constituent source may carry its own terms. The adapter
+# records the VIAF cluster id so the citation points at the cluster, not at
+# the underlying agency record.
+#
+# Access choice: the VIAF SRW search API, keyless, JSON via Accept header.
+# probed 2026-10-28: HTTP 200 with Accept: application/json.
+# The bare URL https://viaf.org/viaf/search returns HTML (the human UI) unless
+# the request carries Accept: application/json, in which case it returns 200
+# application/json with an SRW envelope. The URL declared below is the
+# parameterised endpoint the adapter actually calls; the probe's contract is
+# that every declared URL answers on its own, so the bare URL is listed and
+# the parameterised call lives in the adapter.
 id: viaf
 title: VIAF
 kind: source
@@ -15,47 +32,67 @@ provider: OCLC
 acquisition:
   method: api
   urls:
-    # VIAF search API; returns XML or JSON for names matching a query.
-    # probed 2026-10-27: HTTP 200 (with User-Agent)
+    # The human UI URL; answers HTTP 200 on its own, so the probe sees it live.
+    # The adapter calls this same path with query parameters and Accept:
+    # application/json to get the SRW JSON envelope.
     - https://viaf.org/viaf/search
-  # The per-entity API (https://viaf.org/viaf/<viaf_id>) is deliberately NOT
-  # listed above: it is a parameterised endpoint that requires a VIAF ID and
-  # does not answer a bare request. The probe's contract is that every declared
-  # URL answers on its own; a template belongs in the adapter's call and in a
-  # comment, not in this list.
+  # The SRW search parameters the adapter sends. The query is assembled per
+  # call; these are the defaults and shape. The Accept header is sent
+  # separately by the adapter; httpAccept is not needed as a query parameter.
   params:
-    query: local.personalNames all "smith"
-    sortKeys: holdingscount
-    httpAccept: application/json
+    recordSchema: default
+    startRecord: 1
+    maximumRecords: 10
+  # The SRW query index for personal names. The adapter builds the query
+  # value from the search name; the index name stays here so it can change
+  # without a code edit.
+  query_index: local.personalNames
+  query_relation: all
   auth: none
-  size_estimate: a few KB per search; per-entity records are larger
+  size_estimate: a few KB per search
   refresh: continuous
+  # Pause between sequential requests, in seconds. VIAF is a shared public
+  # service; a polite client does not hammer it.
+  delay_seconds: 1
 coverage:
   dates: all (personal and corporate names from antiquity to present)
   places: worldwide
   entities: [person, organization]
 licence:
   status: open
-  id: cc0-1.0
+  id: CC0-1.0
   url: https://viaf.org/viaf/help/terms/
   note: >-
-    VIAF data is CC0. The adapter records the VIAF ID so the citation points
-    at the authority record.
+    VIAF's own data is CC0. VIAF aggregates records from national libraries
+    (LC, DNB, BNF, NLA, ...), and the licence of the underlying constituent
+    record is not automatically VIAF's. The adapter records the VIAF cluster
+    id so the citation points at the cluster; downstream use of a constituent
+    source's data is the user's responsibility.
 schema:
+  # The fields the adapter extracts from each VIAF cluster. The namespace
+  # prefix (ns2, ns3, ...) varies per record and is detected dynamically;
+  # the field names below are the local names without the prefix.
   entity:
-    - {name: viaf_id, type: string}
-    - {name: name, type: string}
-    - {name: birth_date, type: string}
-    - {name: death_date, type: string}
-    - {name: nationality, type: string}
-    - {name: sources, type: string}
-  # Dates are often "1850" or "ca. 1900"; the fields stay strings so the
-  # adapter does not have to parse them.
+    - {name: viafID, type: string}
+    - {name: mainHeadings, type: string}
+    - {name: x400s, type: string}
+    - {name: birthDate, type: string}
+    - {name: deathDate, type: string}
+    - {name: nameType, type: string}
+  # The assertion this source emits. The adapter writes one assertion per
+  # name form (preferred and alternate), attributed to VIAF.
+  name_predicate: has_name
+  identifier_scheme: viaf
+  confidence: asserted
+  method: viaf_name_match
+  # The URL template for a VIAF cluster. The adapter substitutes {viaf_id}
+  # to produce the clickable citation target.
+  record_url_template: "https://viaf.org/viaf/{viaf_id}"
 joins:
   - target: gedcom
     via: >-
-      name + date. Never automatic: a person_link row records the equivalence
-      and names who asserted it.
+      name + date. A VIAF cluster is a candidate equivalence, not an identity.
+      A person_link row records the equivalence and names who asserted it.
 provenance:
   required: true
   record_pointer: VIAF URL (https://viaf.org/viaf/<viaf_id>), carried as the

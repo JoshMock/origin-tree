@@ -58,6 +58,8 @@ rather than quietly.
 
 The Wikidata adapter imports entities whose P31 (instance of) includes Q5 (human) as person rows; entities with a P31 that does not include Q5 become place rows with coordinates (P625) and parent place (P131) when the parent is also in the batch. Entities with no P31 at all are skipped with a reason. Referenced places (from P19/P20 claims) are fetched with their coordinates when available, so stub place rows are not coordinate-less.
 
+VIAF (the Virtual International Authority File) clusters authority records for the same person across national libraries. `genealogy viaf <name>` searches VIAF for matching clusters, writes the cluster id as a `person_identifier` and each name form (preferred and alternate) as a `person_name` plus a `has_name` assertion. Like GND, VIAF covers notable people only; a miss is not evidence about an ordinary person. VIAF aggregates records from other agencies (LC, DNB, BNF, ...); the licence of the underlying record is not automatically VIAF's, so the adapter cites the VIAF cluster, not the constituent source.
+
 **Database rebuild note (2026-10-27):** The place id hash changed from `_hash("place", qid)` to `_hash("place", source, qid)` for consistency with the ingested-place path. Existing databases created before this change hold place rows under the old ids; re-running the adapter writes new ids and `ON CONFLICT DO NOTHING` does not see them as the same row, so every referenced place duplicates. Rebuild the database (`rm <path> && genealogy init --database <path>`) to deduplicate. This is a one-time cost; the new hash is stable going forward.
 
 **Database rebuild note (2026-10-28):** The `page` table was renamed to `record` to honestly reflect that it holds any source artifact that can carry a mention (newspaper pages, books, archival descriptions, ...), distinguished by a `record_kind` column. Column names were also renamed for honesty: `page_id` → `record_id`, `page_url` → `record_url`, `publication_date` → `record_date` (for a newspaper page it is the issue date), `resource_id` → `record_key` (the source's own identifier). Existing databases created before this change still have the old `page` table; rebuild (`rm <path> && genealogy init --database <path>`) to get the new `record` table. There is no migration script because the demo database is disposable and the schema is still young enough that a rebuild is cheaper than a migration.
@@ -185,6 +187,7 @@ uv run genealogy chronicling <id>                  # cite newspaper mentions (LO
 uv run genealogy search <id> --source internet_archive   # search Internet Archive for books/items
 uv run genealogy search <id> --source nara_catalog       # search NARA Catalog (needs NARA_API_KEY)
 uv run genealogy wikidata Q42                     # fetch Wikidata entities as assertions
+uv run genealogy viaf "William Waugh"              # search VIAF for authority clusters
 uv run genealogy identify <id> --scheme wikidata --value Q42 --source-id curator:you
 uv run genealogy resolve                           # propose candidate equivalences
 uv run genealogy candidates                        # review them

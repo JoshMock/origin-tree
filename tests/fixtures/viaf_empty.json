@@ -1,0 +1,78 @@
+{
+  "searchRetrieveResponse": {
+    "xmlns:xsd": "http://www.w3.org/2001/XMLSchema",
+    "xmlns": "http://www.loc.gov/zing/srw/",
+    "numberOfRecords": {
+      "xsi:type": "xsd:nonNegativeInteger",
+      "content": 0
+    },
+    "xsi:schemaLocation": "http://www.loc.gov/zing/srw/ http://www.loc.gov/standards/sru/sru1-1archive/xml-files/srw-types.xsd",
+    "resultSetIdleTime": {
+      "xsi:type": "xsd:positiveInteger",
+      "content": 1
+    },
+    "echoedSearchRetrieveRequest": {
+      "maximumRecords": {
+        "xsi:type": "xsd:nonNegativeInteger",
+        "content": 10
+      },
+      "xQuery": {
+        "ns2:searchClause": {
+          "xmlns:ns2": "http://www.loc.gov/zing/cql/xcql/",
+          "ns2:relation": {
+            "xsi:type": "ns2:relationType",
+            "ns2:value": {
+              "xsi:type": "xsd:string",
+              "content": "all"
+            }
+          },
+          "xsi:type": "ns2:searchClauseType",
+          "ns2:term": {
+            "xsi:type": "xsd:string",
+            "content": "Xyzzyplugh Nonexistentperson"
+          },
+          "ns2:index": {
+            "xsi:type": "xsd:string",
+            "content": "local.personalNames"
+          }
+        }
+      },
+      "xmlns:ns1": "http://www.loc.gov/zing/srw/",
+      "startRecord": {
+        "xsi:type": "xsd:positiveInteger",
+        "content": 1
+      },
+      "recordSchema": {
+        "xsi:type": "xsd:string",
+        "content": "default"
+      },
+      "query": {
+        "xsi:type": "xsd:string",
+        "content": "local.personalNames all \"Xyzzyplugh Nonexistentperson\""
+      },
+      "xsi:type": "ns1:echoedSearchRetrieveRequestType",
+      "version": {
+        "xsi:type": "xsd:string",
+        "content": 1.1
+      },
+      "recordPacking": {
+        "xsi:type": "xsd:string",
+        "content": "xml"
+      }
+    },
+    "xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "version": {
+      "xsi:type": "xsd:string",
+      "content": 1.1
+    },
+    "extraResponseData": {
+      "xsi:type": "ns3:extraDataType",
+      "xmlns:ns3": "http://www.loc.gov/zing/srw/",
+      "ns4:extraData": {
+        "xmlns": "http://oclc.org/srw/extraData",
+        "ns4:databaseTitle": "VIAF: The Virtual International Authority File",
+        "xmlns:ns4": "http://oclc.org/srw/extraData"
+      }
+    }
+  }
+}
