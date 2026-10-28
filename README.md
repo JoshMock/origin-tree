@@ -69,6 +69,15 @@ that redaction: no re-identification attempts, nothing joined against death cert
 
 The Wikidata adapter imports entities whose P31 (instance of) includes Q5 (human) as person rows; entities with a P31 that does not include Q5 become place rows with coordinates (P625) and parent place (P131) when the parent is also in the batch. Entities with no P31 at all are skipped with a reason. Referenced places (from P19/P20 claims) are fetched with their coordinates when available, so stub place rows are not coordinate-less.
 
+Authority files are a third kind of outside source, and a different kind of claim: `genealogy gnd
+<person_id>` searches the German National Library's authority file through the lobid JSON API and
+`genealogy viaf <name>` searches VIAF's cluster index. Both write candidate `person_identifier` rows
+and assertions and **never** a `person_link` — an authority record that shares a name is a candidate
+for a human to accept or reject with `genealogy decide`, not a decision the machine makes. Neither
+covers ordinary people: VIAF aggregates other agencies' records and reaches only the notable, and
+GND's coverage is German-language publishing and institutions. A miss in either is evidence about
+the source, not about the person.
+
 Places also resolve against the GeoNames gazetteer (`genealogy geonames [<person_id>]`), which reads
 the keyless bulk dump (CC-BY-4.0) that `make fetch-geonames` downloads into `.cache/geonames/`, and
 writes `has_coordinate` assertions against existing place rows — it never invents a place. The
@@ -76,6 +85,14 @@ citation carries the GeoNames record URL, because CC-BY-4.0 requires attribution
 records match a place name at the same specificity ("Alexandria, Virginia, USA" matches two), the
 adapter writes nothing and says which candidates it found rather than choosing one: a wrong
 coordinate silently poisons the proximity signal that identity resolution depends on.
+
+`genealogy freebmd <person_id>` queries FreeBMD's 1990s-style CGI search form for England and Wales
+civil registration index entries (keyless, 2s between requests, 50-row cap). A hit is an *index
+entry* and the citation says so: it proves a registration was recorded, not who the person was, and
+it carries nothing finer than the registration district — no parents, no exact date, no certificate.
+It therefore gets the weakest confidence the schema allows (`inferred`). The HTML parser reads
+columns by their header names and fails loudly if FreeBMD reorders them, rather than silently
+writing district names into a volume column.
 
 VIAF (the Virtual International Authority File) clusters authority records for the same person across national libraries. `genealogy viaf <name>` searches VIAF for matching clusters, writes the cluster id as a `person_identifier` and each name form (preferred and alternate) as a `person_name` plus a `has_name` assertion. Like GND, VIAF covers notable people only; a miss is not evidence about an ordinary person. VIAF aggregates records from other agencies (LC, DNB, BNF, ...); the licence of the underlying record is not automatically VIAF's, so the adapter cites the VIAF cluster, not the constituent source.
 
