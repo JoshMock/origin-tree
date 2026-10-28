@@ -56,13 +56,13 @@ def display_snippet(snippet: str | None, width: int = SNIPPET_WIDTH) -> str | No
 _CLAIMS_SQL = """
 SELECT a.predicate, a.object_id, a.source_id, a.source_record_id, a.confidence, a.method,
        e.type AS event_type, e.date_start AS event_date, p.name AS place_name,
-       pg.title AS page_title, pg.publication_date AS page_date, pg.snippet AS page_snippet,
-       pg.page_url AS page_url
+       r.title AS record_title, r.record_date AS record_date, r.snippet AS record_snippet,
+       r.record_url AS record_url, r.record_kind AS record_kind
 FROM assertion a
 LEFT JOIN event e ON a.predicate = 'has_event' AND e.event_id = a.object_id
 LEFT JOIN place p ON (a.predicate = 'has_event' AND e.place_id = p.place_id)
                   OR (a.predicate IN ('birthplace', 'deathplace') AND p.place_id = a.object_id)
-LEFT JOIN page pg ON a.predicate = 'mentioned_in' AND pg.page_id = a.object_id
+LEFT JOIN record r ON a.predicate = 'mentioned_in' AND r.record_id = a.object_id
 WHERE a.subject_id = ?
 ORDER BY a.predicate, e.date_start, a.object_id
 """
@@ -107,9 +107,9 @@ def _describe_claim(row: tuple, include_date: bool = True) -> str:
     event_type = row[6]
     event_date = row[7]
     place = row[8]
-    page_title = row[9] if len(row) > 9 else None
-    page_date = row[10] if len(row) > 10 else None
-    page_snippet = row[11] if len(row) > 11 else None
+    record_title = row[9] if len(row) > 9 else None
+    record_date = row[10] if len(row) > 10 else None
+    record_snippet = row[11] if len(row) > 11 else None
     if predicate == "has_event":
         parts = [event_type or "Event"]
         if include_date and event_date:
@@ -123,12 +123,12 @@ def _describe_claim(row: tuple, include_date: bool = True) -> str:
         return str(place)
     if predicate == "mentioned_in":
         parts = []
-        if page_title:
-            parts.append(str(page_title))
-        if include_date and page_date:
-            parts.append(str(page_date))
-        if page_snippet:
-            trimmed = display_snippet(str(page_snippet))
+        if record_title:
+            parts.append(str(record_title))
+        if include_date and record_date:
+            parts.append(str(record_date))
+        if record_snippet:
+            trimmed = display_snippet(str(record_snippet))
             if trimmed:
                 parts.append(repr(trimmed))
         return " - ".join(parts) if parts else str(obj)

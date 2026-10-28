@@ -161,6 +161,42 @@ provenance:
 - `record_pointer` names the field or URL that becomes `source_record_id`. If the source has no
   stable pointer, say so here and explain what the adapter uses instead.
 
+### `search` — for sources the generic engine can query
+
+A site that takes a name and hands back records needs no Python: declare a `search:` block and
+`genealogy search <person_id> --source <id>` runs against it. Internet Archive and the NARA Catalog
+are the first two mappings; the engine is `src/genealogy/search.py`.
+
+- `url` is the endpoint. `params` maps parameter names to values, with `{name}`, `{year_start}`,
+  `{year_end}` and `{row_cap}` as the only placeholders. Do not pre-encode a space as `%20` or `+`;
+  the whole parameter set is URL-encoded once, and list values become repeated keys.
+- **A placeholder the engine cannot fill is an error, not a warning.** The Internet Archive answers
+  `rows={row_cap}` with a well-formed envelope reporting 701 matches and zero documents, so an
+  unsubstituted placeholder produces a clean run that reads as "no mentions found". The engine
+  refuses to send the request instead.
+- `auth.type: api_key` names the `env_var` holding the key and the `param` or `header` carrying it.
+  With the variable unset the command refuses and writes nothing. Never let a request go
+  unauthenticated "to see what happens": NARA answers 200 with an HTML application shell, which is
+  indistinguishable from a clean empty result.
+- `results_path` is the dotted path to the result array, `total_path` the dotted path to the match
+  count. **Declare `total_path`.** With it, a response that reports matches while returning none
+  fails loudly; that is a wrong `results_path`, the likeliest mistake in a new mapping and the one
+  that otherwise passes for an empty collection.
+- `fields` gives dotted paths for the source's own key (`record_key`), `title`, `url` and `date`.
+  The key is hashed with the source id to make our `record_id` and is also kept in `record_key`.
+  A field the API returns as a one-element array is collapsed, so `['1899']` does not become a date
+  nobody can read.
+- `url_template` builds the record URL when the API returns only an identifier; declare `url`
+  instead (and omit the template) when it returns a ready-made URL.
+- `record_kind` is the value written to `record.record_kind`: `book`, `archival_description`,
+  `newspaper_page`, or a new name if the artifact is genuinely another kind. Do not reuse an
+  existing value for a different artifact.
+- `post_filter.fields` lists the fields searched for the name; a hit not containing the name in one
+  of them is dropped and logged. Search APIs match loosely - OCR, descriptions, donor records - and
+  a loose match is not evidence that this person is mentioned.
+- **Verify the mapping live before committing it.** A mapping checked only against a stored fixture
+  encodes the shape you guessed, and the fixture was written by the same guess.
+
 ## Validation checklist
 
 Before considering a descriptor done:
@@ -174,6 +210,9 @@ Before considering a descriptor done:
 5. `joins.via` describes signals, not identities. No automatic `person_link`.
 6. `provenance.record_pointer` names a real field or URL. If it is absent, the descriptor says so.
 7. Run `uv run python scripts/checks.py` — the manifest licence check must pass.
+8. For a `search:` block: a live request with the declared parameters resolved both `results_path`
+   and `total_path`, and at least one returned hit survived `post_filter`. If no hit survived, say so
+   in a comment — a mapping that has never produced a row is untested, not working.
 
 ## Common failure modes
 
@@ -190,6 +229,10 @@ These produce a descriptor that looks valid and behaves wrongly:
   redistribute. Mark `needs-check` and name the question.
 - **Claiming an automatic join.** A name match is not an identity. Write the signals and let a human
   accept the candidate.
+- **A `search:` block that has never returned a row.** A wrong `results_path`, an unsubstituted
+  `{placeholder}` or a filter on a field that holds no text all produce the same clean output: "no
+  mentions found". Point the block at a name that certainly exists in the collection once, live, and
+  watch a row land.
 - **Vendoring the data.** A descriptor points at the data. If the licence does not allow
   redistribution, the data stays where it lives and the descriptor records that.
 

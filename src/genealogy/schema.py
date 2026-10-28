@@ -60,7 +60,7 @@ PRIMARY_KEYS: dict[str, tuple[str, ...]] = {
     "match_candidate": ("candidate_id",),
     "person_name": ("person_id", "name", "valid_from", "valid_to", "source_id"),
     "place": ("place_id",),
-    "page": ("page_id",),
+    "record": ("record_id",),
     "event": ("event_id",),
     "participation": ("event_id", "person_id", "role"),
     "relationship": (

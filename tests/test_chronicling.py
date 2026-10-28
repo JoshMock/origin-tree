@@ -176,7 +176,7 @@ SEARCH_RESULT_WITHOUT_COORDS = {
 }
 
 
-def test_normalise_emits_page_and_mentioned_in_assertion(manifest):
+def test_normalise_emits_record_and_mentioned_in_assertion(manifest):
     person = {"person_id": "local-person-id", "canonical_name": "William Waugh"}
     verified = [
         (
@@ -185,43 +185,44 @@ def test_normalise_emits_page_and_mentioned_in_assertion(manifest):
         )
     ]
     result = normalise(person, manifest, verified)
-    assert len(result.pages) == 1
-    page = result.pages[0]
-    assert page["source_id"] == "chronicling_america"
-    assert page["title"] == "Alexandria gazette & daily advertiser"
-    assert page["publication_date"] == "1821-05-10"
-    assert "[[tag]]WILLIAM[[/tag]]" in page["snippet"]
-    assert page["resource_id"] == SEARCH_RESULT_WITH_COORDS["id"]
+    assert len(result.records) == 1
+    record = result.records[0]
+    assert record["source_id"] == "chronicling_america"
+    assert record["record_kind"] == "newspaper_page"
+    assert record["title"] == "Alexandria gazette & daily advertiser"
+    assert record["record_date"] == "1821-05-10"
+    assert "[[tag]]WILLIAM[[/tag]]" in record["snippet"]
+    assert record["record_key"] == SEARCH_RESULT_WITH_COORDS["id"]
 
     assert len(result.assertions) == 1
     assertion = result.assertions[0]
     assert assertion["subject_id"] == "local-person-id"
     assert assertion["predicate"] == "mentioned_in"
-    assert assertion["object_id"] == page["page_id"]
+    assert assertion["object_id"] == record["record_id"]
     assert assertion["source_id"] == "chronicling_america"
-    assert assertion["source_record_id"] == page["page_url"]
+    assert assertion["source_record_id"] == record["record_url"]
     assert assertion["confidence"] == "inferred"
     assert assertion["method"] == "chronicling_america_name_match"
 
 
-def test_normalise_deduplicates_pages_by_id(manifest):
+def test_normalise_deduplicates_records_by_id(manifest):
     person = {"person_id": "pid", "canonical_name": "William Waugh"}
     verified = [
         (SEARCH_RESULT_WITH_COORDS, "snippet one"),
         (SEARCH_RESULT_WITH_COORDS, "snippet two"),
     ]
     result = normalise(person, manifest, verified)
-    assert len(result.pages) == 1
+    assert len(result.records) == 1
     assert len(result.assertions) == 1
 
 
-def test_normalise_idempotent_on_page_id(manifest):
-    """Re-running the same verified hits produces the same page_id."""
+def test_normalise_idempotent_on_record_id(manifest):
+    """Re-running the same verified hits produces the same record_id."""
     person = {"person_id": "pid", "canonical_name": "William Waugh"}
     verified = [(SEARCH_RESULT_WITH_COORDS, "snippet")]
     a = normalise(person, manifest, verified)
     b = normalise(person, manifest, verified)
-    assert a.pages[0]["page_id"] == b.pages[0]["page_id"]
+    assert a.records[0]["record_id"] == b.records[0]["record_id"]
     assert a.assertions[0]["assertion_id"] == b.assertions[0]["assertion_id"]
 
 
@@ -330,8 +331,8 @@ def test_ingest_person_end_to_end_with_monkeypatched_network(monkeypatch, manife
         result = ca.ingest_person(conn, person_id, MANIFEST)
         insert(conn, result, "chronicling_america")
 
-        pages = conn.execute("SELECT count(*) FROM page").fetchone()[0]
-        assert pages == 1
+        records = conn.execute("SELECT count(*) FROM record").fetchone()[0]
+        assert records == 1
         mentions = conn.execute(
             "SELECT count(*) FROM assertion WHERE predicate = 'mentioned_in'"
         ).fetchone()[0]
@@ -370,7 +371,7 @@ def test_ingest_person_returns_empty_when_no_date_signal(monkeypatch, manifest, 
 
         monkeypatch.setattr(ca, "_fetch_json", should_not_be_called)
         result = ca.ingest_person(conn, person_id, MANIFEST)
-        assert result.pages == []
+        assert result.records == []
         assert result.assertions == []
     finally:
         conn.close()

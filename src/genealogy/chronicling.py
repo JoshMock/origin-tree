@@ -6,8 +6,9 @@ the post-filter recipe, so nothing here hardcodes a URL or a field name.
 
 Scope, deliberately narrow: this finds MENTIONS of a person's name in OCR
 text. A mention is a claim about a newspaper page, not a claim the person
-did anything. The adapter emits a ``page`` row per verified hit and a
-``mentioned_in`` assertion linking the local person to the page. It does
+did anything. The adapter emits a ``record`` row (``record_kind:
+newspaper_page``) per verified hit and a ``mentioned_in`` assertion linking the
+local person to the record. It does
 not extract obituaries, relationships or events; that is task 2.4 and must
 not be built here. It does not write ``person_link`` rows, because a
 mention is not an identity.
@@ -259,18 +260,19 @@ def _post_filter(
 
 
 def _page_row(result: dict, snippet: str | None, source_id: str) -> dict:
-    """Build a ``page`` row from one search result."""
+    """Build a ``record`` row from one search result."""
     resource_id = result.get("id") or result.get("url") or ""
     page_url = result.get("url") or resource_id
     return {
-        "page_id": _hash("page", source_id, resource_id),
+        "record_id": _hash("record", source_id, resource_id),
         "source_id": source_id,
-        "page_url": page_url,
+        "record_kind": "newspaper_page",
+        "record_url": page_url,
         "title": result.get("title") or "",
-        "publication_date": result.get("date"),
+        "record_date": result.get("date"),
         "snippet": snippet,
         "image_url": result.get("image_url"),
-        "resource_id": resource_id,
+        "record_key": resource_id,
     }
 
 
@@ -370,19 +372,19 @@ def normalise(
     person_id = person["person_id"]
 
     result = IngestResult()
-    seen_pages: set[str] = set()
+    seen_records: set[str] = set()
     for hit, snippet in verified:
-        page = _page_row(hit, snippet, source)
-        if page["page_id"] in seen_pages:
+        record = _page_row(hit, snippet, source)
+        if record["record_id"] in seen_records:
             continue
-        seen_pages.add(page["page_id"])
-        result.pages.append(page)
+        seen_records.add(record["record_id"])
+        result.records.append(record)
         assertion = _assertion(
             person_id,
             predicate,
-            page["page_id"],
+            record["record_id"],
             source,
-            page["page_url"],
+            record["record_url"],
             method,
         )
         assertion["confidence"] = confidence

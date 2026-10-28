@@ -403,6 +403,80 @@ def chronicling(person_id: str, manifest: Path, database: Path, timeout: int | N
     return 0
 
 
+def search_cmd(person_id: str, source_id: str, database: Path, timeout: int | None) -> int:
+    """Search a catalogued source for mentions of one person and load them.
+
+    The source is identified by its manifest id (e.g. internet_archive, nara_catalog).
+    The engine reads the manifest's search: block and does the work; nothing about
+    a particular source lives in Python.
+    """
+    import yaml
+
+    from .ingest import insert
+    from .search import ingest_person as search_ingest_person
+
+    # Find the manifest for this source_id. Manifests that fail to parse are
+    # named rather than skipped: a malformed manifest and an absent source must
+    # not produce the same message.
+    sources_root = Path("sources")
+    if not sources_root.exists():
+        print(
+            f"error: {sources_root} does not exist; run from the repository root",
+            file=sys.stderr,
+        )
+        return 1
+    manifest_path = None
+    unreadable: list[str] = []
+    scanned = 0
+    for path in sorted(sources_root.rglob("*.yaml")):
+        scanned += 1
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as exc:
+            unreadable.append(f"{path} ({exc.__class__.__name__})")
+            continue
+        if isinstance(data, dict) and data.get("id") == source_id:
+            manifest_path = path
+            break
+    if manifest_path is None:
+        detail = f" ({len(unreadable)} unreadable: {', '.join(unreadable)})" if unreadable else ""
+        print(
+            f"error: no manifest with id {source_id!r} among {scanned} scanned in {sources_root}{detail}",
+            file=sys.stderr,
+        )
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    conn = _connect(database)
+    try:
+        try:
+            result = search_ingest_person(conn, person_id, manifest_path, timeout)
+        except ValueError as exc:
+            # Auth failure or other config error.
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        except Exception as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        try:
+            insert(conn, result, source_id)
+        except Exception as exc:
+            print(f"error: inserting rows failed: {exc}", file=sys.stderr)
+            return 1
+    finally:
+        conn.close()
+    counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
+    if not counts:
+        print(f"no mentions found for {person_id} in {source_id}")
+        return 0
+    print(f"{source_id} mentions for {person_id}: {counts}")
+    return 0
+
+
 def viaf(name: str, manifest: Path, database: Path, timeout: int | None) -> int:
     """Search VIAF for authority clusters matching a name and load them."""
     from .ingest import insert
@@ -544,15 +618,15 @@ def main(argv: list[str] | None = None) -> int:
     p_ca.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
     p_ca.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
-    p_viaf = sub.add_parser("viaf", help="search VIAF for authority clusters matching a name")
-    p_viaf.add_argument("name", help="the name to search for, e.g. 'William Waugh'")
-    p_viaf.add_argument(
-        "--manifest",
-        type=Path,
-        default=Path("sources/global/identifiers/viaf.yaml"),
+    p_search = sub.add_parser(
+        "search", help="search a catalogued source for mentions of one person"
     )
-    p_viaf.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
-    p_viaf.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+    p_search.add_argument("person_id")
+    p_search.add_argument(
+        "--source", required=True, help="source manifest id, e.g. internet_archive"
+    )
+    p_search.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
+    p_search.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
     p_identify = sub.add_parser("identify", help="attach an external identifier to a person")
     p_identify.add_argument("person_id")
@@ -599,6 +673,16 @@ def main(argv: list[str] | None = None) -> int:
     p_import.add_argument("directory", type=Path, help="the package directory to read")
     p_import.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_viaf = sub.add_parser("viaf", help="search VIAF for authority clusters matching a name")
+    p_viaf.add_argument("name", help="the name to search for, e.g. 'William Waugh'")
+    p_viaf.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path("sources/global/identifiers/viaf.yaml"),
+    )
+    p_viaf.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
+    p_viaf.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     args = parser.parse_args(argv)
     try:
         return _dispatch(args, parser)
@@ -628,8 +712,8 @@ def _dispatch(args, parser) -> int:
         return wikidata(args.qids, args.manifest, args.database, args.timeout)
     if args.command == "chronicling":
         return chronicling(args.person_id, args.manifest, args.database, args.timeout)
-    if args.command == "viaf":
-        return viaf(args.name, args.manifest, args.database, args.timeout)
+    if args.command == "search":
+        return search_cmd(args.person_id, args.source, args.database, args.timeout)
     if args.command == "identify":
         return identify(args.person_id, args.scheme, args.value, args.source_id, args.database)
     if args.command == "resolve":
@@ -653,6 +737,8 @@ def _dispatch(args, parser) -> int:
         return export_package_cmd(args.directory, args.database)
     if args.command == "import-package":
         return import_package_cmd(args.directory, args.database)
+    if args.command == "viaf":
+        return viaf(args.name, args.manifest, args.database, args.timeout)
     parser.error(f"unknown command {args.command}")
     return 2
 

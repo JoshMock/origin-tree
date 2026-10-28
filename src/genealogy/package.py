@@ -65,7 +65,7 @@ Each table is one CSV. The columns and types are declared in
 - **match_candidate** - a proposed equivalence awaiting a human decision (never a link).
 - **person_name** - one recorded spelling of a person's name, with its validity window.
 - **place** - a place that can change name and parent over time.
-- **page** - a newspaper page that mentions a person, kept separate from the person row.
+- **record** - a source artifact that can hold a mention (newspaper page, book, archival description, ...).
 - **event** - something that happened (birth, marriage, a custom GEDCOM event, ...).
 - **participation** - a person's role in an event.
 - **relationship** - the working graph edge, derived from assertions.
