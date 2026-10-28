@@ -69,6 +69,10 @@ schema:
   mention_predicate: <predicate>
   confidence: <asserted|inferred|conflicting>
   method: <adapter_method_name>
+  # Optional: a URL template for the record pointer. The adapter substitutes
+  # placeholders (e.g. {viaf_id}) to produce clickable citation targets.
+  # Without this, the adapter falls back to a plain-text pointer.
+  record_url_template: "<url template with {placeholder}>"
 
 joins:
   - target: <canonical table or other source>
@@ -116,6 +120,10 @@ provenance:
 - `auth: none` is the common case. If a key is needed, say where it comes from and never commit it.
 - `size_estimate` and `refresh` are honest guesses that help someone decide whether to run it. Say
   "unknown" rather than inventing precision.
+- **SRW and similar search APIs** may need extra fields in the manifest: `query_index` names the
+  search index (e.g. `local.personalNames`), `query_relation` names the relation (e.g. `all`), and
+  `delay_seconds` sets the polite pause between sequential requests. The adapter builds the query
+  from these; the code never names an index or relation.
 
 ### `coverage`
 - `dates` is the range the dataset covers, not the range you plan to query.

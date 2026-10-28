@@ -36,6 +36,8 @@ and a clickable LOC URL. A name match is not an identity, so it never writes a `
 
 The Wikidata adapter imports entities whose P31 (instance of) includes Q5 (human) as person rows; entities with a P31 that does not include Q5 become place rows with coordinates (P625) and parent place (P131) when the parent is also in the batch. Entities with no P31 at all are skipped with a reason. Referenced places (from P19/P20 claims) are fetched with their coordinates when available, so stub place rows are not coordinate-less.
 
+VIAF (the Virtual International Authority File) clusters authority records for the same person across national libraries. `genealogy viaf <name>` searches VIAF for matching clusters, writes the cluster id as a `person_identifier` and each name form (preferred and alternate) as a `person_name` plus a `has_name` assertion. Like GND, VIAF covers notable people only; a miss is not evidence about an ordinary person. VIAF aggregates records from other agencies (LC, DNB, BNF, ...); the licence of the underlying record is not automatically VIAF's, so the adapter cites the VIAF cluster, not the constituent source.
+
 **Database rebuild note (2026-10-27):** The place id hash changed from `_hash("place", qid)` to `_hash("place", source, qid)` for consistency with the ingested-place path. Existing databases created before this change hold place rows under the old ids; re-running the adapter writes new ids and `ON CONFLICT DO NOTHING` does not see them as the same row, so every referenced place duplicates. Rebuild the database (`rm <path> && genealogy init --database <path>`) to deduplicate. This is a one-time cost; the new hash is stable going forward.
 
 The deliverable is the report: `genealogy report <id>` renders one person's claims as an
@@ -159,6 +161,7 @@ uv run genealogy report <id> --format html --out person.html   # or a standalone
 uv run genealogy link <id> <id> --source-id curator:you   # these two are one person
 uv run genealogy chronicling <id>                  # cite newspaper mentions (LOC, ±2 years)
 uv run genealogy wikidata Q42                     # fetch Wikidata entities as assertions
+uv run genealogy viaf "William Waugh"              # search VIAF for authority clusters
 uv run genealogy identify <id> --scheme wikidata --value Q42 --source-id curator:you
 uv run genealogy resolve                           # propose candidate equivalences
 uv run genealogy candidates                        # review them

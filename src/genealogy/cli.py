@@ -403,6 +403,52 @@ def chronicling(person_id: str, manifest: Path, database: Path, timeout: int | N
     return 0
 
 
+def viaf(name: str, manifest: Path, database: Path, timeout: int | None) -> int:
+    """Search VIAF for authority clusters matching a name and load them."""
+    from .ingest import insert
+    from .viaf import load_manifest as viaf_load_manifest
+    from .viaf import search_names
+
+    if not manifest.exists():
+        print(f"error: manifest {manifest} does not exist", file=sys.stderr)
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        manifest_data = viaf_load_manifest(manifest)
+        result = search_names(name, manifest_data, timeout)
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    conn = _connect(database)
+    try:
+        try:
+            insert(conn, result, "viaf")
+        except Exception as exc:
+            print(f"error: inserting rows failed: {exc}", file=sys.stderr)
+            return 1
+    finally:
+        conn.close()
+    counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
+    if not counts:
+        print(f"no VIAF clusters found for {name!r}")
+        return 0
+    if result.skipped:
+        truncated = [s for s in result.skipped if s.get("reason") == "truncated"]
+        if truncated:
+            t = truncated[0]
+            print(
+                f"note: VIAF reports {t['numberOfRecords']} total clusters, "
+                f"adapter returned {t['returned']} (page limit)"
+            )
+    print(f"VIAF clusters for {name!r}: {counts}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="genealogy",
@@ -498,6 +544,16 @@ def main(argv: list[str] | None = None) -> int:
     p_ca.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
     p_ca.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_viaf = sub.add_parser("viaf", help="search VIAF for authority clusters matching a name")
+    p_viaf.add_argument("name", help="the name to search for, e.g. 'William Waugh'")
+    p_viaf.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path("sources/global/identifiers/viaf.yaml"),
+    )
+    p_viaf.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
+    p_viaf.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     p_identify = sub.add_parser("identify", help="attach an external identifier to a person")
     p_identify.add_argument("person_id")
     p_identify.add_argument("--scheme", required=True, help="wikidata, familysearch, loc, viaf")
@@ -572,6 +628,8 @@ def _dispatch(args, parser) -> int:
         return wikidata(args.qids, args.manifest, args.database, args.timeout)
     if args.command == "chronicling":
         return chronicling(args.person_id, args.manifest, args.database, args.timeout)
+    if args.command == "viaf":
+        return viaf(args.name, args.manifest, args.database, args.timeout)
     if args.command == "identify":
         return identify(args.person_id, args.scheme, args.value, args.source_id, args.database)
     if args.command == "resolve":
