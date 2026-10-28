@@ -403,6 +403,54 @@ def chronicling(person_id: str, manifest: Path, database: Path, timeout: int | N
     return 0
 
 
+def gnd(
+    person_id: str, manifest: Path, database: Path, timeout: int | None, size: int | None
+) -> int:
+    """Look up one person's name in GND and load the authority candidates.
+
+    A candidate is not a link: the adapter writes a ``person_identifier``
+    row and birth/death assertions for each match, but does NOT write a
+    ``person_link`` row. A human decides the equivalence via
+    ``genealogy decide``.
+    """
+    from .gnd import ingest_person as gnd_ingest
+
+    if not manifest.exists():
+        print(f"error: manifest {manifest} does not exist", file=sys.stderr)
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    conn = _connect(database)
+    try:
+        try:
+            result = gnd_ingest(conn, person_id, manifest, timeout, size)
+        except Exception as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+    finally:
+        conn.close()
+    counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
+    if not counts:
+        print(f"no GND candidates found for {person_id}")
+        return 0
+    print(f"GND candidates for {person_id}: {counts}")
+    if result.skipped:
+        for entry in result.skipped:
+            reason = entry.get("reason", "")
+            if reason == "truncated_page":
+                print(
+                    f"  note: {entry.get('total_items')} records in GND, "
+                    f"{entry.get('returned')} returned on this page"
+                )
+            else:
+                print(f"  skipped: {reason}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="genealogy",
@@ -498,6 +546,15 @@ def main(argv: list[str] | None = None) -> int:
     p_ca.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
     p_ca.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_gnd = sub.add_parser(
+        "gnd", help="look up one person's name in the GND authority file and load candidates"
+    )
+    p_gnd.add_argument("person_id")
+    p_gnd.add_argument("--manifest", type=Path, default=Path("sources/de/identifiers/gnd.yaml"))
+    p_gnd.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
+    p_gnd.add_argument("--size", type=int, default=None, help="override the manifest's page size")
+    p_gnd.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     p_identify = sub.add_parser("identify", help="attach an external identifier to a person")
     p_identify.add_argument("person_id")
     p_identify.add_argument("--scheme", required=True, help="wikidata, familysearch, loc, viaf")
@@ -572,6 +629,8 @@ def _dispatch(args, parser) -> int:
         return wikidata(args.qids, args.manifest, args.database, args.timeout)
     if args.command == "chronicling":
         return chronicling(args.person_id, args.manifest, args.database, args.timeout)
+    if args.command == "gnd":
+        return gnd(args.person_id, args.manifest, args.database, args.timeout, args.size)
     if args.command == "identify":
         return identify(args.person_id, args.scheme, args.value, args.source_id, args.database)
     if args.command == "resolve":
