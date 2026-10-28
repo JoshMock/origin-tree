@@ -56,7 +56,26 @@ for one name, second run a no-op), while the NARA `results_path` and `total_path
 API documentation, since no key exists yet. The first keyed run is the check, and it will fail loudly
 rather than quietly.
 
+NYC's Hart Island burial records are a second outside source with its own record kind: `genealogy
+nyc-burials <id>` searches the DOC Hart Island Burial Records dataset on the NYC Open Data portal by
+surname, optionally narrowed by a death-date window, and records each hit as a `record` row
+(`record_kind: archival_description`) plus a `person --buried_at--> record` assertion (`inferred`).
+Hart Island is New York City's potter's field — burials of unclaimed and unidentified people, mostly
+from the 1980s onward. The report renders a dedicated section whose note says plainly that a match
+here is **not** independent confirmation of a death the tree already has; it is the same event seen
+from a municipal burial record, and every match against a 19th-century tree is a false match waiting
+to happen. The dataset redacts the identities of fetal remains and the adapter does not undermine
+that redaction: no re-identification attempts, nothing joined against death certificates.
+
 The Wikidata adapter imports entities whose P31 (instance of) includes Q5 (human) as person rows; entities with a P31 that does not include Q5 become place rows with coordinates (P625) and parent place (P131) when the parent is also in the batch. Entities with no P31 at all are skipped with a reason. Referenced places (from P19/P20 claims) are fetched with their coordinates when available, so stub place rows are not coordinate-less.
+
+Places also resolve against the GeoNames gazetteer (`genealogy geonames [<person_id>]`), which reads
+the keyless bulk dump (CC-BY-4.0) that `make fetch-geonames` downloads into `.cache/geonames/`, and
+writes `has_coordinate` assertions against existing place rows — it never invents a place. The
+citation carries the GeoNames record URL, because CC-BY-4.0 requires attribution. When several
+records match a place name at the same specificity ("Alexandria, Virginia, USA" matches two), the
+adapter writes nothing and says which candidates it found rather than choosing one: a wrong
+coordinate silently poisons the proximity signal that identity resolution depends on.
 
 VIAF (the Virtual International Authority File) clusters authority records for the same person across national libraries. `genealogy viaf <name>` searches VIAF for matching clusters, writes the cluster id as a `person_identifier` and each name form (preferred and alternate) as a `person_name` plus a `has_name` assertion. Like GND, VIAF covers notable people only; a miss is not evidence about an ordinary person. VIAF aggregates records from other agencies (LC, DNB, BNF, ...); the licence of the underlying record is not automatically VIAF's, so the adapter cites the VIAF cluster, not the constituent source.
 

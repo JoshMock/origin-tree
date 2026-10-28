@@ -94,6 +94,12 @@ def _citation_markdown(row: tuple) -> str:
     if predicate == "mentioned_in" and len(row) > 12 and row[12]:
         title = row[9] or "source record"
         return f"[{title}]({row[12]})"
+    if predicate == "buried_at":
+        # A Hart Island municipal burial record. The citation says plainly what
+        # it is, so a reader does not mistake it for independent confirmation of
+        # a death the tree already has.
+        url = row[12] if len(row) > 12 else None
+        return f"[Hart Island municipal burial record]({url})" if url else f"`{source}`"
     if _is_url(record):
         return f"[record]({record})"
     pointer = f" `{record}`" if record else ""
@@ -108,6 +114,12 @@ def _citation_html(row: tuple) -> str:
     if predicate == "mentioned_in" and len(row) > 12 and row[12]:
         title = html.escape(str(row[9] or "source record"))
         return f'<a href="{html.escape(str(row[12]), quote=True)}">{title}</a>'
+    if predicate == "buried_at":
+        url = row[12] if len(row) > 12 else None
+        if url:
+            href = html.escape(str(url), quote=True)
+            return f'<a href="{href}">Hart Island municipal burial record</a>'
+        return f"<code>{html.escape(str(source))}</code>"
     if _is_url(record):
         href = html.escape(str(record), quote=True)
         return f'<a href="{href}">record</a>'
@@ -197,8 +209,22 @@ def _load_mentions_heading(record_kind: str) -> str:
     return "Mentions"
 
 
+def _burials(claims: list[tuple]) -> list[tuple]:
+    """The Hart Island municipal burial records, oldest first."""
+    burials = [c for c in claims if c[0] == "buried_at"]
+    return sorted(burials, key=lambda c: (date_key(c[10]), str(c[9] or ""), str(c[1])))
+
+
+def _burials_note() -> str:
+    return (
+        "These are records from New York City's potter's field - burials of unclaimed and "
+        "unidentified people. A match here is not independent confirmation of a death the tree "
+        "already has; it is the same event seen from a municipal burial record."
+    )
+
+
 def _other_claims(claims: list[tuple]) -> list[tuple]:
-    return [c for c in claims if c[0] not in ("has_event", "mentioned_in")]
+    return [c for c in claims if c[0] not in ("has_event", "mentioned_in", "buried_at")]
 
 
 def render_markdown(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None:
@@ -236,6 +262,14 @@ def render_markdown(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | No
                     f"- **{row[10] or 'undated'}** - {_describe_claim(row, include_date=False)}"
                 )
                 lines.append(f"  - Source: {_citation_markdown(row)} ({row[4]}, {row[5]})")
+    burials = _burials(claims)
+    if burials:
+        lines.extend(["", "## Hart Island municipal burials", "", f"> {_burials_note()}", ""])
+        for row in burials:
+            lines.append(
+                f"- **{row[10] or 'undated'}** - {_describe_claim(row, include_date=False)}"
+            )
+            lines.append(f"  - Source: {_citation_markdown(row)} ({row[4]}, {row[5]})")
     linked = _linked_people(conn, pid)
     if linked:
         lines.extend(["", "## Linked identities", ""])
@@ -316,6 +350,11 @@ def render_html(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None:
             heading = _load_mentions_heading(record_kind)
             parts.append(f"<h2>{html.escape(str(heading))}</h2>")
             parts.append(_html_list(mentions, _describe_claim, _citation_html, include_date=False))
+    burials = _burials(claims)
+    if burials:
+        parts.append("<h2>Hart Island municipal burials</h2>")
+        parts.append(f"<blockquote>{html.escape(_burials_note())}</blockquote>")
+        parts.append(_html_list(burials, _describe_claim, _citation_html, include_date=False))
     linked = _linked_people(conn, pid)
     if linked:
         parts.append("<h2>Linked identities</h2><ul>")

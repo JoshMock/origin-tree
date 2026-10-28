@@ -62,7 +62,7 @@ FROM assertion a
 LEFT JOIN event e ON a.predicate = 'has_event' AND e.event_id = a.object_id
 LEFT JOIN place p ON (a.predicate = 'has_event' AND e.place_id = p.place_id)
                   OR (a.predicate IN ('birthplace', 'deathplace') AND p.place_id = a.object_id)
-LEFT JOIN record r ON a.predicate = 'mentioned_in' AND r.record_id = a.object_id
+LEFT JOIN record r ON a.predicate IN ('mentioned_in', 'buried_at') AND r.record_id = a.object_id
 WHERE a.subject_id = ?
 ORDER BY a.predicate, e.date_start, a.object_id
 """
@@ -88,6 +88,7 @@ _LABELS = {
     "spouse": "spouse",
     "occupation": "occupation",
     "mentioned_in": "mentioned in",
+    "buried_at": "buried (Hart Island)",
 }
 
 
@@ -132,6 +133,19 @@ def _describe_claim(row: tuple, include_date: bool = True) -> str:
             if trimmed:
                 parts.append(repr(trimmed))
         return " - ".join(parts) if parts else str(obj)
+    if predicate == "buried_at":
+        # A Hart Island municipal burial record. The title carries the name as
+        # the source recorded it; the snippet carries place of death and age.
+        # The line must say plainly that this is a Hart Island burial, not
+        # independent confirmation of a death the tree already has.
+        parts = ["Hart Island municipal burial"]
+        if record_title:
+            parts.append(str(record_title))
+        if include_date and record_date:
+            parts.append(str(record_date))
+        if record_snippet:
+            parts.append(str(record_snippet))
+        return " - ".join(parts)
     if predicate in _LABELS:
         return str(obj)
     return f"{predicate}: {obj}"
