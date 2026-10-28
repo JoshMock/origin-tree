@@ -403,6 +403,49 @@ def chronicling(person_id: str, manifest: Path, database: Path, timeout: int | N
     return 0
 
 
+def nyc_burials(
+    person_id: str,
+    manifest: Path,
+    database: Path,
+    date_start: str | None,
+    date_end: str | None,
+    timeout: int | None,
+) -> int:
+    """Search NYC Hart Island burial records for one person and load them."""
+    from .ingest import insert
+    from .nyc_burials import ingest_person
+
+    if not manifest.exists():
+        print(f"error: manifest {manifest} does not exist", file=sys.stderr)
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    conn = _connect(database)
+    try:
+        try:
+            result = ingest_person(conn, person_id, manifest, date_start, date_end, timeout)
+        except Exception as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        try:
+            insert(conn, result, "nyc_municipal_burial_records")
+        except Exception as exc:
+            print(f"error: inserting rows failed: {exc}", file=sys.stderr)
+            return 1
+    finally:
+        conn.close()
+    counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
+    if not counts:
+        print(f"no burial records found for {person_id}")
+        return 0
+    print(f"nyc hart island burial records for {person_id}: {counts}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="genealogy",
@@ -498,6 +541,29 @@ def main(argv: list[str] | None = None) -> int:
     p_ca.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
     p_ca.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_nyc = sub.add_parser(
+        "nyc-burials",
+        help="search NYC Hart Island burial records for one person",
+    )
+    p_nyc.add_argument("person_id")
+    p_nyc.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path("sources/us/cemeteries/nyc-municipal-burial-records.yaml"),
+    )
+    p_nyc.add_argument(
+        "--date-start",
+        default=None,
+        help="narrow the search to deaths on or after this date (YYYY-MM-DD)",
+    )
+    p_nyc.add_argument(
+        "--date-end",
+        default=None,
+        help="narrow the search to deaths on or before this date (YYYY-MM-DD)",
+    )
+    p_nyc.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
+    p_nyc.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     p_identify = sub.add_parser("identify", help="attach an external identifier to a person")
     p_identify.add_argument("person_id")
     p_identify.add_argument("--scheme", required=True, help="wikidata, familysearch, loc, viaf")
@@ -572,6 +638,15 @@ def _dispatch(args, parser) -> int:
         return wikidata(args.qids, args.manifest, args.database, args.timeout)
     if args.command == "chronicling":
         return chronicling(args.person_id, args.manifest, args.database, args.timeout)
+    if args.command == "nyc-burials":
+        return nyc_burials(
+            args.person_id,
+            args.manifest,
+            args.database,
+            args.date_start,
+            args.date_end,
+            args.timeout,
+        )
     if args.command == "identify":
         return identify(args.person_id, args.scheme, args.value, args.source_id, args.database)
     if args.command == "resolve":

@@ -97,6 +97,10 @@ provenance:
 - `urls` must contain the endpoint you actually tested. Put the date you tested it in a comment.
   **A URL in code is a failed review.** The repo's check greps for `https?://` in source files.
 - `params` should include only what the adapter sends. If the API needs `fo=json`, say so.
+- For Socrata/SODA APIs, the manifest also carries `dataset_id`, `columns` (the exact field
+  names the API returns), and `query_templates` (the SoQL patterns the adapter substitutes
+  into). Nothing about the API's shape lives in code; the adapter reads it all from the
+  manifest. The NYC Hart Island burial records descriptor is the worked example.
 - Every URL in `urls` must answer a bare request on its own, because the fetchability probe
   (`genealogy probe`) requests exactly that. A parameterised endpoint (one that returns 400 or 404
   without a query) belongs in the adapter's call and in a comment, never in `urls` — otherwise the
@@ -138,6 +142,9 @@ provenance:
   fuzzy GEDCOM dates (`ABT 1820`) stay strings so precision is not lost.
 - If the source emits an assertion rather than a row, name the `predicate`, `confidence`, and
   `method` here so the adapter does not hardcode them.
+- `record_kind` names the kind of record the adapter writes. A burial record from a municipal
+  potter's field is not the same thing as a newspaper mention, and the record kind says so. The
+  citation and the report both use this to label the evidence honestly.
 - Field names must match what the payload actually contains. A field called `description` may not
   contain the description; read one real payload before keying logic on a name.
 

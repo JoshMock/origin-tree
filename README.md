@@ -34,6 +34,15 @@ keeps only pages whose OCR actually contains the name, and records each as a `pa
 `person --mentioned_in--> page` assertion (`inferred`). `genealogy person <id>` prints the snippet
 and a clickable LOC URL. A name match is not an identity, so it never writes a `person_link`.
 
+NYC's Hart Island burial records are the second outside source: `genealogy nyc-burials <id>`
+searches the DOC Hart Island Burial Records dataset on the NYC Open Data portal by name, optionally
+narrowed by a death-date window, and records each hit as a `page` row plus a `person --buried_at-->
+page` assertion. Hart Island is New York City's potter's field - burials of unclaimed and
+unidentified people, mostly from the 1980s onward. The report says so plainly in a dedicated
+section, and the citation names the dataset. A death-date match is not independent confirmation of
+a death the tree already has; it is the same event seen from a municipal burial record. The dataset
+redacts the identities of fetal remains; the adapter does not undermine that redaction.
+
 The Wikidata adapter imports entities whose P31 (instance of) includes Q5 (human) as person rows; entities with a P31 that does not include Q5 become place rows with coordinates (P625) and parent place (P131) when the parent is also in the batch. Entities with no P31 at all are skipped with a reason. Referenced places (from P19/P20 claims) are fetched with their coordinates when available, so stub place rows are not coordinate-less.
 
 **Database rebuild note (2026-10-27):** The place id hash changed from `_hash("place", qid)` to `_hash("place", source, qid)` for consistency with the ingested-place path. Existing databases created before this change hold place rows under the old ids; re-running the adapter writes new ids and `ON CONFLICT DO NOTHING` does not see them as the same row, so every referenced place duplicates. Rebuild the database (`rm <path> && genealogy init --database <path>`) to deduplicate. This is a one-time cost; the new hash is stable going forward.
@@ -158,6 +167,7 @@ uv run genealogy report <id>                      # evidence-linked timeline (Ma
 uv run genealogy report <id> --format html --out person.html   # or a standalone page
 uv run genealogy link <id> <id> --source-id curator:you   # these two are one person
 uv run genealogy chronicling <id>                  # cite newspaper mentions (LOC, ±2 years)
+uv run genealogy nyc-burials <id>                  # cite Hart Island burial records (NYC, optional date window)
 uv run genealogy wikidata Q42                     # fetch Wikidata entities as assertions
 uv run genealogy identify <id> --scheme wikidata --value Q42 --source-id curator:you
 uv run genealogy resolve                           # propose candidate equivalences

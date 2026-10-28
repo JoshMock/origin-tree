@@ -1,59 +1,99 @@
-# NYC Municipal Burial Records - burial records from New York City's municipal
-# cemeteries, published on the NYC Open Data portal.
+# NYC Municipal Burial Records - DOC Hart Island Burial Records
+#
+# Hart Island is New York City's potter's field: the burial place for unclaimed
+# and unidentified people, mostly from the 1980s onward. Every record in this
+# dataset is a municipal burial, not a family plot or cemetery register. A name
+# match here is a claim about a Hart Island burial, not independent confirmation
+# of a death a family tree already has.
 #
 # This manifest is the source descriptor. It declares where the data lives and
-# how a claim maps into the canonical tables. The adapter reads this file and
-# does the work; nothing here hardcodes a URL in code.
+# how a claim maps into the canonical tables. The adapter in
+# src/genealogy/nyc_burials.py reads this file and does the work; nothing here
+# hardcodes a URL in code.
 #
-# Access choice: the NYC Open Data SODA API, which returns JSON for the
-# Hart Island burial records dataset. The dataset is published by the NYC
-# Department of Correction and covers burials from 1866 onward. The terms
-# of use have not been reviewed against this repo's redistribution model.
+# Access choice: the NYC Open Data Socrata SODA API, which returns JSON for the
+# Hart Island burial records dataset (dataset id f5mc-f3zp). The dataset is
+# published by the NYC Department of Correction and covers burials from the
+# 1980s onward. The dataset itself redacts the identities of fetal remains to
+# protect family privacy; the adapter must not undermine that redaction.
+#
+# The API is keyless and returns JSON with no parameters. SoQL works:
+# ?$limit=N, ?$order=..., ?$where=last_name='SMITH'. Dates arrive as ISO 8601
+# strings with a time component (2016-04-06T00:00:00.000); names arrive in
+# capitals; rows can be missing a first name.
+#
+# Probed 2026-10-28: HTTP 200, returns JSON array. The dataset is live.
 id: nyc_municipal_burial_records
-title: NYC Municipal Burial Records
+title: NYC Municipal Burial Records (Hart Island)
 kind: source
-provider: NYC Department of Records and Information Services
+provider: NYC Department of Correction
 acquisition:
-  method: bulk_download
+  method: api
   urls:
-    # SODA API endpoint for the Hart Island burial records dataset.
-    # probed 2026-10-27: HTTP 200 (the dataset is live and returns JSON)
+    # Socrata SODA API endpoint for the Hart Island burial records dataset.
+    # Returns JSON array with no parameters. SoQL query parameters ($limit,
+    # $where, $order) are appended by the adapter.
     - https://data.cityofnewyork.us/resource/f5mc-f3zp.json
   auth: none
+  # The dataset id, column names, and SoQL syntax live here, not in code.
+  dataset_id: f5mc-f3zp
+  columns:
+    - last_name
+    - first_name
+    - age
+    - death_date
+    - place_of_death
+  # SoQL query templates. The adapter substitutes values into these.
+  query_templates:
+    by_name: "$where=last_name='{last_name}'"
+    by_name_and_date: "$where=last_name='{last_name}' AND death_date BETWEEN '{date_start}' AND '{date_end}'"
+    limit: "$limit={limit}"
+    order: "$order=death_date"
   size_estimate: a few MB total; the full dataset fits in a single request
   refresh: continuous (new burials added as they occur)
 coverage:
-  dates: 1866-present
-  places: New York City (Hart Island, Bronx)
+  dates: 1980s-present
+  places: New York City (Hart Island)
   entities: [burial_record]
 licence:
   status: needs-check
   url: https://data.cityofnewyork.us/terms-of-service
   note: >-
-    The NYC Open Data portal publishes datasets under the City of New York's
-    open data terms, but the specific terms for this burial records dataset
-    have not been reviewed against this repo's redistribution model. Treat
-    as needs-check until a human confirms.
+    The dataset is published on the NYC Open Data portal, which generally allows
+    free access and use of data under the NYC Open Data Terms of Use. However,
+    the specific terms for this burial records dataset have not been reviewed
+    against this repo's redistribution model. The dataset itself redacts the
+    identities of fetal remains to protect family privacy; the adapter must not
+    undermine that redaction (no re-identification attempts, nothing joined
+    against death certificates). Treat as needs-check until a human confirms
+    the terms allow redistribution.
 schema:
   entity:
-    - {name: record_id, type: string}
-    - {name: name, type: string}
-    - {name: burial_date, type: string}
-    - {name: death_date, type: string}
+    - {name: last_name, type: string}
+    - {name: first_name, type: string}
     - {name: age, type: string}
-    - {name: sex, type: string}
-    - {name: race, type: string}
-    - {name: cause_of_death, type: string}
-    - {name: cemetery_section, type: string}
-    - {name: grave_number, type: string}
-  # Dates are often partial (year only, or missing); the fields stay strings
-  # so the adapter does not have to invent a day.
+    - {name: death_date, type: string}
+    - {name: place_of_death, type: string}
+  # This source emits burial records, not newspaper mentions. The record kind
+  # must name the dataset ("Hart Island municipal burial record"), not just
+  # "burial record", so a reader knows what they are looking at.
+  record_kind: Hart Island municipal burial record
+  # The predicate this source emits and the confidence/method to record.
+  burial_predicate: buried_at
+  confidence: inferred
+  method: nyc_hart_island_name_match
 joins:
   - target: gedcom
     via: >-
-      name + death date + burial date. Never automatic: a person_link row
-      records the equivalence and names who asserted it.
+      last_name + first_name + death_date. Never automatic: a person_link row
+      records the equivalence and names who asserted it. A death-date match is
+      not independent confirmation of a death the tree already has - it is the
+      same event seen from a different source (a municipal burial record, not a
+      family record). Say so in the citation.
 provenance:
   required: true
-  record_pointer: NYC Open Data record URL, carried as the assertion's
-    source_record_id so the citation is clickable
+  record_pointer: >-
+    The adapter constructs a record URL from the dataset id and the row's
+    position, carried as the assertion's source_record_id so the citation is
+    traceable. The URL is not clickable (the dataset has no per-row permalink),
+    but it names the source.
