@@ -403,6 +403,46 @@ def chronicling(person_id: str, manifest: Path, database: Path, timeout: int | N
     return 0
 
 
+def freebmd(person_id: str, manifest: Path, database: Path, timeout: int | None) -> int:
+    """Search FreeBMD for civil registration index entries for one person and load them."""
+    from .freebmd import ingest_person
+    from .ingest import insert
+
+    if not manifest.exists():
+        print(f"error: manifest {manifest} does not exist", file=sys.stderr)
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    conn = _connect(database)
+    try:
+        try:
+            result = ingest_person(conn, person_id, manifest, timeout)
+        except Exception as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        try:
+            insert(conn, result, "freebmd")
+        except Exception as exc:
+            print(f"error: inserting rows failed: {exc}", file=sys.stderr)
+            return 1
+    finally:
+        conn.close()
+    counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
+    if not counts:
+        print(f"no index entries found for {person_id}")
+        return 0
+    print(f"freebmd index entries for {person_id}: {counts}")
+    if result.skipped:
+        for skip in result.skipped:
+            if skip.get("reason") == "row_cap_exceeded":
+                print(f"  warning: row cap exceeded (cap={skip['cap']}, hits={skip['hits']})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="genealogy",
@@ -498,6 +538,18 @@ def main(argv: list[str] | None = None) -> int:
     p_ca.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
     p_ca.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_fb = sub.add_parser(
+        "freebmd", help="search FreeBMD for civil registration index entries for one person"
+    )
+    p_fb.add_argument("person_id")
+    p_fb.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path("sources/uk/vital-records/freebmd.yaml"),
+    )
+    p_fb.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
+    p_fb.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     p_identify = sub.add_parser("identify", help="attach an external identifier to a person")
     p_identify.add_argument("person_id")
     p_identify.add_argument("--scheme", required=True, help="wikidata, familysearch, loc, viaf")
@@ -572,6 +624,8 @@ def _dispatch(args, parser) -> int:
         return wikidata(args.qids, args.manifest, args.database, args.timeout)
     if args.command == "chronicling":
         return chronicling(args.person_id, args.manifest, args.database, args.timeout)
+    if args.command == "freebmd":
+        return freebmd(args.person_id, args.manifest, args.database, args.timeout)
     if args.command == "identify":
         return identify(args.person_id, args.scheme, args.value, args.source_id, args.database)
     if args.command == "resolve":

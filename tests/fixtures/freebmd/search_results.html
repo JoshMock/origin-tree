@@ -1,0 +1,1331 @@
+<!DOCTYPE html
+	PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+	 "http://www.w3.org/TR/html4/loose.dtd">
+<html><head><title>FreeBMD - Search</title>
+<meta name="pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<style type="text/css">
+
+.help { cursor : help ; font-size: x-small} 
+img {border : 0}
+.searchinstr {color: red; margin-left: 100px; padding: 0}
+
+</style>
+<style type="text/css">
+<!-- 
+
+.mobile{display:none}
+@media screen and (max-width: 550px) {
+.desktop {display:none}
+.mobile {display:table-row}
+}
+@media screen and not (max-width: 550px) {
+.desktop {display:table-row}
+.mobile {display:none}
+}
+ -->
+</style>
+<script src="//cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"type="text/javascript"></script>
+<script src="/js/gtag_script.js?1.3"type="text/javascript"></script>
+</head>
+<body background="/emb3.jpg">
+<style>
+   @media only screen and (min-width: 500px) {
+ #mobile_advert {
+    display:none;
+  }
+}
+
+@media only screen and (max-width: 500px) {
+  #non_mobile_advert {
+    display: none;
+  }
+}
+@media only screen and (min-width: 500px) {
+  #non_mobile_advert {
+    display: block;
+  }
+}
+@media only screen and (max-width: 500px){
+#mobile_advert {
+display: block;
+}
+}
+</style><div id="non_mobile_advert"><center>
+<div class="bmd_advert" title="Advertisement that supports FreeBMD but is not connected with FreeBMD" style="height:120px;">
+<font size="+1"><b>Advertisement</b></font><br>
+<div data-fuse="22895564151" style="height:130px;"></div>
+</div>
+</center>
+</div><div id="mobile_advert"><center>
+<div class="bmd_advert" title="Advertisement that supports FreeBMD but is not connected with FreeBMD" style="height:120px;">
+<font size="+1"><b>Advertisement</b></font><br>
+<div data-fuse="22895564151" style="height:130px;"></div>
+</div>
+</center>
+</div><hr><TABLE BORDER=0 CELLSPACING=10><TR><TD VALIGN=top>
+<FORM METHOD=POST ACTION="/cgi/search.pl"><input type=image name="action" src="/btnNQuery.gif" alt="Click to specify an entirely new query" onclick='pressed(this,"/btnNQueryP.gif"); ' style="margin-bottom:5px"><input type="hidden" name="js" value="" >
+<script type='text/javascript'>
+<!--
+document.write("<INPUT TYPE=hidden NAME=jsexec VALUE=1>");
+//-->
+</script>
+</FORM>
+<FORM NAME="countbuttons" METHOD=POST ACTION="/cgi/search.pl">
+<input type="hidden" name="js" value="" >
+<script type='text/javascript'>
+<!--
+document.write("<INPUT TYPE=hidden NAME=jsexec VALUE=1>");
+//-->
+</script>
+<INPUT TYPE=HIDDEN NAME=type VALUE="Births">
+<INPUT TYPE=HIDDEN NAME=end VALUE="1855">
+<INPUT TYPE=HIDDEN NAME=v VALUE="MTc5MzE2Mzk0MzoyZDI4NmExNWIzZjM3ZjY4ODZmMTdkOWNmZmMzYmNjNzQxYWJhZWQ4">
+<INPUT TYPE=HIDDEN NAME=start VALUE="1850">
+<INPUT TYPE=HIDDEN NAME=searchdatetime VALUE="28/10/2026 05:06:05">
+<INPUT TYPE=HIDDEN NAME=surname VALUE="Waugh">
+<INPUT TYPE=HIDDEN NAME=eq VALUE="4">
+<INPUT TYPE=HIDDEN NAME=given VALUE="John">
+<INPUT TYPE=HIDDEN NAME=db VALUE="bmd_1792713908">
+<INPUT TYPE=HIDDEN NAME=sq VALUE="1">
+<P><input type=image name="action" src="/btnRQuery.gif" alt="Click to change this query" onclick='pressed(this,"/btnRQueryP.gif"); ' style="margin-bottom:5px"></FORM></TD><TD WIDTH=25>&nbsp;</TD><TD ALIGN=CENTER>
+&nbsp;</TD><TD WIDTH=40>&nbsp</TD><TD>
+<TABLE CELLSPACING=3 STYLE='border-style: double'>
+<TR> <TD VALIGN="top" WIDTH=50><B><FONT SIZE="+1">Key</FONT></B></TD>
+<TD>&nbsp</TD>
+<TD WIDTH=35 ALIGN="center"><FONT SIZE=-1>B</FONT></TD>
+<TD WIDTH=35 ALIGN="center"><FONT SIZE=-1>M</FONT></TD>
+<TD WIDTH=35 ALIGN="center"><FONT SIZE=-1>D</FONT></TD>
+<TD ROWSPAN=3 WIDTH=10>&nbsp</TD>
+<TD ROWSPAN=4 WIDTH=70 ALIGN="center" CLASS=help
+    ONCLICK="window.location.href='/search-faq.html#doublekeyed'">
+	An entry in <B>Bold</B> means it has been confirmed by double keying</TD>
+<TD ROWSPAN=3 WIDTH=10>&nbsp</TD>
+<TD ROWSPAN=4 WIDTH=70 ALIGN="center" CLASS=help
+    ONCLICK="window.location.href='/search-faq.html#districtsuspect'">
+	A district in <I>Italic</I> means it is suspect (click on it for  details)</TD>
+<TD ROWSPAN=3 WIDTH=5>&nbsp</TD>
+<TD ROWSPAN=4 WIDTH=100 ALIGN="center"
+    ONCLICK="window.location.href='/search-faq.html#symbols'">
+	<TABLE CLASS=help>
+	<TR><TD><IMG SRC="/scanavail.gif" ALT="Scan available - click to view" title="Scan available - click to view"></TD><TD>Scan</TD></TR>
+	<TR><TD><IMG SRC="/comment.gif" ALT="Additional information available - click to view" title="Additional information available - click to view"></TD><TD>Comment</TD></TR>
+	<TR><TD><IMG SRC="/message.gif" ALT="Postem available - click to view" title="Postem available - click to view"></TD><TD>Postem</TD></TR>
+	</TABLE>
+</TD>
+<TD ROWSPAN=4 WIDTH=100 ALIGN="center"
+    ONCLICK="window.location.href='/search-faq.html#symbols'">
+	<TABLE CLASS=help>
+	<TR><TD><IMG SRC="/addition.gif" ALT="Entry added since previous update" title="Entry added since previous update"></TD><TD>New entry</TD></TR>
+	<TR><TD><IMG SRC="/systementry.gif" ALT="This entry is a System Entry - click for more information" title="This entry is a System Entry - click for more information"></TD><TD>System Entry</TD></TR>
+	<TR><TD><IMG SRC="/systemlink.gif" ALT="Associated System Entry related to this entry - click for more information" title="Associated System Entry related to this entry - click for more information"></TD><TD>System Link</TD></TR>
+	</TABLE>
+</TD></TR>
+<TR><TD WIDTH=70 ALIGN="right" VALIGN="center" ROWSPAN=3 CLASS=help
+    ONCLICK="window.location.href='/search-faq.html#gap'"><FONT SIZE=-2>
+Change of shade means entries are not contiguous</FONT></TD>
+<TD ROWSPAN=3><IMG SRC="../twoarrows.gif" ALT=Arrows></TD>
+<TD BGCOLOR="#ffcccc"><FONT SIZE=-3>&nbsp</FONT></TD><TD BGCOLOR="#ccffcc"><FONT SIZE=-3>&nbsp</FONT></TD><TD BGCOLOR="#cccccc"><FONT SIZE=-3>&nbsp</FONT></TD></TR>
+<TR><TD BGCOLOR="#cc9999"><FONT SIZE=-3>&nbsp</FONT></TD><TD BGCOLOR="#99cc99"><FONT SIZE=-3>&nbsp</FONT></TD><TD BGCOLOR="#999999"><FONT SIZE=-3>&nbsp</FONT></TD></TR>
+<TR><TD BGCOLOR="#ffcccc"><FONT SIZE=-3>&nbsp</FONT></TD><TD BGCOLOR="#ccffcc"><FONT SIZE=-3>&nbsp</FONT></TD><TD BGCOLOR="#cccccc"><FONT SIZE=-3>&nbsp</FONT></TD></TR>
+
+</TABLE>
+</TD></TR></TABLE><HR>
+<table><tr><td rowspan="99"valign="middle"><a href="/cgi/search.pl?start=1850&amp;end=1855&amp;type=Births&amp;sq=1&amp;given=John&amp;eq=4&amp;surname=Waugh"style="color:black;text-decoration:none"><b>Search for</b></a></td><td rowspan="99"width="10">&nbsp;</td><td><table><tr><td align="right"valign="top"><i>Type:</i></td><td width="10">&nbsp;</td><td valign="top"><font color="606060"size="+1">Births</font></td><td width="10">&nbsp;</td><td align="right"valign="top"><i>Surname:</i></td><td width="10">&nbsp;</td><td valign="top"><font color="606060"size="+1">Waugh</font></td><td width="10">&nbsp;</td><td align="right"valign="top"><i>First name(s):</i></td><td width="10">&nbsp;</td><td valign="top"><font color="606060"size="+1">John</font></td></tr>
+<tr><td align="right"valign="top"><i>Start date:</i></td><td width="10">&nbsp;</td><td valign="top"><font color="606060"size="+1">Mar 1850</font></td><td width="10">&nbsp;</td><td align="right"valign="top"><i>End date:</i></td><td width="10">&nbsp;</td><td valign="top"><font color="606060"size="+1">Dec 1855</font></td></tr>
+</table></td></tr></table><link type='text/css' rel='stylesheet' href="/style/cta.css"><style>
+		    @media screen and (max-width:1024px){
+		    	#non_lap_moblie {
+		    		display: none;
+			}
+		    
+			}
+		    @media screen and (min-width:1024px){
+		     	#non_lap_mobile {
+		       	  display: flex;
+		     	}
+			#search_results_table {
+			  width: 70%;
+			}
+		     }
+		     .sr_incontent {
+		       display: block;
+		     }
+			 #incontent_advert_publift {
+			 	width: 40%
+			 }
+		     @media screen and (max-width: 570px){
+		     .sr_incontent {
+		     	
+    	 	     }
+		     }
+		    
+		    </style><B><FONT COLOR="#a00000" size=-1>Whilst FreeBMD makes every effort to ensure accurate transcription, errors exist in both the original index and the transcription. You are advised to verify the reference given from a copy of the index before ordering a certificate.<P>If you are SURE that our transcription(s) below differs from the GRO index, you can submit a correction request by clicking on the Info button to the right of the entry in question.<P>Click the red INFO button to view the FULL details of the entry.</FONT></B><P>
+<TABLE class='' BORDER=0 CELLSPACING=0>
+<tr><th>Surname&nbsp;</th><th>First name(s)&nbsp;</th><th>Age&nbsp;</th><th>District&nbsp;</th><th>Vol&nbsp;</th><th>Page&nbsp;</th></tr><TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Mar1850</FONT><HR></TR><TR><TD BGCOLOR="#cc9999"><B>Waugh</B><TD><B>&nbsp;John Embleton </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=15453652:1989&d=bmd_1792713908" target="bmdinfo"><B>S Shields </B></A><TD><B>24</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=24&amp;pgno=215&amp;type=BIRTHS&amp;start=1850&amp;sq=1&amp;end=1850&amp;eq=1&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>215</B></A><TD><A HREF="information.pl?r=15453652:1989&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Jun1850</FONT><HR></TR><TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=15788865:0451&d=bmd_1792713908" target="bmdinfo"><B>Haltwhistle </B></A><TD><B>25</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=25&amp;pgno=325&amp;type=BIRTHS&amp;start=1850&amp;sq=2&amp;end=1850&amp;eq=2&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>325</B></A><TD><A HREF="information.pl?r=15788865:0451&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Sep1850</FONT><HR></TR><TR><TD BGCOLOR="#cc9999"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=16123330:5188&d=bmd_1792713908" target="bmdinfo"><B>Alston </B></A><TD><B>25</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=25&amp;pgno=7&amp;type=BIRTHS&amp;start=1850&amp;sq=3&amp;end=1850&amp;eq=3&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>7</B></A><TD><A HREF="information.pl?r=16123330:5188&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#cc9999"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=16123331:8953&d=bmd_1792713908" target="bmdinfo"><B>Alnwick </B></A><TD><B>25</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=25&amp;pgno=245&amp;type=BIRTHS&amp;start=1850&amp;sq=3&amp;end=1850&amp;eq=3&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>245</B></A><TD><A HREF="information.pl?r=16123331:8953&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#cc9999"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=16123332:5290&d=bmd_1792713908" target="bmdinfo"><B>Haltwhistle </B></A><TD><B>25</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=25&amp;pgno=306&amp;type=BIRTHS&amp;start=1850&amp;sq=3&amp;end=1850&amp;eq=3&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>306</B></A><TD><A HREF="information.pl?r=16123332:5290&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Dec1850</FONT><HR></TR><TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=16446515:6953&d=bmd_1792713908" target="bmdinfo"><B>Newcastle T. </B></A><TD><B>25</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=25&amp;pgno=420&amp;type=BIRTHS&amp;start=1850&amp;sq=4&amp;end=1850&amp;eq=4&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>420</B></A><TD><A HREF="information.pl?r=16446515:6953&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Mar1851</FONT><HR></TR><TR><TD BGCOLOR="#cc9999"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=16804072:9984&d=bmd_1792713908" target="bmdinfo"><B>Chester le St </B></A><TD><B>24</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=24&amp;pgno=33&amp;type=BIRTHS&amp;start=1851&amp;sq=1&amp;end=1851&amp;eq=1&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>33</B></A><TD><A HREF="information.pl?r=16804072:9984&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Jun1851</FONT><HR></TR><TR><TD BGCOLOR="#ffcccc"><B>WAUGH</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=17155648:9736&d=bmd_1792713908" target="bmdinfo"><B>Hexham </B></A><TD><B>25</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=25&amp;pgno=325&amp;type=BIRTHS&amp;start=1851&amp;sq=2&amp;end=1851&amp;eq=2&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>325</B></A><TD><A HREF="information.pl?r=17155648:9736&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Dec1851</FONT><HR></TR><TR><TD BGCOLOR="#cc9999"><B>WAUGH</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=17831779:2324&d=bmd_1792713908" target="bmdinfo"><B>St Geo Southk </B></A><TD><B>4</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=4&amp;pgno=501&amp;type=BIRTHS&amp;start=1851&amp;sq=4&amp;end=1851&amp;eq=4&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>501</B></A><TD><A HREF="information.pl?r=17831779:2324&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Mar1852</FONT><HR></TR><TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=18213676:1144&d=bmd_1792713908" target="bmdinfo"><B>Carlisle </B></A><TD><B>10b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=390&amp;type=BIRTHS&amp;start=1852&amp;sq=1&amp;end=1852&amp;eq=1&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>390</B></A><TD><A HREF="information.pl?r=18213676:1144&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=18213677:1045&d=bmd_1792713908" target="bmdinfo"><B>Hexham </B></A><TD><B>10b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=176&amp;type=BIRTHS&amp;start=1852&amp;sq=1&amp;end=1852&amp;eq=1&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>176</B></A><TD><A HREF="information.pl?r=18213677:1045&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John Joseph </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=18213678:5028&d=bmd_1792713908" target="bmdinfo"><B>Tynemouth </B></A><TD><B>10b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=122&amp;type=BIRTHS&amp;start=1852&amp;sq=1&amp;end=1852&amp;eq=1&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>122</B></A><TD><A HREF="information.pl?r=18213678:5028&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John Joseph </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=18213679:6436&d=bmd_1792713908" target="bmdinfo"><B>Preston </B></A><TD><B>8e</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=8e&amp;pgno=395&amp;type=BIRTHS&amp;start=1852&amp;sq=1&amp;end=1852&amp;eq=1&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>395</B></A><TD><A HREF="information.pl?r=18213679:6436&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Jun1852</FONT><HR></TR><TR><TD BGCOLOR="#cc9999"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=18587667:6526&d=bmd_1792713908" target="bmdinfo"><B>Carlisle </B></A><TD><B>10b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=372&amp;type=BIRTHS&amp;start=1852&amp;sq=2&amp;end=1852&amp;eq=2&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>372</B></A><TD><A HREF="information.pl?r=18587667:6526&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#cc9999"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=18587668:7231&d=bmd_1792713908" target="bmdinfo"><B>Guisbro </B></A><TD><B>9d</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=9d&amp;pgno=392&amp;type=BIRTHS&amp;start=1852&amp;sq=2&amp;end=1852&amp;eq=2&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>392</B></A><TD><A HREF="information.pl?r=18587668:7231&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Sep1852</FONT><HR></TR><TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=18955507:1748&d=bmd_1792713908" target="bmdinfo"><B>Tynemouth </B></A><TD><B>10b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=83&amp;type=BIRTHS&amp;start=1852&amp;sq=3&amp;end=1852&amp;eq=3&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>83</B></A><TD><A HREF="information.pl?r=18955507:1748&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John Andrew </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=18955508:1240&d=bmd_1792713908" target="bmdinfo"><B>Sculcoates </B></A><TD><B>9d</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=9d&amp;pgno=127&amp;type=BIRTHS&amp;start=1852&amp;sq=3&amp;end=1852&amp;eq=3&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>127</B></A><TD><A HREF="information.pl?r=18955508:1240&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John Richard </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=18955509:0988&d=bmd_1792713908" target="bmdinfo"><B>St Pancras </B></A><TD><B>1b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=1b&amp;pgno=137&amp;type=BIRTHS&amp;start=1852&amp;sq=3&amp;end=1852&amp;eq=3&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>137</B></A><TD><A HREF="information.pl?r=18955509:0988&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Dec1852</FONT><HR></TR><TR><TD BGCOLOR="#cc9999"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=19317301:9696&d=bmd_1792713908" target="bmdinfo"><B>Hexham </B></A><TD><B>10b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=188&amp;type=BIRTHS&amp;start=1852&amp;sq=4&amp;end=1852&amp;eq=4&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>188</B></A><TD><A HREF="information.pl?r=19317301:9696&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Mar1853</FONT><HR></TR><TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=19705143:9040&d=bmd_1792713908" target="bmdinfo"><B>Weardale </B></A><TD><B>10a</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10a&amp;pgno=146&amp;type=BIRTHS&amp;start=1853&amp;sq=1&amp;end=1853&amp;eq=1&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>146</B></A><TD><A HREF="information.pl?r=19705143:9040&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John Hardisty </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=19705144:2074&d=bmd_1792713908" target="bmdinfo"><B>Keighley </B></A><TD><B>9a</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=9a&amp;pgno=167&amp;type=BIRTHS&amp;start=1853&amp;sq=1&amp;end=1853&amp;eq=1&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>167</B></A><TD><A HREF="information.pl?r=19705144:2074&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Jun1853</FONT><HR></TR><TR><TD BGCOLOR="#cc9999"><B>Waugh</B><TD><B>&nbsp;John Henry </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=20063433:4757&d=bmd_1792713908" target="bmdinfo"><B>Chorlton </B></A><TD><B>8c</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=8c&amp;pgno=582&amp;type=BIRTHS&amp;start=1853&amp;sq=2&amp;end=1853&amp;eq=2&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>582</B></A><TD><A HREF="information.pl?r=20063433:4757&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Sep1853</FONT><HR></TR><TR><TD BGCOLOR="#ffcccc"><B>WAUGH</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=20416042:9403&d=bmd_1792713908" target="bmdinfo"><B>Halifax </B></A><TD><B>9a</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=9a&amp;pgno=455&amp;type=BIRTHS&amp;start=1853&amp;sq=3&amp;end=1853&amp;eq=3&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>455</B></A><TD><A HREF="information.pl?r=20416042:9403&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Dec1853</FONT><HR></TR><TR><TD BGCOLOR="#cc9999"><B>WAUGH</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=20749578:3253&d=bmd_1792713908" target="bmdinfo"><B>Chepstow </B></A><TD><B>11a</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=11a&amp;pgno=11&amp;type=BIRTHS&amp;start=1853&amp;sq=4&amp;end=1853&amp;eq=4&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>11</B></A><TD><A HREF="information.pl?r=20749578:3253&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Mar1854</FONT><HR></TR><TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John William Henry </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=21130804:9916&d=bmd_1792713908" target="bmdinfo"><B>Cheadle </B></A><TD><B>6b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=6b&amp;pgno=209&amp;type=BIRTHS&amp;start=1854&amp;sq=1&amp;end=1854&amp;eq=1&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>209</B></A><TD><A HREF="information.pl?r=21130804:9916&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Jun1854</FONT><HR></TR><TR><TD BGCOLOR="#cc9999"><B>WAUGH</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=21499895:8185&d=bmd_1792713908" target="bmdinfo"><B>Newcastle T </B></A><TD><B>10b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=65&amp;type=BIRTHS&amp;start=1854&amp;sq=2&amp;end=1854&amp;eq=2&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>65</B></A><TD><A HREF="information.pl?r=21499895:8185&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Sep1854</FONT><HR></TR><TR><TD BGCOLOR="#ffcccc">Waugh<TD>&nbsp;John <TD> <TD><A title='District - click for more information on district' HREF="districts.pl?r=21850684:7349&d=bmd_1792713908" target="bmdinfo">Berwick </A><TD>10b<TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=262&amp;type=BIRTHS&amp;start=1854&amp;sq=3&amp;end=1854&amp;eq=3&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find">262</A><TD><A HREF="information.pl?r=21850684:7349&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#ffcccc">Waugh<TD>&nbsp;John <TD> <TD><A title='District - click for more information on district' HREF="districts.pl?r=21850685:8154&d=bmd_1792713908" target="bmdinfo">Bellingham </A><TD>10b<TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=223&amp;type=BIRTHS&amp;start=1854&amp;sq=3&amp;end=1854&amp;eq=3&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find">223</A><TD><A HREF="information.pl?r=21850685:8154&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Dec1854</FONT><HR></TR><TR><TD BGCOLOR="#cc9999"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=22207007:8785&d=bmd_1792713908" target="bmdinfo"><B>Haltwhistle </B></A><TD><B>10b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=189&amp;type=BIRTHS&amp;start=1854&amp;sq=4&amp;end=1854&amp;eq=4&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>189</B></A><TD><A HREF="information.pl?r=22207007:8785&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#cc9999"><B>Waugh</B><TD><B>&nbsp;John Holme </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=22207008:1424&d=bmd_1792713908" target="bmdinfo"><B>Brampton </B></A><TD><B>10b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=315&amp;type=BIRTHS&amp;start=1854&amp;sq=4&amp;end=1854&amp;eq=4&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>315</B></A><TD><A HREF="information.pl?r=22207008:1424&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Mar1855</FONT><HR></TR><TR><TD BGCOLOR="#ffcccc"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=22594601:9798&d=bmd_1792713908" target="bmdinfo"><B>Newcastle T </B></A><TD><B>10b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=45&amp;type=BIRTHS&amp;start=1855&amp;sq=1&amp;end=1855&amp;eq=1&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>45</B></A><TD><A HREF="information.pl?r=22594601:9798&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Jun1855</FONT><HR></TR><TR><TD BGCOLOR="#cc9999"><B>WAUGH</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=22972775:2600&d=bmd_1792713908" target="bmdinfo"><B>Cheadle </B></A><TD><B>6b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=6b&amp;pgno=259&amp;type=BIRTHS&amp;start=1855&amp;sq=2&amp;end=1855&amp;eq=2&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>259</B></A><TD><A HREF="information.pl?r=22972775:2600&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#cc9999"><B>WAUGH</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=22972776:1766&d=bmd_1792713908" target="bmdinfo"><B>Newcastle T. </B></A><TD><B>10b</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10b&amp;pgno=67&amp;type=BIRTHS&amp;start=1855&amp;sq=2&amp;end=1855&amp;eq=2&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>67</B></A><TD><A HREF="information.pl?r=22972776:1766&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TD BGCOLOR="#cc9999"><B>WAUGH</B><TD><B>&nbsp;John Henry </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=22972777:6781&d=bmd_1792713908" target="bmdinfo"><B>Chorlton </B></A><TD><B>8c</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=8c&amp;pgno=610&amp;type=BIRTHS&amp;start=1855&amp;sq=2&amp;end=1855&amp;eq=2&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>610</B></A><TD><A HREF="information.pl?r=22972777:6781&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Sep1855</FONT><HR></TR><TR><TD BGCOLOR="#ffcccc"><B>WAUGH</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=23326445:7970&d=bmd_1792713908" target="bmdinfo"><B>Durham </B></A><TD><B>10a</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=10a&amp;pgno=217&amp;type=BIRTHS&amp;start=1855&amp;sq=3&amp;end=1855&amp;eq=3&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>217</B></A><TD><A HREF="information.pl?r=23326445:7970&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+<TR><TH COLSPAN=6><HR><FONT SIZE="+1">Births  Dec1855</FONT><HR></TR><TR><TD BGCOLOR="#cc9999"><B>Waugh</B><TD><B>&nbsp;John </B><TD><B> </B><TD><A title='District - click for more information on district' HREF="districts.pl?r=23653776:9055&d=bmd_1792713908" target="bmdinfo"><B>Rochdale </B></A><TD><B>8e</B><TD><A title='Page - click to see other entries on this page' HREF="/cgi/search.pl?vol=8e&amp;pgno=30&amp;type=BIRTHS&amp;start=1855&amp;sq=4&amp;end=1855&amp;eq=4&amp;db=bmd_1792713908&amp;v=MTc5MzE2Mzk2NTplZmQ3MGI5ZTEzNDBjNjA4OTc5MGJmMTFkZTAxYjQ3ZTQwYThkNmY0&amp;action=Find"><B>30</B></A><TD><A HREF="information.pl?r=23653776:9055&d=bmd_1792713908" target="bmdinfo"><IMAGE SRC="/btnInfo.gif" alt='Click for more information' title='Click for more information' ></A></TD>
+</TABLE></div><div class="grid__item desk-wide-one-quarter desk-one-quarter" id="non_lap_moblie"><div id="advert"><p>Space for Advertisement</p><iframe src="https://www.myheritage.com/FP/partner-widget.php?partnerName=freebmd&clientId=4742&campaignId=FreeBMD_160x600_records&widget=records_carousel&width=160&height=600&onSitePlacement=partner_FreeBMD&tr_ifid=freebmd_360456352&firstName=John&lastName=Waugh&tr_device=&size=160x600" style='width:160px; height:600px;'></iframe></div></div></div><script>
+			var screen_width = window.matchMedia("(max-width: 1024px)");
+    				if (screen_width.matches) {
+					var element1 = document.getElementById("sr_div");
+  					element1.classList.remove("grid");
+  					var element2 = document.getElementById("search_results_table");
+  					element2.classList.remove("grid__item", "desk-wide-one-half", "desk-one-half");
+    				} else {
+					var element1 = document.getElementById("sr_div");
+					var element2 = document.getElementById("search_results_table");
+  					element1.classList.add("grid");
+  					element2.classList.add("grid__item", "desk-wide-one-half", "desk-one-half");
+    				}
+		    </script><HR><TABLE><TR>
+<TD WIDTH="31%" VALIGN=top><P>Has our search engine found the record you are seeking?
+<P>Click <A HREF='/Certificates.html' target='bmdinfo'>here</A> to learn what to do now.
+</TD><TD WIDTH="3%">&nbsp</TD>
+<td width='31%' valign=top><p>Don't understand the results? Can't find the record you are looking for?
+<P>Perhaps our <A HREF='/search-results-help.html' target='bmdinfo'>Results Help</A> could have the answer.
+</TD><td width="3%">&nbsp</td>
+<td width='31%' valign=top><p>Do you have information about an entry other researchers might be interested in (e.g. the other spouse of a marriage)? Please consider leaving a <a href="/postems-help.html">Postem</a>.</td></tr><tr><td colspan=5 align='center'>If FreeBMD has been of help in your search you may wish to consider making a <a href='/donations.shtml'>donation</a>.</td></tr></TABLE>
+<BR><HR><P>FreeBMD hasn't yet transcribed the whole index - see <A HREF='http://www.freebmd.org.uk/progress.shtml'>here</A> for which years have been transcribed.<P>Since we haven't yet transcribed the whole index we need more people to help. If you have very basic skills, a computer and half an hour a week, FreeBMD needs you! You don't have to be a  good typist - just accurate! Help us and speed up the rate at which free birth, marriage and death indexes become available.<P>Click <A HREF='/Signup.html'>here</A> to learn more and volunteer.<p><a href="/">FreeBMD Main Page</a></p><hr><table border=0 cellspacing=0 width="100%">
+<tr>
+<td valign=top><font size=-1>&copy; Crown copyright. Published by
+permission of the Controller of HMSO and the Office for National
+Statistics.<br>
+You must not copy on, transfer or reproduce records without the prior
+permission of ONS.<br>
+Search engine, layout and database
+Copyright &copy; 1998-2026 Free UK Genealogy CIO, a charity registered in England and Wales, Number 1167484.
+<br>We make no warranty whatsoever as to the accuracy or completeness of the FreeBMD data. <a href="https://drive.google.com/file/d/10r_c-5d9DDces-OUX7D4UJJKGNIhu8sV/view">Privacy Notice</a>
+<br>Use of the FreeBMD website is conditional upon acceptance of the <a href="/terms.html">Terms and Conditions</a><br>
+<br><style>
+body {margin-bottom:120px;}
+.push--right    { margin-right: 28px!important; }
+
+.push-quarter--bottom {
+  padding-bottom: 7px !important;
+}
+.grid-nonoverflow {
+    margin-left: -28px;
+    list-style: none;
+    margin-bottom: 0;
+}
+
+ .sans_pro {
+    font-family: 'Source Sans Pro', sans-serif !important;
+ }
+    .text--center {
+	    text-align: center !important;
+    }
+
+    @media only screen and (min-width:1200px){
+	    .desk-wide-one-half {
+		    width: 50%;
+	    }
+
+	    .desk-wide-three-quarters {
+		    width: 75%;
+	    }
+
+	    .desk-wide-one-quarter {
+		    width: 25%;
+	    }
+
+	    .desk-wide-one-whole {
+		    width: 100%;
+	    }
+	    .desk-wide-one-third {
+		    width: 33.333%;
+	    }
+
+	    .desk-wide-two-thirds {
+		    width: 66.666%;
+	    }
+	    .desk-float--right {
+		    float: right !important;
+	    }
+        .desk-wide-custom-half-two-thirds { width: 60%;}
+    }
+
+    @media only screen and (min-width: 1024px) and (max-width: 1199px) {
+            .desk-two-thirds {
+		    width:66.666%;
+	    }
+	    .desk-one-third {
+		    width:33.333%;
+	    }
+	    .desk-three-quarters {
+		    width: 75%;
+	    }
+	    .desk-one-quarter {
+		    width: 25%;
+	    }
+	    #app_thankyou {
+		    width: 75%;
+	    }
+
+	    .desk-one-whole {
+		    width: 100%;
+	    }
+	    .desk-one-half {
+		    width: 50%;
+	    }
+	    .desk-float--right {
+		    float: right !important;
+	    }
+        .desk-wide-custom-half-two-thirds { width: 60%;}
+    }
+
+    @media only screen and (min-width: 481px) and (max-width: 1024px) {
+	    .lap-one-whole {
+		    width: 100%;
+	    }
+	    .lap-one-half {
+		    width: 50%;
+	    }
+	    #donate_div {
+		    padding-left: 0px !important;
+	    }
+	    #donate_now_button, #close_donate_cta_pop_up {
+		    width:80% !important;
+	    }
+        .desk-wide-custom-half-two-thirds { width: 60%;}
+    }
+
+    @media only screen and (max-width: 480px){
+	    .palm-one-whole {
+		    width: 100%;
+	    }
+
+	    #remind_me {
+		    margin-left: 0 !important;
+	    }
+
+	    .palm-push-half--bottom {
+		    padding-bottom: 14px !important;
+	    }
+    }
+
+
+    .grid {
+	    overflow: hidden;
+	    margin-left: -28px;
+	    list-style: none;
+	    margin-bottom:0;
+    }
+
+    .grid__item {
+	    display:block;
+	    float: left;
+	    padding-left: 28px;
+	    vertical-align: top;
+    }
+
+
+    .weight--semibold {
+    font-weight: 600 !important;
+}
+
+.float--right {
+	float: right !important;
+}
+
+.button {
+	    color: #fff;
+    border: 2px solid #ff3333;
+    border-radius: 4px;
+    padding-left: 0.5em;
+    padding-right: 0.5em;
+    cursor: pointer;
+    text-decoration: none;
+    text-align: center;
+}
+
+
+
+.hard--left     { padding-left:  0!important; }
+.push--left     { margin-left:  28px!important; }
+
+
+
+.btn {
+  background: #ff3333;
+  border: 2px solid #ff3333;
+  color: #fff;
+  text-align: center;
+  font-weight: normal;
+  padding-left: 1.25em;
+  padding-right: 1.25em;
+  line-height: 2.5;
+  margin-bottom:  0.5em;
+  transition: 0.15s ease-in-out;
+  border-radius: 4px;
+  }
+  .btn:focus, .btn:hover {
+    color: #ff3333;
+    background: #fff;
+    text-decoration: none;
+  }
+  .btn:active {
+    text-decoration: none;
+    transform: translate(0, 0.222222em);
+  }
+
+#text {
+	margin-top: -28px;
+}
+
+#help {
+	color: #ff3333;
+}
+
+
+
+  /**
+   * Small
+   *
+   * Just turns down the font size and lets the line-height change the verticals
+   */
+  .btn--small { font-size: 14px; }
+
+  .btn{
+    display:inline-block;       /* [1] */
+    vertical-align:middle;      /* [2] */
+    white-space:nowrap;         /* [3] */
+    font-family:inherit;        /* [4] */
+    font-size:100%;             /* [4] */
+    cursor:pointer;             /* [5] */
+    border:none;                /* [6] */
+    margin:0;                   /* [6] */
+    padding-top:   0;           /* [6] */
+    padding-bottom:0;           /* [6] */
+    line-height:3;              /* [7] */
+    padding-right:1em;          /* [7] */
+    padding-left: 1em;          /* [7] */
+    border-radius:4px; /* [8] */
+}
+
+.btn, .btn:hover{text-decoration:none;   /* [9] */ }
+
+.btn:active, .btn:focus{
+        outline:none;
+    }
+
+ .btn--small{
+    padding-right:0.5em;
+    padding-left: 0.5em;
+    line-height:2;
+}
+
+#remind_me {
+	text-decoration: none;
+	color: #505050;
+	cursor: pointer;
+	margin-left:80px;
+}
+
+.push-half--bottom {
+	padding-bottom: 14px !important;
+}
+
+.push--bottom {
+	padding-bottom: 28px !important;
+}
+@media only screen and (min-width: 1024px) {
+      #donate_now_button {
+        width: 60%;
+      }
+      #read_more {
+        width:60%;
+      }
+      #impact_text {
+        width: 90%;
+      }
+      #help_text {
+        width: 90%;
+      }
+    }
+    @media only screen and (min-width: 570px) and (max-width: 1023px) {
+      #donate_now_button {
+        width: 80%;
+      }
+      #read_more {
+        width:65%;
+      }
+      #impact_text {
+        width: 80%;
+      }
+      #help_text {
+        width: 80%;
+      }
+    }
+    @media only screen and (max-width: 470px){
+	    #donate_now_button {
+	      margin-top: 14px;
+	    }
+    }
+    @media only screen and (max-width: 570px) {
+      #donate_now_button {
+        width: 70%;
+        margin-top: 14px;/* uncomment this line for Donate CTA*/
+      }
+      #read_more {
+        width: 70%;
+      }
+      .donate_cta__header__nav{
+        height: 76px;
+    }
+        .top_padding {
+            padding-top: 28px;
+        }
+        .clear_left_padding {
+            padding-left: 0 !important;
+        }
+
+	.left_padding {
+		padding-left: 28px;
+	}
+}
+</style><br><script type="text/javascript" src="/js/cookie_control.js?1.46"></script><br><script type="text/javascript" src="/js/cta_control.js?1.19"></script><br><script type="text/javascript" src="/js/fuse_tag.js?1.7"></script><br><style>
+.push--right    { margin-right: 28px!important; }
+
+.push-quarter--bottom {
+  padding-bottom: 7px !important;
+}
+.grid-nonoverflow {
+    margin-left: -28px;
+    list-style: none;
+    margin-bottom: 0;
+}
+
+.donate_cta__bottom__nav{
+        background: #333333;
+        overflow: hidden;
+        height: 3px;
+        position: absolute;
+        right: 0;
+        left: 0;
+        z-index: 30000;
+        border-radius: 1.2%;
+    color: #fff;
+    }
+
+
+#overlay {
+        display: none;
+    }
+
+ #donate_now_button, #close_donate_cta_pop_up {
+	 font: 1.125em/1.5555555556 sans-serif;
+ }
+
+ .sans_pro {
+    font-family: 'Source Sans Pro', sans-serif !important;
+ }
+
+
+ #myDialog {
+	 font: 1rem/1.5555555556 liberation serif;
+ }
+    #text p {
+        margin-top: 0;
+        margin-bottom: 0.5em;
+    }
+    #text ul {
+        margin-top: 0;
+        margin-bottom: 0.5em;
+    }
+    #text p:last-of-type {
+        margin-bottom: 1.25em;
+    }
+    #nandri_font {
+        font-family: 'MuseoModerno', cursive;
+    }
+
+    .charity_text {
+       /* color: #00857e;*/
+       font-size: 1.15em;
+    }
+
+    #fundraising_box_2 {
+        display: none;
+    }
+
+    #read_more {
+	width: 55%;
+        /*width: 60%;*/
+        color: #222222;
+        background-color: inherit;
+        /*font-weight: bold;*/
+        border: 2px solid grey;
+        padding:  2px;
+    }
+
+    #read_more:hover, #read_more:focus {
+        border: 2px dashed grey;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    #donate_now_button {
+        width: 100%;
+        background-color: #ff3333;
+        border-color:  #ff3333;
+        padding:  5px;
+    }
+
+    #close_donate_cta_pop_up:hover, #close_donate_cta_pop_up:focus {
+        background-color: white;
+        color: ##505050;
+       border: 2px solid ##505050;
+    }
+
+    #donate_now_button:hover, #donate_now_button:focus {
+        background-color: white;
+        color: #ff3333;
+	   border: 2px solid #ff3333;
+    }
+
+    .donation_dialog {
+        border-radius: 6px;
+    }
+
+    #reminder_to_donate_form, #donate_cta_feedback_form {
+        box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
+        transition: 0.3s;
+        border-radius: 6px;
+        position: absolute;
+        z-index: 100000;
+        left: 0;
+        right: 0;
+        margin: auto auto;
+        display: none;
+    }
+
+    @media only screen and (min-width: 1300px) {
+        /*.donation_dialog {
+            width: 70%;
+            max-width: 800px;
+        }*/
+    }
+
+
+    @media only screen and (max-width: 570px) {
+        #donate_request > .text--right, #donate_request > .text--left {
+            text-align: center !important;
+        }
+        #fundraising_box {
+            display: none;
+        }
+
+        #fundraising_box_2 {
+            display: block;
+            text-align: center;
+        }
+        #donate_div {
+            padding-left: 0px !important;
+        }
+        #donate_now_button{
+           /* width: 70%; uncomment this line for CTA*/
+        }
+    }
+
+    @media only screen and (max-width: 1024px) {
+        #honeycomb {
+            display: none !important;
+        }
+         div#thank_you::before {
+            /*background: url("/honeycomb.png");
+            background-repeat: no-repeat;
+            background-size: cover !important;
+            position: absolute;
+            top: 7%;
+            right: 0px;
+            bottom: 0px;
+            left: 0px;
+            z-index: -1;
+            content: "";
+            opacity: 20%;
+            height: 55%;*/
+
+
+        }
+
+        #main_box, #request_box {
+            padding: 5px 25px 0px 0px;
+        }
+
+        #fundraising {
+            width: 50%;
+        }
+
+        #fundraising_box {
+            display: none;
+        }
+
+        #fundraising_box_2 {
+            display: block;
+            text-align: center;
+        }
+
+    }
+
+    @media only screen and (min-width: 1025px) {
+        #honeycomb {
+            display: none !important;
+        }
+         div#thank_you::before {
+          /*  position: absolute;
+            top: 7%;
+            right: 0px;
+            bottom: 0px;
+            z-index: -1;
+            content: "";
+            opacity: 70%;
+            height: 55%;
+            width: 60%;*/
+    }
+
+        #fundraising {
+            width: 80%;
+            max-width: 300px;
+            height: 110px;
+            padding-top: 30px;
+            float: right;
+        }
+
+        #donate_div{
+            padding-left: 0px !important;
+        }
+
+        #donate_now_button {
+          /* width:  70%; uncomment this css for big give*/
+           /* float: right;*/
+        }
+
+        #read_more {
+            width:  55%;/*60*/
+        }
+
+    }
+
+    @media only screen and (min-width: 1024px) and (max-width: 1100px) {
+         .thank_you_text_div {
+            margin-top: 5px;
+            width: 50%;
+        }
+    }
+
+    @media only screen and (min-width: 1100px) and (max-width: 1320px){
+         .thank_you_text_div {
+            margin-top: 9.5px;
+            width: 40%;
+        }
+    }
+
+    @media only screen and (min-width: 1320px){
+         .thank_you_text_div {
+            margin-top: 9.5px;
+            width: 35%;
+        }
+    }
+
+    @media only screen and (max-width: 570px) {
+        #honeycomb {
+            display: none !important;
+        }
+         div#thank_you::before {
+
+        }
+
+        .donation_dialog{
+            /*width: 80% !important;*/
+        }
+    }
+
+    @media only screen and (min-width: 570px) {
+        .donation_dialog{
+           /* width: 70% !important;
+            margin-top: -20px;*/
+
+        }
+
+    }
+
+    @media only screen and (min-width: 1024px) {
+        #reminder_to_donate_form, #donate_cta_feedback_form {
+            width: 30%;
+            max-width: 800px;
+        }
+    }
+
+    @media only screen and (max-width: 1024px) {
+        #reminder_to_donate_form, #donate_cta_feedback_form {
+            width: 50%;
+        }
+    }
+
+    @media only screen and (max-width: 720px) and (min-width: 570px){
+        #reminder_to_donate_form, #donate_cta_feedback_form {
+            width: 80%;
+        }
+        .thank_you_text_div {
+            width: 60%;
+            margin-top: -3px;
+        }
+        /*.logo_div {
+            width: 40%;
+            margin-top: -5px;
+        }*/
+
+    }
+
+    @media only screen and (min-width: 720px) and (max-width: 1024px) {
+
+        .thank_you_text_div {
+            width: 45%;
+        }
+    }
+
+    @media only screen and (max-width: 570px) {
+    	#thank_you {
+	 padding-top: 28px;
+	}
+        #reminder_to_donate_form, #donate_cta_feedback_form {
+            width: 90%;
+        }
+    }
+
+    #reminder_to_donate_form:hover, #donate_cta_feedback_form:hover {
+      box-shadow: 0 8px 16px 0 rgba(0,0,0,0.2);
+    }
+
+    #reminder_form_controller, #close_donate_cta_pop_up, #donate_cta_feedback {
+        border: none;
+        background-color: inherit;
+        font-size: 14px;
+        color: #505050;
+	/*float:right; comment this out for cta*/
+    }
+
+    #close_donate_cta_pop_up {
+        color: #505050;
+        cursor: pointer;
+	margin-left: 28px;
+    }
+    #remind_me:hover, #close_donate_cta_pop_up:hover {
+        border:  2px dashed;
+        padding: 2px ;
+    }
+
+    #donate_cta_feedback:hover {
+        font-weight: bold;
+         text-decoration: underline;
+         cursor: pointer;
+    }
+
+    #donate_cta_feedback {
+    }
+
+    #donate_cta_pop_up {
+        display: none;
+    }
+
+    #overlay {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0,0,0,0.5);
+      z-index: 2000;
+      cursor: pointer;
+    }
+
+    .donate_cta__header__nav{
+        background: #333333;
+        overflow: hidden;
+        height: 46px;
+        position: absolute;
+        right: 0;
+        left: 0;
+        top: 0%;
+        z-index: 30000;
+        border-radius: 1.2%;
+	color: #fff;
+    }
+
+    #top_banner_text {
+        /*padding: 10px;*/
+        color: #fff;
+    }
+    #honeycomb {
+        padding-top: 37px;
+    }
+    #thank_you {
+        padding-top: 27px;
+    }
+
+    @media only screen and (max-width: 570px) {
+    #thank_you {
+      padding-top: 57px;
+    }
+    }
+
+    .donate_cta_buttons {
+        background-color: #007fad !important;
+        border: 2px solid #007fad !important;
+    }
+
+  /* Hide scrollbar for Chrome, Safari and Opera */
+  #myDialog::-webkit-scrollbar, #myDialog1::-webkit-scrollbar, #myDialog2::-webkit-scrollbar {
+    display: none; /* comment out for big give cta change*/
+  }
+
+  /* Hide scrollbar for IE, Edge and Firefox */
+  #myDialog, #myDialog1, #myDialog2 {
+    -ms-overflow-style: none;  /* IE and Edge, big give cta change none to auto */
+    scrollbar-width: none;  /* Firefox, big give cta change none to auto */
+  }
+  #myDialog {
+    background-color: #fefaf9;
+    border-radius: 6px;
+    z-index: 10000;
+    max-height: 450px;
+    width: 85%;
+    margin:  110px auto auto auto;
+    border: none;
+   /* position: relative;
+    top: -800px;
+    bottom: 0;*/
+  }
+
+  #myDialog1, #myDialog2 {
+    background-color: #edfbfb;
+    box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
+    transition: 0.3s;
+    border-radius: 6px;
+    position: absolute;
+    z-index: 100000;
+    left: 0;
+    right: 0;
+    margin: 110px auto auto auto;
+  }
+
+  @media only screen and (min-width: 1300px) {
+        #myDialog{
+            width: 80%;
+            max-width: 950px; /* cta: 650*/
+            /*margin-top: 110px;
+            height: 65%;*/
+            max-height: 520px;/* cta: 480px */
+        }
+
+        #myDialog1, #myDialog2 {
+          width: 30%;
+          max-width: 600px;
+        }
+    }
+
+    @media only screen and (min-width: 1025px) and (max-width: 1299px) {
+	    #myDialog {
+	      width: 70%;
+	      max-width: 600px;
+	      max-height: 470px;
+	    }
+    }
+
+    @media only screen and (max-width: 1024px) {
+        #myDialog1, #myDialog2 {
+            width: 50%;
+
+        }
+        #myDialog {
+          max-height: 550px;
+	  max-width: 600px;
+        }
+    }
+
+    @media only screen and (min-width: 570px) and (max-width: 720px) {
+        #myDialog1, #myDialog2 {
+            width: 80%;
+        }
+    }
+
+    @media only screen and (max-width: 570px) {
+      #myDialog{
+            width: 80% !important;
+            margin-top: 90px;
+            max-height: 37em;
+	    height: 80%;
+        }
+
+        #myDialog1, #myDialog2 {
+            width: 90%;
+            margin-top: 150px;
+        }
+    }
+
+    @media only screen and (min-width: 570px) {
+      /*  #myDialog{
+            width: 70% !important;
+	    max-width: 700px;
+
+        }*/
+
+    }
+
+    .text--center {
+	    text-align: center !important;
+    }
+
+    @media only screen and (min-width:1200px){
+	    .desk-wide-one-half {
+		    width: 50%;
+	    }
+
+	    .desk-wide-three-quarters {
+		    width: 75%;
+	    }
+
+	    .desk-wide-one-quarter {
+		    width: 25%;
+	    }
+
+	    .desk-wide-one-whole {
+		    width: 100%;
+	    }
+	    .desk-wide-one-third {
+		    width: 33.333%;
+	    }
+
+	    .desk-wide-two-thirds {
+		    width: 66.666%;
+	    }
+	    .desk-float--right {
+		    float: right !important;
+	    }
+    }
+
+    @media only screen and (min-width: 1024px) and (max-width: 1199px) {
+            .desk-two-thirds {
+		    width:66.666%;
+	    }
+	    .desk-one-third {
+		    width:33.333%;
+	    }
+	    .desk-three-quarters {
+		    width: 75%;
+	    }
+	    .desk-one-quarter {
+		    width: 25%;
+	    }
+	    #app_thankyou {
+		    width: 75%;
+	    }
+
+	    .desk-one-whole {
+		    width: 100%;
+	    }
+	    .desk-one-half {
+		    width: 50%;
+	    }
+	    .desk-float--right {
+		    float: right !important;
+	    }
+    }
+
+    @media only screen and (min-width: 481px) and (max-width: 1024px) {
+	    .lap-one-whole {
+		    width: 100%;
+	    }
+	    .lap-one-half {
+		    width: 50%;
+	    }
+	    #donate_div {
+		    padding-left: 0px !important;
+	    }
+	    #donate_now_button, #close_donate_cta_pop_up {
+		    width:80% !important;
+	    }
+    }
+
+    @media only screen and (max-width: 480px){
+	    .palm-one-whole {
+		    width: 100%;
+	    }
+
+	    #remind_me {
+		    margin-left: 0 !important;
+	    }
+
+	    .palm-push-half--bottom {
+		    padding-bottom: 14px !important;
+	    }
+    }
+
+
+    .grid {
+	    overflow: hidden;
+	    margin-left: -28px;
+	    list-style: none;
+	    margin-bottom:0;
+    }
+
+    .grid__item {
+	    display:block;
+	    float: left;
+	    padding-left: 28px;
+	    vertical-align: top;
+    }
+
+
+    .weight--semibold {
+    font-weight: 600 !important;
+}
+
+.float--right {
+	float: right !important;
+}
+
+.button {
+	    color: #fff;
+    border: 2px solid #ff3333;
+    border-radius: 4px;
+    padding-left: 0.5em;
+    padding-right: 0.5em;
+    cursor: pointer;
+    text-decoration: none;
+    text-align: center;
+}
+
+
+
+.hard--left     { padding-left:  0!important; }
+.push--left     { margin-left:  28px!important; }
+
+
+
+.btn {
+  background: #ff3333;
+  border: 2px solid #ff3333;
+  color: #fff;
+  text-align: center;
+  font-weight: normal;
+  padding-left: 1.25em;
+  padding-right: 1.25em;
+  line-height: 2.5;
+  margin-bottom:  0.5em;
+  transition: 0.15s ease-in-out;
+  border-radius: 4px;
+  }
+  .btn:focus, .btn:hover {
+    color: #ff3333;
+    background: #fff;
+    text-decoration: none;
+  }
+  .btn:active {
+    text-decoration: none;
+    transform: translate(0, 0.222222em);
+  }
+
+#text {
+	margin-top: -28px;
+}
+
+#help {
+	color: #ff3333;
+}
+
+
+
+  /**
+   * Small
+   *
+   * Just turns down the font size and lets the line-height change the verticals
+   */
+  .btn--small { font-size: 14px; }
+
+  .btn{
+    display:inline-block;       /* [1] */
+    vertical-align:middle;      /* [2] */
+    white-space:nowrap;         /* [3] */
+    font-family:inherit;        /* [4] */
+    font-size:100%;             /* [4] */
+    cursor:pointer;             /* [5] */
+    border:none;                /* [6] */
+    margin:0;                   /* [6] */
+    padding-top:   0;           /* [6] */
+    padding-bottom:0;           /* [6] */
+    line-height:3;              /* [7] */
+    padding-right:1em;          /* [7] */
+    padding-left: 1em;          /* [7] */
+    border-radius:4px; /* [8] */
+}
+
+.btn, .btn:hover{text-decoration:none;   /* [9] */ }
+
+.btn:active, .btn:focus{
+        outline:none;
+    }
+
+ .btn--small{
+    padding-right:0.5em;
+    padding-left: 0.5em;
+    line-height:2;
+}
+
+#remind_me {
+	text-decoration: none;
+	color: #505050;
+	cursor: pointer;
+	margin-left:80px;
+}
+
+.push-half--bottom {
+	padding-bottom: 14px !important;
+}
+
+.push--bottom {
+	padding-bottom: 28px !important;
+}
+@media only screen and (min-width: 1024px) {
+      #donate_now_button {
+        width: 60%;
+      }
+      #read_more {
+        width:60%;
+      }
+      #impact_text {
+        width: 90%;
+      }
+      #help_text {
+        width: 90%;
+      }
+    }
+    @media only screen and (min-width: 570px) and (max-width: 1023px) {
+      #donate_now_button {
+        width: 80%;
+      }
+      #read_more {
+        width:65%;
+      }
+      #impact_text {
+        width: 80%;
+      }
+      #help_text {
+        width: 80%;
+      }
+    }
+    @media only screen and (max-width: 470px){
+	    #donate_now_button {
+	      margin-top: 14px;
+	    }
+    }
+    @media only screen and (max-width: 570px) {
+      #donate_now_button {
+        width: 70%;
+        margin-top: 14px;/* uncomment this line for Donate CTA*/
+      }
+      #read_more {
+        width: 70%;
+      }
+      .donate_cta__header__nav{
+        height: 76px;
+    }
+        .top_padding {
+            padding-top: 28px;
+        }
+        .clear_left_padding {
+            padding-left: 0 !important;
+        }
+
+	.left_padding {
+		padding-left: 28px;
+	}
+}
+
+</style><br><div id='overlay'></div>
+  <dialog id='myDialog' role='dialog'>
+  <div class="donation_dialog" id="donate_cta_pops">
+    <div class="donate_cta__header__nav text--center">
+        <p id="top_banner_text">Support the work of our Free UK Genealogy volunteers</p>
+    </div>
+    <div class="grid">
+        <div class="grid__item desk-wide-one-whole desk-one-whole lap-one-whole palm-one-whole" id="thank_you">
+            <div class="" id="main_box">
+                <div class="grid__item desk-wide-three-quarters desk-three-quarters lap-one-whole palm-one-whole logo_div">
+                  <img src='/TYBMD.png' alt="Thank you for using FreeBMD" style='width: 90%; margin-left:-28px;'>
+		</div>
+                <div class="grid__item desk-wide-one-whole desk-one-whole lap-one-whole palm-one-whole" id="text">
+                    <p id="" class="weight--semibold push--right charity_text">We're a registered charity and we need your support.</p>
+                    <p class="push--right">It's our mission to provide free access to family history <span style="white-space: nowrap;"><b>for everyone, forever.</b></span></p>
+                    <p class="push--right" style="padding-right: 28px;">Our data is free <span>&#8208;</span> but running our databases is not. Your donations enable us to support our volunteer transcribers to produce <span style="white-space: nowrap;">high-quality</span> transcriptions to grow your family tree.</p>
+                </div>
+            </div>
+        </div>
+           <div class="grid__item desk-wide-one-whole desk-one-whole lap-one-whole palm-one-whole push-quarter--bottom">
+            <div class="grid__item desk-wide-three-quarters desk-two-thirds lap-one-whole palm-one-whole" >
+                <div class="" id="request_box">
+                   <p class="charity_text weight--semibold push-half--bottom" style="margin-top: 0px;">Help us keep your family history free.</p>
+                    <div class="grid__item desk-wide-one-whole desk-one-whole lap-one-whole palm-one-whole hard--left">
+                        <div class="grid__item desk-wide-one-half desk-one-half lap-one-half palm-one-whole hard--left palm-push-half--bottom" id="read_more_div">
+                            <a href="https://www.freeukgenealogy.org.uk/why-donate" class="text--center btn btn--small sans_pro"  tabindex="0" id="read_more">Read more</a>
+                        </div>
+                        <div class="grid__item desk-wide-one-half desk-one-half lap-one-half palm-one-whole" id="donate_div">
+                            <a href="https://donate.kindlink.com/free-uk-genealogy/5007" class="freeREG btn btn--small weight--semibold" tabindex="0" id="donate_now_button">Donate now</a>
+                        </div>
+                    </div>
+                </div>
+           </div>
+        </div>
+        <div class="grid__item desk-wide-one-whole desk-one-whole lap-one-whole palm-one-whole text--center push-half--bottom">
+	    <a href="https://forms.gle/SggExkuKUiSvAo4e9" class="" tabindex="0" id="remind_me">Remind me later</a>
+            <button type='button' id='close_donate_cta_pop_up'style='font-family: inherit'>Close</button>
+        </div>
+         <div class="grid__item desk-wide-one-whole desk-one-whole lap-one-whole palm-one-whole">
+	     <small class="float--left" style="margin-left: 14px;">If the links don't work, please clear your browser cookies.</small>
+            <small class= "float--right push--right">Send any feedback to <span style="color:blue">feedback@freeukgenealogy.org.uk</span></small>
+         </div>
+    </div>
+</div>
+</dialog>
+ <br><link type="text/css" rel="stylesheet" href="/style/myheritage.css"><br></font></table>
+<table><tr>
+ <td><a href="http://validator.w3.org/check?uri=referer"><img src="https://www.w3.org/Icons/valid-html401" alt="Valid HTML 4.01 Transitional" height="31" width="88"></a></td>
+</TR></TABLE></BODY></HTML>

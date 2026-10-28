@@ -2,24 +2,32 @@
 # Wales (births, marriages, deaths from 1837 onward).
 #
 # This manifest is the source descriptor. It declares where the data lives and
-# how a claim maps into the canonical tables. The adapter reads this file and
-# does the work; nothing here hardcodes a URL in code.
+# how a claim maps into the canonical tables. The adapter in src/genealogy/freebmd.py
+# reads this file and does the work; nothing here hardcodes a URL in code.
 #
 # Access choice: the FreeBMD website, which provides a searchable interface to
 # the transcriptions. The transcriptions are volunteer-contributed and the
 # licence has not been reviewed against this repo's redistribution model; the
 # adapter must not cache the transcription content and must record the FreeBMD
 # URL so a reader can revisit the page themselves.
+#
+# IMPORTANT CHARACTER OF THIS SOURCE: a FreeBMD entry is an INDEX entry, not a
+# certificate. It proves a registration event happened for someone of that name
+# in that district and quarter - it does NOT prove it was your person, and it
+# carries no parents, no exact date and no place finer than the district. The
+# adapter uses the lowest confidence the schema allows and makes the citation
+# state exactly what the index entry states.
 id: freebmd
 title: FreeBMD
 kind: source
 provider: FreeBMD volunteers
 acquisition:
-  method: bulk_download
+  method: scrape
   urls:
     # FreeBMD search page; the per-record URL is constructed from the search
-    # results.
-    # probed 2026-10-27: HTTP 200
+    # results. The adapter fetches the form page to obtain a session token
+    # before submitting the search.
+    # probed 2026-10-28: HTTP 200
     - https://www.freebmd.org.uk/
     - https://www.freebmd.org.uk/cgi/search.pl
   auth: none
@@ -47,6 +55,12 @@ schema:
     - {name: event_type, type: string}
   # Quarters are "Mar", "Jun", "Sep", "Dec"; the field stays a string so the
   # adapter does not have to convert them.
+  # The predicate and confidence reflect that this is an INDEX entry, not a
+  # certificate: it proves a registration happened, not that it was your person.
+  mention_predicate: mentioned_in
+  confidence: inferred
+  method: freebmd_index_match
+  mentions_heading: Civil registration index entries
 joins:
   - target: gedcom
     via: >-
@@ -56,3 +70,50 @@ provenance:
   required: true
   record_pointer: FreeBMD search URL with query parameters, carried as the
     assertion's source_record_id so the citation is clickable
+search:
+  # The search block drives the adapter. Nothing about the FreeBMD form lives
+  # in Python code.
+  form_url: https://www.freebmd.org.uk/cgi/search.pl
+  method: POST
+  content_type: multipart/form-data
+  # Hidden fields the form requires. The adapter fetches the form page to
+  # obtain the session-specific 'v' token and 'db' value.
+  hidden_fields:
+    - db
+    - v
+    - js
+  # Form fields the adapter fills. Values are substituted at runtime.
+  form_fields:
+    type: "{event_type}"
+    surname: "{surname}"
+    given: "{given}"
+    start: "{year_start}"
+    end: "{year_end}"
+    sq: "1"
+    eq: "4"
+    action: "Find"
+  # Defaults for the form fields when not overridden by the query.
+  defaults:
+    event_type: "Births"
+  # Politeness: the site is run by volunteers and asks not to be hammered.
+  delay_seconds: 2
+  row_cap: 50
+  timeout_seconds: 30
+  retries: 1
+  user_agent: "origin-tree/0.1 (genealogy data layer; non-commercial research; contact: project maintainer)"
+  # The results page is server-rendered HTML. The adapter parses the table by
+  # its header row, not by column position, so a column order change fails
+  # loudly instead of silently writing the wrong district into the wrong field.
+  results:
+    table_selector: "table"
+    header_row_contains: "Surname"
+    columns:
+      - Surname
+      - First name(s)
+      - Age
+      - District
+      - Vol
+      - Page
+    # The quarter and year are in a section header row above each group of
+    # results. The adapter extracts them from the TH text (e.g., "Births Mar1850").
+    section_header_pattern: "(Births|Marriages|Deaths)\\s+([A-Z][a-z]{2})(\\d{4})"
