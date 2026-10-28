@@ -76,6 +76,31 @@ fetch-demo-data:  ## Fetch the demo GEDCOM dataset and verify its checksum
 	fi
 	@uv run python scripts/verify_demo_data.py $(DEMO_GED) $(DEMO_SHA256)
 
+GEONAMES_CACHE := .cache/geonames
+GEONAMES_US_ZIP := $(GEONAMES_CACHE)/US.zip
+GEONAMES_ADMIN1 := $(GEONAMES_CACHE)/admin1CodesASCII.txt
+GEONAMES_ADMIN2 := $(GEONAMES_CACHE)/admin2Codes.txt
+GEONAMES_DUMP_BASE := https://download.geonames.org/export/dump
+
+fetch-geonames:  ## Fetch the GeoNames bulk dump (US) and admin code files
+	@mkdir -p $(GEONAMES_CACHE)
+	@if [ ! -f $(GEONAMES_US_ZIP) ]; then \
+		echo "Fetching GeoNames US dump from $(GEONAMES_DUMP_BASE)/US.zip..."; \
+		curl -sSL -A "origin-tree/0.1 (genealogy data layer; contact: project maintainer)" \
+			-o $(GEONAMES_US_ZIP) $(GEONAMES_DUMP_BASE)/US.zip; \
+	fi
+	@if [ ! -f $(GEONAMES_ADMIN1) ]; then \
+		echo "Fetching GeoNames admin1 codes..."; \
+		curl -sSL -A "origin-tree/0.1 (genealogy data layer; contact: project maintainer)" \
+			-o $(GEONAMES_ADMIN1) $(GEONAMES_DUMP_BASE)/admin1CodesASCII.txt; \
+	fi
+	@if [ ! -f $(GEONAMES_ADMIN2) ]; then \
+		echo "Fetching GeoNames admin2 codes..."; \
+		curl -sSL -A "origin-tree/0.1 (genealogy data layer; contact: project maintainer)" \
+			-o $(GEONAMES_ADMIN2) $(GEONAMES_DUMP_BASE)/admin2Codes.txt; \
+	fi
+	@echo "GeoNames cache ready at $(GEONAMES_CACHE)"
+
 test:  ## Run the test suite
 	uv run pytest -q
 
