@@ -477,6 +477,100 @@ def search_cmd(person_id: str, source_id: str, database: Path, timeout: int | No
     return 0
 
 
+def viaf(name: str, manifest: Path, database: Path, timeout: int | None) -> int:
+    """Search VIAF for authority clusters matching a name and load them."""
+    from .ingest import insert
+    from .viaf import load_manifest as viaf_load_manifest
+    from .viaf import search_names
+
+    if not manifest.exists():
+        print(f"error: manifest {manifest} does not exist", file=sys.stderr)
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        manifest_data = viaf_load_manifest(manifest)
+        result = search_names(name, manifest_data, timeout)
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    conn = _connect(database)
+    try:
+        try:
+            insert(conn, result, "viaf")
+        except Exception as exc:
+            print(f"error: inserting rows failed: {exc}", file=sys.stderr)
+            return 1
+    finally:
+        conn.close()
+    counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
+    if not counts:
+        print(f"no VIAF clusters found for {name!r}")
+        return 0
+    if result.skipped:
+        truncated = [s for s in result.skipped if s.get("reason") == "truncated"]
+        if truncated:
+            t = truncated[0]
+            print(
+                f"note: VIAF reports {t['numberOfRecords']} total clusters, "
+                f"adapter returned {t['returned']} (page limit)"
+            )
+    print(f"VIAF clusters for {name!r}: {counts}")
+    return 0
+
+
+def gnd(
+    person_id: str, manifest: Path, database: Path, timeout: int | None, size: int | None
+) -> int:
+    """Look up one person's name in GND and load the authority candidates.
+
+    A candidate is not a link: the adapter writes a ``person_identifier``
+    row and birth/death assertions for each match, but does NOT write a
+    ``person_link`` row. A human decides the equivalence via
+    ``genealogy decide``.
+    """
+    from .gnd import ingest_person as gnd_ingest
+
+    if not manifest.exists():
+        print(f"error: manifest {manifest} does not exist", file=sys.stderr)
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    conn = _connect(database)
+    try:
+        try:
+            result = gnd_ingest(conn, person_id, manifest, timeout, size)
+        except Exception as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+    finally:
+        conn.close()
+    counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
+    if not counts:
+        print(f"no GND candidates found for {person_id}")
+        return 0
+    print(f"GND candidates for {person_id}: {counts}")
+    if result.skipped:
+        for entry in result.skipped:
+            reason = entry.get("reason", "")
+            if reason == "truncated_page":
+                print(
+                    f"  note: {entry.get('total_items')} records in GND, "
+                    f"{entry.get('returned')} returned on this page"
+                )
+            else:
+                print(f"  skipped: {reason}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="genealogy",
@@ -627,6 +721,25 @@ def main(argv: list[str] | None = None) -> int:
     p_import.add_argument("directory", type=Path, help="the package directory to read")
     p_import.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_viaf = sub.add_parser("viaf", help="search VIAF for authority clusters matching a name")
+    p_viaf.add_argument("name", help="the name to search for, e.g. 'William Waugh'")
+    p_viaf.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path("sources/global/identifiers/viaf.yaml"),
+    )
+    p_viaf.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
+    p_viaf.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
+    p_gnd = sub.add_parser(
+        "gnd", help="look up one person's name in the GND authority file and load candidates"
+    )
+    p_gnd.add_argument("person_id")
+    p_gnd.add_argument("--manifest", type=Path, default=Path("sources/de/identifiers/gnd.yaml"))
+    p_gnd.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
+    p_gnd.add_argument("--size", type=int, default=None, help="override the manifest's page size")
+    p_gnd.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     args = parser.parse_args(argv)
     try:
         return _dispatch(args, parser)
@@ -681,6 +794,10 @@ def _dispatch(args, parser) -> int:
         return export_package_cmd(args.directory, args.database)
     if args.command == "import-package":
         return import_package_cmd(args.directory, args.database)
+    if args.command == "viaf":
+        return viaf(args.name, args.manifest, args.database, args.timeout)
+    if args.command == "gnd":
+        return gnd(args.person_id, args.manifest, args.database, args.timeout, args.size)
     parser.error(f"unknown command {args.command}")
     return 2
 

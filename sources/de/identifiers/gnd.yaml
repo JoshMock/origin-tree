@@ -1,62 +1,105 @@
-# GND (Gemeinsame Normdatei) - the German National Library's authority file for
-# persons, corporate bodies, subject headings and geographical entities.
+# GND (Gemeinsame Normdatei) — the German National Library's integrated
+# authority file for persons, corporate bodies, subject headings and places.
 #
 # This manifest is the source descriptor. It declares where the data lives and
-# how a claim maps into the canonical tables. The adapter reads this file and
-# does the work; nothing here hardcodes a URL in code.
+# how a claim maps into the canonical tables. The adapter in
+# src/genealogy/gnd.py reads this file and does the work; nothing here
+# hardcodes a URL in code.
 #
-# Access choice: the lobid-gnd API, which provides JSON-LD access to GND
-# records. The GND itself is CC0; lobid-gnd is a free API layer maintained by
-# the Hochschulbibliothekszentrum des Landes Nordrhein-Westfalen. The adapter
-# uses it for authority lookups (resolving a person's name to a GND id) rather
-# than as a primary data source.
+# What this source IS, and what it is NOT. GND covers people who are notable
+# enough to have an authority record: authors, academics, officials, public
+# figures. It is NOT a source of ordinary people, and it will not corroborate
+# a farming family in Wilkes County. What it does provide is the identifier
+# join the architecture keeps promising — an external authority id for a
+# person, plus birth and death dates and name variants — and it is cheap,
+# keyless, open and deterministic.
+#
+# Access choice: the lobid-gnd JSON API, maintained by the Hochschulbibliothekszentrum
+# des Landes Nordrhein-Westfalen. The URL declared in the original manifest
+# (https://lobid.org/gnd) is the human UI and returns an HTML app shell; the
+# adapter must talk to the search endpoint (/search with format=json), which
+# is what actually answers with JSON. The acquisition block below names the
+# real endpoint; the UI root is kept in a comment so the next person does not
+# repeat the mistake.
+#
+# Tested live 2026-10-28:
+#   https://lobid.org/gnd/search?q=Waugh&format=json&size=3&filter=type:Person
+#   -> HTTP 200 application/json; keys @context, id, totalItems, member,
+#      aggregation; totalItems=126; member[0] carries gndIdentifier,
+#      preferredName, dateOfBirth (array), dateOfDeath (array), type (array).
 id: gnd
 title: GND (Gemeinsame Normdatei)
 kind: source
-provider: Deutsche Nationalbibliothek
+provider: Deutsche Nationalbibliothek (via lobid-gnd, HBZ)
+
 acquisition:
   method: api
   urls:
-    # lobid-gnd API root; returns JSON-LD for GND authority records.
-    # probed 2026-10-27: HTTP 200
-    - https://lobid.org/gnd
+    # The JSON search endpoint. NOT the UI root (https://lobid.org/gnd), which
+    # returns HTML and cannot be queried by the adapter.
+    # probed 2026-10-28: HTTP 200 application/json
+    - https://lobid.org/gnd/search
   params:
     format: json
+    # filter=type:Person restricts to authority records for persons; without it
+    # the search also returns corporate bodies, subjects and places, none of
+    # which the adapter is built to ingest.
+    filter: "type:Person"
   auth: none
-  size_estimate: a few KB per authority record
+  size_estimate: a few KB per search page
   refresh: continuous
+  # Adapter-side defaults, read by the adapter (not by the probe).
+  size: 10
+  timeout_seconds: 30
+  retries: 1
+  delay_seconds: 0.5
+
 coverage:
   dates: all (authority records for persons, corporate bodies, subjects, places)
   places: Germany, Austria, Switzerland; worldwide for international figures
-  entities: [authority_record]
+  entities: [person]
+
 licence:
+  # GND data is CC0. The Deutsche Nationalbibliothek dedicates the GND to the
+  # public domain; the lobid-gnd API serves it under the same terms (the
+  # describedBy.license field on every record points at CC0-1.0). The adapter
+  # records the GND id so the citation points at the authority record.
   status: open
   id: CC0-1.0
   url: https://creativecommons.org/publicdomain/zero/1.0/
   note: >-
-    GND data is CC0. The Deutsche Nationalbibliothek dedicates the GND to the
-    public domain; the adapter records the GND id so the citation points at the
-    authority record.
+    GND data is CC0. The adapter does not vendor the data — it records the GND
+    id and the dates the authority file carries, and the citation points at
+    https://d-nb.info/gnd/<gnd_id> so a reader can verify the claim against
+    the source.
+
 schema:
   entity:
     - {name: gnd_id, type: string}
     - {name: preferred_name, type: string}
-    - {name: variant_names, type: string}
     - {name: date_of_birth, type: string}
     - {name: date_of_death, type: string}
-    - {name: profession_or_occupation, type: string}
-    - {name: place_of_birth, type: string}
-    - {name: place_of_death, type: string}
-    - {name: biography, type: string}
-    - {name: gnd_url, type: string}
-  # Dates are often partial (year only, or "ca. 1820"); the fields stay strings
-  # so the adapter does not have to invent a day.
+  # The predicate the adapter emits for a birth/death claim, and the method
+  # label recorded on the assertion.
+  birth_predicate: birth_date
+  death_predicate: death_date
+  confidence: asserted
+  method: gnd_authority_lookup
+  # The identifier scheme written to person_identifier.
+  identifier_scheme: gnd
+  # URL template for the clickable citation target. The adapter substitutes
+  # {gnd_id} with the actual identifier.
+  record_url_template: "https://d-nb.info/gnd/{gnd_id}"
+
 joins:
-  - target: gedcom
+  - target: person
     via: >-
-      name + date of birth/death + place. Never automatic: a person_link row
-      records the equivalence and names who asserted it.
+      name + date of birth/death. A name match against an authority record is a
+      CANDIDATE, not a fact — the adapter writes a person_identifier row and
+      birth/death assertions attributed to GND, but it does NOT write a
+      person_link row. A human decides the equivalence via `genealogy decide`.
+
 provenance:
   required: true
   record_pointer: GND URL (https://d-nb.info/gnd/<gnd_id>), carried as the
-    assertion's source_record_id so the citation is clickable
+    assertion's source_record_id so the citation is clickable.

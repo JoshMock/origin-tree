@@ -1,0 +1,995 @@
+{
+  "@context" : "https://lobid.org/gnd/context.jsonld",
+  "id" : "https://lobid.org/gnd/search?q=Waugh&format=json&size=3&filter=type:Person",
+  "totalItems" : 126,
+  "member" : [ {
+    "professionOrOccupation" : [ {
+      "id" : "https://d-nb.info/gnd/4423722-4",
+      "label" : "Literaturwissenschaftlerin"
+    }, {
+      "id" : "https://d-nb.info/gnd/7539216-1",
+      "label" : "Anglistin"
+    } ],
+    "gender" : [ {
+      "id" : "https://d-nb.info/standards/vocab/gnd/gender#notKnown",
+      "label" : "Unbekannt"
+    } ],
+    "dateOfBirth" : [ "1956" ],
+    "type" : [ "AuthorityResource", "DifferentiatedPerson", "Person" ],
+    "@context" : "https://lobid.org/gnd/context.jsonld",
+    "geographicAreaCode" : [ {
+      "id" : "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XA-GB",
+      "label" : "Großbritannien"
+    } ],
+    "biographicalOrHistoricalInformation" : [ "Professor of English an der Durham University; Ph. D. von der University of Birmingham; Fellow of the British Academy" ],
+    "describedBy" : {
+      "descriptionLevel" : {
+        "id" : "https://d-nb.info/standards/vocab/gnd/description-level#3",
+        "label" : "Katalogisierungslevel 3"
+      },
+      "dctCreator" : {
+        "id" : "https://ld.zdb-services.de/resource/organisations/DE-21",
+        "label" : "https://ld.zdb-services.de/resource/organisations/DE-21"
+      },
+      "license" : {
+        "id" : "http://creativecommons.org/publicdomain/zero/1.0/",
+        "label" : "http://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "dateModified" : "2020-09-08T15:53:34.000",
+      "id" : "https://d-nb.info/gnd/1217289631/about",
+      "maintainer" : {
+        "id" : "https://ld.zdb-services.de/resource/organisations/DE-576",
+        "label" : "https://ld.zdb-services.de/resource/organisations/DE-576"
+      }
+    },
+    "gndIdentifier" : "1217289631",
+    "id" : "https://d-nb.info/gnd/1217289631",
+    "preferredName" : "Waugh, Patricia",
+    "preferredNameEntityForThePerson" : {
+      "forename" : [ "Patricia" ],
+      "surname" : [ "Waugh" ]
+    },
+    "sameAs" : [ {
+      "collection" : {
+        "name" : "Bibliothèque nationale de France",
+        "icon" : "https://www.bnf.fr/themes/custom/bnfsi/favicon.ico",
+        "publisher" : "Bibliothèque nationale de France",
+        "id" : "http://www.wikidata.org/entity/Q19938912",
+        "abbr" : "BNF"
+      },
+      "id" : "http://catalogue.bnf.fr/ark:/12148/cb12053506n"
+    }, {
+      "id" : "http://id.loc.gov/rwo/agents/n84028301",
+      "collection" : {
+        "icon" : "http://www.loc.gov/favicon.ico",
+        "name" : "NACO Authority File",
+        "publisher" : "Library of Congress",
+        "id" : "http://www.wikidata.org/entity/Q13219454",
+        "abbr" : "LC"
+      }
+    }, {
+      "id" : "http://viaf.org/viaf/85252870",
+      "collection" : {
+        "icon" : "http://viaf.org/viaf/images/viaf.ico",
+        "name" : "Virtual International Authority File (VIAF)",
+        "publisher" : "OCLC",
+        "id" : "http://www.wikidata.org/entity/Q54919",
+        "abbr" : "VIAF"
+      }
+    }, {
+      "id" : "http://www.wikidata.org/entity/Q7145888",
+      "collection" : {
+        "icon" : "https://www.wikidata.org/static/favicon/wikidata.ico",
+        "name" : "Wikidata",
+        "publisher" : "Wikimedia Foundation Inc.",
+        "id" : "http://www.wikidata.org/entity/Q2013",
+        "abbr" : "WIKIDATA"
+      }
+    }, {
+      "collection" : {
+        "name" : "Gemeinsame Normdatei (GND) im Katalog der Deutschen Nationalbibliothek",
+        "icon" : "https://www.dnb.de/SiteGlobals/Frontend/DNBWeb/Images/favicon.png?__blob=normal&v=4",
+        "publisher" : "Deutsche Nationalbibliothek",
+        "id" : "http://www.wikidata.org/entity/Q36578",
+        "abbr" : "DNB"
+      },
+      "id" : "https://d-nb.info/gnd/1217289631/about"
+    }, {
+      "collection" : {
+        "name" : "Wikipedia (English)",
+        "icon" : "https://en.wikipedia.org/static/favicon/wikipedia.ico",
+        "publisher" : "Wikimedia Foundation Inc.",
+        "id" : "http://www.wikidata.org/entity/Q328",
+        "abbr" : "enwiki"
+      },
+      "id" : "https://en.wikipedia.org/wiki/Patricia_Waugh"
+    }, {
+      "id" : "https://isni.org/isni/0000000109213107",
+      "collection" : {
+        "id" : "https://isni.org"
+      }
+    } ]
+  }, {
+    "professionOrOccupation" : [ {
+      "id" : "https://d-nb.info/gnd/4172628-5",
+      "label" : "Opernsängerin"
+    } ],
+    "placeOfBirthAsLiteral" : [ "Newcastle/Sydney" ],
+    "gender" : [ {
+      "id" : "https://d-nb.info/standards/vocab/gnd/gender#female",
+      "label" : "Weiblich"
+    } ],
+    "dateOfBirth" : [ "1947-06-29" ],
+    "type" : [ "DifferentiatedPerson", "Person", "AuthorityResource" ],
+    "@context" : "https://lobid.org/gnd/context.jsonld",
+    "geographicAreaCode" : [ {
+      "id" : "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XE-AU",
+      "label" : "Australien"
+    } ],
+    "describedBy" : {
+      "descriptionLevel" : {
+        "id" : "https://d-nb.info/standards/vocab/gnd/description-level#4",
+        "label" : "Katalogisierungslevel 4"
+      },
+      "dctCreator" : {
+        "id" : "https://ld.zdb-services.de/resource/organisations/DE-1",
+        "label" : "https://ld.zdb-services.de/resource/organisations/DE-1"
+      },
+      "license" : {
+        "id" : "http://creativecommons.org/publicdomain/zero/1.0/",
+        "label" : "http://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "dateModified" : "2024-09-28T20:31:51.000",
+      "id" : "https://d-nb.info/gnd/1330647904/about",
+      "maintainer" : {
+        "id" : "https://ld.zdb-services.de/resource/organisations/DE-1",
+        "label" : "https://ld.zdb-services.de/resource/organisations/DE-1"
+      }
+    },
+    "gndIdentifier" : "1330647904",
+    "id" : "https://d-nb.info/gnd/1330647904",
+    "preferredName" : "Waugh, Irene",
+    "preferredNameEntityForThePerson" : {
+      "forename" : [ "Irene" ],
+      "surname" : [ "Waugh" ]
+    },
+    "sameAs" : [ {
+      "collection" : {
+        "name" : "Gemeinsame Normdatei (GND) im Katalog der Deutschen Nationalbibliothek",
+        "icon" : "https://www.dnb.de/SiteGlobals/Frontend/DNBWeb/Images/favicon.png?__blob=normal&v=4",
+        "publisher" : "Deutsche Nationalbibliothek",
+        "id" : "http://www.wikidata.org/entity/Q36578",
+        "abbr" : "DNB"
+      },
+      "id" : "https://d-nb.info/gnd/1330647904/about"
+    } ]
+  }, {
+    "professionOrOccupation" : [ {
+      "id" : "https://d-nb.info/gnd/4053309-8",
+      "label" : "Schriftsteller"
+    } ],
+    "gender" : [ {
+      "id" : "https://d-nb.info/standards/vocab/gnd/gender#notKnown",
+      "label" : "Unbekannt"
+    } ],
+    "dateOfDeath" : [ "1890" ],
+    "dateOfBirth" : [ "1817" ],
+    "type" : [ "DifferentiatedPerson", "Person", "AuthorityResource" ],
+    "@context" : "https://lobid.org/gnd/context.jsonld",
+    "gndSubjectCategory" : [ {
+      "id" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#12.2p",
+      "label" : "Personen zu Literaturgeschichte (Schriftsteller)"
+    } ],
+    "oldAuthorityNumber" : [ "(DE-588a)119222434", "(DE-588c)4367037-4" ],
+    "geographicAreaCode" : [ {
+      "id" : "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XA-GB",
+      "label" : "Großbritannien"
+    } ],
+    "biographicalOrHistoricalInformation" : [ "Engl. Schriftsteller" ],
+    "describedBy" : {
+      "descriptionLevel" : {
+        "id" : "https://d-nb.info/standards/vocab/gnd/description-level#1",
+        "label" : "Katalogisierungslevel 1"
+      },
+      "dctCreator" : {
+        "id" : "https://ld.zdb-services.de/resource/organisations/DE-386",
+        "label" : "https://ld.zdb-services.de/resource/organisations/DE-386"
+      },
+      "license" : {
+        "id" : "http://creativecommons.org/publicdomain/zero/1.0/",
+        "label" : "http://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "dateModified" : "2024-04-18T18:45:02.000",
+      "id" : "https://d-nb.info/gnd/119222434/about",
+      "maintainer" : {
+        "id" : "https://ld.zdb-services.de/resource/organisations/DE-576",
+        "label" : "https://ld.zdb-services.de/resource/organisations/DE-576"
+      }
+    },
+    "gndIdentifier" : "119222434",
+    "id" : "https://d-nb.info/gnd/119222434",
+    "preferredName" : "Waugh, Edwin",
+    "preferredNameEntityForThePerson" : {
+      "forename" : [ "Edwin" ],
+      "surname" : [ "Waugh" ]
+    },
+    "sameAs" : [ {
+      "id" : "http://id.loc.gov/rwo/agents/n86143207",
+      "collection" : {
+        "icon" : "http://www.loc.gov/favicon.ico",
+        "name" : "NACO Authority File",
+        "publisher" : "Library of Congress",
+        "id" : "http://www.wikidata.org/entity/Q13219454",
+        "abbr" : "LC"
+      }
+    }, {
+      "id" : "http://viaf.org/viaf/94145857936423021918",
+      "collection" : {
+        "icon" : "http://viaf.org/viaf/images/viaf.ico",
+        "name" : "Virtual International Authority File (VIAF)",
+        "publisher" : "OCLC",
+        "id" : "http://www.wikidata.org/entity/Q54919",
+        "abbr" : "VIAF"
+      }
+    }, {
+      "id" : "http://www.wikidata.org/entity/Q5346908",
+      "collection" : {
+        "icon" : "https://www.wikidata.org/static/favicon/wikidata.ico",
+        "name" : "Wikidata",
+        "publisher" : "Wikimedia Foundation Inc.",
+        "id" : "http://www.wikidata.org/entity/Q2013",
+        "abbr" : "WIKIDATA"
+      }
+    }, {
+      "collection" : {
+        "name" : "Gemeinsame Normdatei (GND) im Katalog der Deutschen Nationalbibliothek",
+        "icon" : "https://www.dnb.de/SiteGlobals/Frontend/DNBWeb/Images/favicon.png?__blob=normal&v=4",
+        "publisher" : "Deutsche Nationalbibliothek",
+        "id" : "http://www.wikidata.org/entity/Q36578",
+        "abbr" : "DNB"
+      },
+      "id" : "https://d-nb.info/gnd/119222434/about"
+    }, {
+      "collection" : {
+        "name" : "Wikipedia (English)",
+        "icon" : "https://en.wikipedia.org/static/favicon/wikipedia.ico",
+        "publisher" : "Wikimedia Foundation Inc.",
+        "id" : "http://www.wikidata.org/entity/Q328",
+        "abbr" : "enwiki"
+      },
+      "id" : "https://en.wikipedia.org/wiki/Edwin_Waugh"
+    }, {
+      "id" : "https://isni.org/isni/0000000083645082",
+      "collection" : {
+        "id" : "https://isni.org"
+      }
+    }, {
+      "collection" : {
+        "name" : "Deutsche Digitale Bibliothek",
+        "icon" : "https://www.deutsche-digitale-bibliothek.de/favicon.ico",
+        "publisher" : "Deutsche Digitale Bibliothek",
+        "id" : "http://www.wikidata.org/entity/Q621630",
+        "abbr" : "DDB"
+      },
+      "id" : "https://www.deutsche-digitale-bibliothek.de/person/gnd/119222434"
+    } ],
+    "depiction" : [ {
+      "copyrighted" : false,
+      "license" : [ {
+        "attributionRequired" : false,
+        "name" : "Public Domain",
+        "id" : "https://creativecommons.org/publicdomain/mark/1.0/",
+        "abbr" : "PD"
+      } ],
+      "thumbnail" : "https://commons.wikimedia.org/wiki/Special:FilePath/Edwin%20Waugh%2C%20by%20William%20Percy.jpg?width=270",
+      "creatorName" : [ "Creator:William Percy" ],
+      "publisher" : "Wikimedia Commons",
+      "id" : "https://commons.wikimedia.org/wiki/Special:FilePath/Edwin%20Waugh%2C%20by%20William%20Percy.jpg",
+      "creditText" : [ "Manchester Art Gallery" ],
+      "url" : "https://commons.wikimedia.org/wiki/File:Edwin%20Waugh%2C%20by%20William%20Percy.jpg?uselang=de"
+    } ]
+  } ],
+  "aggregation" : {
+    "gndSubjectCategory.id" : [ {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#12.2p",
+      "label" : "Personen zu Literaturgeschichte (Schriftsteller)",
+      "doc_count" : 10
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#13.4p",
+      "label" : "Personen zu Malerei, Zeichnung, Grafik",
+      "doc_count" : 6
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#31.3p",
+      "label" : "Personen zu Architektur, Bautechnik",
+      "doc_count" : 3
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#13.1bp",
+      "label" : "Personen zu Kunstwissenschaft, Kunsthistoriker",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#13.5p",
+      "label" : "Personen zu Fotografie",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#15.3p",
+      "label" : "Personen zu Film",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#16.1p",
+      "label" : "Personen der Geschichtswissenschaft (Historiker, Archäologen)",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#27.20p",
+      "label" : "Personen zu Medizin, Tiermedizin",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#00p",
+      "label" : "Sachlich nicht klassifizierbare Personen",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#10.11p",
+      "label" : "Personen zu Betriebswirtschaftslehre",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#13.2p",
+      "label" : "Personen zu Plastik",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#13.6p",
+      "label" : "Personen zu Kunsthandwerk",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#15.1p",
+      "label" : "Personen zu Theater, Tanz",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#16.5p",
+      "label" : "Personen der Geschichte (Politiker und historische Persönlichkeiten)",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#19.2p",
+      "label" : "Personen zu Geodäsie, Kartografie",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#2.3p",
+      "label" : "Personen zu Presse",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#32.10p",
+      "label" : "Personen zu Landwirtschaft, Garten",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/gnd-sc#8.4p",
+      "label" : "Personen zu politischer Theorie, Militär",
+      "doc_count" : 1
+    } ],
+    "professionOrOccupation.id" : [ {
+      "key" : "https://d-nb.info/gnd/4053309-8",
+      "label" : "Schriftsteller",
+      "doc_count" : 8
+    }, {
+      "key" : "https://d-nb.info/gnd/4053311-6",
+      "label" : "Schriftstellerin",
+      "doc_count" : 7
+    }, {
+      "key" : "https://d-nb.info/gnd/4003982-1",
+      "label" : "Autor",
+      "doc_count" : 5
+    }, {
+      "key" : "https://d-nb.info/gnd/4028781-6",
+      "label" : "Journalist",
+      "doc_count" : 5
+    }, {
+      "key" : "https://d-nb.info/gnd/4002844-6",
+      "label" : "Architekt",
+      "doc_count" : 3
+    }, {
+      "key" : "https://d-nb.info/gnd/4025098-2",
+      "label" : "Historiker",
+      "doc_count" : 3
+    }, {
+      "key" : "https://d-nb.info/gnd/4040841-3",
+      "label" : "Musiker",
+      "doc_count" : 3
+    }, {
+      "key" : "https://d-nb.info/gnd/4258697-5",
+      "label" : "Autorin",
+      "doc_count" : 3
+    }, {
+      "key" : "https://d-nb.info/gnd/7539216-1",
+      "label" : "Anglistin",
+      "doc_count" : 3
+    }, {
+      "key" : "https://d-nb.info/gnd/4025243-7",
+      "label" : "Hochschullehrer",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/gnd/4035097-6",
+      "label" : "Lehrerin",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/gnd/4045893-3",
+      "label" : "Fotograf",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/gnd/4067303-0",
+      "label" : "Zahnarzt",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/gnd/4142462-1",
+      "label" : "Anglist",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/gnd/4167889-8",
+      "label" : "Literaturwissenschaftler",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/gnd/4205482-5",
+      "label" : "Stuntman",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/gnd/4362368-2",
+      "label" : "Linguistin",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/gnd/4454346-3",
+      "label" : "Illustratorin",
+      "doc_count" : 2
+    }, {
+      "key" : "https://d-nb.info/gnd/102502835X",
+      "label" : "Altertumswissenschaftlerin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4009836-9",
+      "label" : "Chemiker",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4013565-2",
+      "label" : "Editor",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4020486-8",
+      "label" : "Geschäftsführer",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4029050-5",
+      "label" : "Jurist",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4035088-5",
+      "label" : "Lehrer",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4037215-7",
+      "label" : "Maler",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4037223-6",
+      "label" : "Malerin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4044300-0",
+      "label" : "Pädagoge",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4045790-4",
+      "label" : "Philosoph",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4046517-2",
+      "label" : "Politiker",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4047701-0",
+      "label" : "Psychologe",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4048755-6",
+      "label" : "Rechtsanwalt",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4049923-6",
+      "label" : "Richter",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4052154-0",
+      "label" : "Schauspieler",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4055930-0",
+      "label" : "Soziologe",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4059756-8",
+      "label" : "Theologe",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4061414-1",
+      "label" : "Übersetzer",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4066500-8",
+      "label" : "Wirtschaftsprüfer",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4066533-1",
+      "label" : "Wirtschaftswissenschaftler",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4124099-6",
+      "label" : "Sänger",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4130076-2",
+      "label" : "Juristin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4130948-0",
+      "label" : "Buchhändler",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4131695-2",
+      "label" : "Architektin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4137045-4",
+      "label" : "Berufskraftfahrer",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4139550-5",
+      "label" : "Bildhauer",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4142642-3",
+      "label" : "Anthropologe",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4145258-6",
+      "label" : "Bibliothekar",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4151815-9",
+      "label" : "Elektroingenieur",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4153098-6",
+      "label" : "Ethnologe",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4153179-6",
+      "label" : "Schauspielerin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4156667-1",
+      "label" : "Geodät",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4165775-5",
+      "label" : "Kritiker",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4166042-0",
+      "label" : "Kunstsammler",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4166630-6",
+      "label" : "Landschaftsarchitekt",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4167874-6",
+      "label" : "Literaturkritiker",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4168391-2",
+      "label" : "Lyriker",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4172628-5",
+      "label" : "Opernsängerin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4175053-6",
+      "label" : "Politologe",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4176224-1",
+      "label" : "Psychologin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4176310-5",
+      "label" : "Publizist",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4182496-9",
+      "label" : "Sportwissenschaftler",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4200345-3",
+      "label" : "Zeichner",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4252788-0",
+      "label" : "Mathematikerin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4322831-8",
+      "label" : "Slawist",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4332106-9",
+      "label" : "Antiquar",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4333423-4",
+      "label" : "Historikerin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4333843-4",
+      "label" : "Satiriker",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4352842-9",
+      "label" : "Methodist",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4361365-2",
+      "label" : "Archäologin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4376263-3",
+      "label" : "Amerikanist",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4423722-4",
+      "label" : "Literaturwissenschaftlerin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4428190-0",
+      "label" : "Regieassistent",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4571978-0",
+      "label" : "Kunstsammlerin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4642727-2",
+      "label" : "Comiczeichner",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4664235-3",
+      "label" : "Generalmajor",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/4997034-3",
+      "label" : "Jugendbuchautorin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/7554804-5",
+      "label" : "Kartenlegerin",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/gnd/7611164-7",
+      "label" : "Filmwissenschaftler",
+      "doc_count" : 1
+    } ],
+    "geographicAreaCode.id" : [ {
+      "key" : "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XD-US",
+      "label" : "USA",
+      "doc_count" : 42
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XA-GB",
+      "label" : "Großbritannien",
+      "doc_count" : 41
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/geographic-area-code#ZZ",
+      "label" : "Land unbekannt",
+      "doc_count" : 17
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XD-CA",
+      "label" : "Kanada",
+      "doc_count" : 4
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XE-AU",
+      "label" : "Australien",
+      "doc_count" : 3
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XA-DE",
+      "label" : "Deutschland",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XA-NL",
+      "label" : "Niederlande",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XD-VE",
+      "label" : "Venezuela",
+      "doc_count" : 1
+    }, {
+      "key" : "https://d-nb.info/standards/vocab/gnd/geographic-area-code#XE-NZ",
+      "label" : "Neuseeland",
+      "doc_count" : 1
+    } ],
+    "dateOfBirth" : [ {
+      "key" : "1942",
+      "label" : "1942",
+      "doc_count" : 3
+    }, {
+      "key" : "1810",
+      "label" : "1810",
+      "doc_count" : 2
+    }, {
+      "key" : "1884",
+      "label" : "1884",
+      "doc_count" : 2
+    }, {
+      "key" : "1896",
+      "label" : "1896",
+      "doc_count" : 2
+    }, {
+      "key" : "1929",
+      "label" : "1929",
+      "doc_count" : 2
+    }, {
+      "key" : "1940",
+      "label" : "1940",
+      "doc_count" : 2
+    }, {
+      "key" : "1943",
+      "label" : "1943",
+      "doc_count" : 2
+    }, {
+      "key" : "1944",
+      "label" : "1944",
+      "doc_count" : 2
+    }, {
+      "key" : "1948",
+      "label" : "1948",
+      "doc_count" : 2
+    }, {
+      "key" : "1956",
+      "label" : "1956",
+      "doc_count" : 2
+    }, {
+      "key" : "1959",
+      "label" : "1959",
+      "doc_count" : 2
+    }, {
+      "key" : "1965",
+      "label" : "1965",
+      "doc_count" : 2
+    }, {
+      "key" : "1788",
+      "label" : "1788",
+      "doc_count" : 1
+    }, {
+      "key" : "1809",
+      "label" : "1809",
+      "doc_count" : 1
+    }, {
+      "key" : "1817",
+      "label" : "1817",
+      "doc_count" : 1
+    }, {
+      "key" : "1842-03-07",
+      "label" : "1842-03-07",
+      "doc_count" : 1
+    }, {
+      "key" : "1843",
+      "label" : "1843",
+      "doc_count" : 1
+    }, {
+      "key" : "1846-10-24",
+      "label" : "1846-10-24",
+      "doc_count" : 1
+    }, {
+      "key" : "1857-10-24",
+      "label" : "1857-10-24",
+      "doc_count" : 1
+    }, {
+      "key" : "1861",
+      "label" : "1861",
+      "doc_count" : 1
+    }, {
+      "key" : "1866-08-27",
+      "label" : "1866-08-27",
+      "doc_count" : 1
+    }, {
+      "key" : "1868-09-01",
+      "label" : "1868-09-01",
+      "doc_count" : 1
+    }, {
+      "key" : "1869",
+      "label" : "1869",
+      "doc_count" : 1
+    }, {
+      "key" : "1872",
+      "label" : "1872",
+      "doc_count" : 1
+    }, {
+      "key" : "1877",
+      "label" : "1877",
+      "doc_count" : 1
+    }, {
+      "key" : "1878-09-11",
+      "label" : "1878-09-11",
+      "doc_count" : 1
+    }, {
+      "key" : "1879",
+      "label" : "1879",
+      "doc_count" : 1
+    }, {
+      "key" : "1881",
+      "label" : "1881",
+      "doc_count" : 1
+    }, {
+      "key" : "1881-07-31",
+      "label" : "1881-07-31",
+      "doc_count" : 1
+    }, {
+      "key" : "1892",
+      "label" : "1892",
+      "doc_count" : 1
+    }, {
+      "key" : "1894",
+      "label" : "1894",
+      "doc_count" : 1
+    }, {
+      "key" : "1898",
+      "label" : "1898",
+      "doc_count" : 1
+    }, {
+      "key" : "1898-07-08",
+      "label" : "1898-07-08",
+      "doc_count" : 1
+    }, {
+      "key" : "1903",
+      "label" : "1903",
+      "doc_count" : 1
+    }, {
+      "key" : "1903-10-28",
+      "label" : "1903-10-28",
+      "doc_count" : 1
+    }, {
+      "key" : "1904",
+      "label" : "1904",
+      "doc_count" : 1
+    }, {
+      "key" : "1907",
+      "label" : "1907",
+      "doc_count" : 1
+    }, {
+      "key" : "1907-03-22",
+      "label" : "1907-03-22",
+      "doc_count" : 1
+    }, {
+      "key" : "1912-02-17",
+      "label" : "1912-02-17",
+      "doc_count" : 1
+    }, {
+      "key" : "1918",
+      "label" : "1918",
+      "doc_count" : 1
+    }, {
+      "key" : "1920",
+      "label" : "1920",
+      "doc_count" : 1
+    }, {
+      "key" : "1922",
+      "label" : "1922",
+      "doc_count" : 1
+    }, {
+      "key" : "1926",
+      "label" : "1926",
+      "doc_count" : 1
+    }, {
+      "key" : "1926-10-22",
+      "label" : "1926-10-22",
+      "doc_count" : 1
+    }, {
+      "key" : "1929-10-12",
+      "label" : "1929-10-12",
+      "doc_count" : 1
+    }, {
+      "key" : "1932",
+      "label" : "1932",
+      "doc_count" : 1
+    }, {
+      "key" : "1934",
+      "label" : "1934",
+      "doc_count" : 1
+    }, {
+      "key" : "1935",
+      "label" : "1935",
+      "doc_count" : 1
+    }, {
+      "key" : "1936",
+      "label" : "1936",
+      "doc_count" : 1
+    }, {
+      "key" : "1939-11-17",
+      "label" : "1939-11-17",
+      "doc_count" : 1
+    }, {
+      "key" : "1941",
+      "label" : "1941",
+      "doc_count" : 1
+    }, {
+      "key" : "1945",
+      "label" : "1945",
+      "doc_count" : 1
+    }, {
+      "key" : "1947-01-05",
+      "label" : "1947-01-05",
+      "doc_count" : 1
+    }, {
+      "key" : "1947-06-29",
+      "label" : "1947-06-29",
+      "doc_count" : 1
+    }, {
+      "key" : "1948-04-16",
+      "label" : "1948-04-16",
+      "doc_count" : 1
+    }, {
+      "key" : "1950",
+      "label" : "1950",
+      "doc_count" : 1
+    }, {
+      "key" : "1955",
+      "label" : "1955",
+      "doc_count" : 1
+    }, {
+      "key" : "1961-09-26",
+      "label" : "1961-09-26",
+      "doc_count" : 1
+    }, {
+      "key" : "1963",
+      "label" : "1963",
+      "doc_count" : 1
+    }, {
+      "key" : "1963-12-30",
+      "label" : "1963-12-30",
+      "doc_count" : 1
+    }, {
+      "key" : "1967",
+      "label" : "1967",
+      "doc_count" : 1
+    }, {
+      "key" : "1968-02-20",
+      "label" : "1968-02-20",
+      "doc_count" : 1
+    }, {
+      "key" : "1970",
+      "label" : "1970",
+      "doc_count" : 1
+    }, {
+      "key" : "1976",
+      "label" : "1976",
+      "doc_count" : 1
+    }, {
+      "key" : "1977",
+      "label" : "1977",
+      "doc_count" : 1
+    }, {
+      "key" : "1978",
+      "label" : "1978",
+      "doc_count" : 1
+    }, {
+      "key" : "1984",
+      "label" : "1984",
+      "doc_count" : 1
+    }, {
+      "key" : "1990",
+      "label" : "1990",
+      "doc_count" : 1
+    } ],
+    "type" : [ {
+      "key" : "DifferentiatedPerson",
+      "label" : "Individualisierte Person",
+      "doc_count" : 126
+    }, {
+      "key" : "Person",
+      "label" : "Person",
+      "doc_count" : 126
+    } ]
+  }
+}
