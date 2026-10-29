@@ -59,6 +59,22 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
   commit. It is the first thing a stranger reads and the only place the state of the repo
   is stated in one page. A stale README is a wrong README, and it is worse than no README
   because it is trusted.
+- **A branch merged into `main` is deleted, locally and remotely, in the session it is
+  noticed.** Not kept "in case": the commits are on `main`, and a branch list where merged
+  and live work look alike is a list nobody reads. Two traps, both of which have cost a
+  session here:
+  - **A squash-merged branch reads as unmerged.** Its commits are not ancestors of `main`
+    even though its content is all on `main`, so `git merge-base --is-ancestor` says no and
+    every ancestor-based command agrees with it. Confirm by checking the files themselves.
+  - **A branch checked out in a linked worktree cannot be deleted.** It shows as `+` in
+    `git branch` and is listed by `git worktree list`; the worktree has to go first. Never
+    remove a worktree holding uncommitted or unmerged state - report it and let Josh
+    decide, because it may be salvageable work rather than leftovers. A branch held open
+    that way is a **known exception to this rule, not an oversight**: it stays until Josh
+    rules on the worktree, and it is named in the report that asks him. A merged branch
+    with a clean worktree, or no worktree at all, is deleted the same session.
+  - `origin/probe` is not a feature branch: it is an orphan with no merge base against
+    `main`, force-pushed nightly by the probe Action. "Merged to main" does not apply to it.
 
 ## Review before you push
 

@@ -98,6 +98,29 @@ def probe(out: Path, dry_run: bool) -> int:
     return 0
 
 
+def backlog(root: Path, probe_index: Path, limit: int | None, method: str | None = None) -> int:
+    """Print the catalogued sources that neither an adapter nor the search engine serves.
+
+    Offline on purpose: the "does the endpoint answer" half of the ranking comes from the
+    probe index the nightly run already writes, so this costs nothing per run and two runs
+    over the same index agree.
+    """
+    from .backlog import build, render
+
+    if not root.exists():
+        print(f"error: {root} does not exist", file=sys.stderr)
+        return 1
+    rows, counts = build(root, Path(__file__).parent, probe_index, method)
+    if not rows:
+        print(
+            f"no backlog: all {counts['total']} manifest(s) are served by an adapter "
+            "or the generic search engine"
+        )
+        return 0
+    print(render(rows, counts, limit))
+    return 0
+
+
 def ingest(gedcom: Path, source_id: str, database: Path) -> int:
     """Load a GEDCOM into the canonical tables, one assertion per fact."""
     if not gedcom.exists():
@@ -900,6 +923,34 @@ def main(argv: list[str] | None = None) -> int:
         help="list what would be probed without making network calls",
     )
 
+    p_backlog = sub.add_parser(
+        "backlog",
+        help="rank catalogued sources that have no adapter and no search block",
+    )
+    p_backlog.add_argument(
+        "--root",
+        type=Path,
+        default=Path("sources"),
+        help="manifest root to read (default: sources)",
+    )
+    p_backlog.add_argument(
+        "--probe",
+        type=Path,
+        default=Path("catalog/index.json"),
+        help="probe index the nightly run wrote (default: catalog/index.json)",
+    )
+    p_backlog.add_argument(
+        "--method",
+        default=None,
+        help="only entries whose manifest declares this acquisition method, e.g. api",
+    )
+    p_backlog.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="show only the top N entries of the ranked list",
+    )
+
     p_ingest = sub.add_parser("ingest", help="load a GEDCOM into the canonical tables")
     p_ingest.add_argument("--gedcom", type=Path, required=True)
     p_ingest.add_argument(
@@ -1130,6 +1181,8 @@ def _dispatch(args, parser) -> int:
         return migrate_database(args.database, args.assignments)
     if args.command == "probe":
         return probe(args.out, args.dry_run)
+    if args.command == "backlog":
+        return backlog(args.root, args.probe, args.limit, args.method)
     if args.command == "ingest":
         return ingest(args.gedcom, args.source_id, args.database)
     if args.command == "person":

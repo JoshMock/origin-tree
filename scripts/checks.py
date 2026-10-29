@@ -800,18 +800,53 @@ def check_search_blocks_declare_contract() -> None:
                     )
 
 
+def _is_pattern_not_path(line: str, match: re.Match[str]) -> bool:
+    """True when a quoted manifest-shaped string is a regex pattern, not a path reference.
+
+    Its own function so the two signals can be tested directly. The check it serves decides
+    whether a module points at a manifest that is really there, so a skip that is too eager
+    costs more than the false failure that prompted it.
+
+    Known limit, deliberately taken: a manifest path written as a raw string
+    (``Path(r"sources/x.yaml")``) is indistinguishable from a pattern by its prefix alone and
+    is treated as one. Nothing in this repo writes a path that way, and the alternative - a
+    skip based on which punctuation characters the path holds - is what let a deleted
+    ``roll(1).yaml`` through. If a raw-string path is ever written here, widen this by
+    requiring a regex construct inside the literal rather than a prefix alone.
+    """
+    quote = line[match.start() : match.start() + 1]
+    if quote in ('"', "'") and line[: match.start()].endswith(("r", "R")):
+        return True
+    return "\\" in match.group(1)
+
+
 def check_manifest_references_exist() -> None:
     """Every manifest path a module or docstring names points at a file that exists.
 
     An adapter's default manifest is a claim that the manifest is there. A rename or a move
     leaves the claim false and the adapter broken at the first invocation, which is usually
     after the commit that broke it.
+
+    A regex that describes manifest paths is not such a claim, so a match is skipped when it
+    is provably a pattern rather than a path. Two signals count as proof, and both are facts
+    about the source line rather than guesses about its contents:
+
+    * the string is a raw literal (``r"sources/...``), which is how a pattern is written;
+    * the matched text contains a backslash, which no manifest path here does and which
+      every regex escape sequence does.
+
+    A path is otherwise taken at face value even when it holds regex punctuation, so a real
+    reference like ``sources/us/land/roll(1).yaml`` is still reported after a rename. An
+    earlier version of this skip rejected any match holding any one regex metacharacter,
+    which let exactly that reference through unnoticed.
     """
     missing: list[str] = []
     for path in _source_files():
         text = path.read_text(encoding="utf-8")
         for lineno, line in enumerate(text.splitlines(), 1):
             for match in MANIFEST_REFERENCE_RE.finditer(line):
+                if _is_pattern_not_path(line, match):
+                    continue
                 target = ROOT / match.group(1)
                 if not target.exists():
                     missing.append(f"{path.name}:{lineno} names {match.group(1)}")

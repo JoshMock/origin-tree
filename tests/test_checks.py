@@ -1,0 +1,94 @@
+"""Tests for the guardrails that review this repo, starting with the manifest-reference one.
+
+A guardrail is a claim that the repo is sound, so a guardrail that silently stops checking
+is worse than no guardrail: it passes and the reader believes it. These tests exist because
+that exact thing nearly shipped - a skip added to silence a false failure was written wide
+enough to swallow a real broken reference too.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import checks  # noqa: E402
+
+
+@pytest.fixture
+def fake_module(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Point the guardrail at a scratch repo containing one module and one manifest."""
+
+    def build(module_text: str, *, manifests: tuple[str, ...] = ()) -> None:
+        src = tmp_path / "src" / "genealogy"
+        src.mkdir(parents=True, exist_ok=True)
+        module = src / "adapter.py"
+        module.write_text(module_text, encoding="utf-8")
+        for relative in manifests:
+            target = tmp_path / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("id: something\n", encoding="utf-8")
+        monkeypatch.setattr(checks, "ROOT", tmp_path)
+        monkeypatch.setattr(checks, "_source_files", lambda: [module])
+
+    return build
+
+
+def test_a_manifest_a_module_names_and_that_exists_passes(fake_module) -> None:
+    fake_module(
+        'MANIFEST = Path("sources/us/land/roll-book.yaml")\n',
+        manifests=("sources/us/land/roll-book.yaml",),
+    )
+    checks.check_manifest_references_exist()
+
+
+def test_a_missing_manifest_is_reported_with_the_module_and_line(fake_module) -> None:
+    fake_module('MANIFEST = Path("sources/us/land/gone.yaml")\n')
+    with pytest.raises(checks.Failure) as excinfo:
+        checks.check_manifest_references_exist()
+    assert "adapter.py:1 names sources/us/land/gone.yaml" in str(excinfo.value)
+
+
+def test_a_raw_string_regex_is_a_pattern_not_a_claim(fake_module) -> None:
+    """The case the skip exists for: code that scans for manifest paths is not naming one."""
+    fake_module('REFERENCE = re.compile(r"sources/[\\w./-]+\\.yaml")\n')
+    checks.check_manifest_references_exist()
+
+
+def test_a_non_raw_regex_with_escapes_is_also_a_pattern(fake_module) -> None:
+    fake_module('REFERENCE = re.compile("sources/[\\\\w./-]+\\\\.yaml")\n')
+    checks.check_manifest_references_exist()
+
+
+def test_a_missing_path_holding_regex_punctuation_is_still_reported(fake_module) -> None:
+    """A real path may contain punctuation that a regex also uses; it is still a path.
+
+    This is the reference an earlier, wider skip let through: it rejected any match holding
+    any single metacharacter, so a module naming a deleted ``roll(1).yaml`` looked clean.
+    """
+    fake_module('MANIFEST = Path("sources/us/land/roll(1).yaml")\n')
+    with pytest.raises(checks.Failure) as excinfo:
+        checks.check_manifest_references_exist()
+    assert "roll(1).yaml" in str(excinfo.value)
+
+
+def test_the_signals_are_a_raw_prefix_or_a_backslash(fake_module) -> None:
+    raw = 'x = re.compile(  r"sources/us/land/roll.yaml" )'
+    assert checks._is_pattern_not_path(raw, checks.MANIFEST_REFERENCE_RE.search(raw)) is True
+
+    escaped = 'x = re.compile("sources/[\\\\w./-]+\\\\.yaml")'
+    assert (
+        checks._is_pattern_not_path(escaped, checks.MANIFEST_REFERENCE_RE.search(escaped)) is True
+    )
+
+    plain = 'MANIFEST = Path("sources/us/land/roll.yaml")'
+    assert checks._is_pattern_not_path(plain, checks.MANIFEST_REFERENCE_RE.search(plain)) is False
+
+
+def test_this_repo_passes_the_guardrail_it_ships() -> None:
+    """Integration, unpatched: the real module set, including the new manifest-path scanner."""
+    checks.check_manifest_references_exist()

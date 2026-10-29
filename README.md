@@ -154,6 +154,17 @@ no search page to probe, so the entry records `unknown` — "nothing to check", 
 claim from `ok`. The overseeing agency's homepage deliberately does not stand in for the endpoint: it
 answers HTTP 200 and holds no records, so declaring it would buy a green badge over an empty source.
 
+The catalog's job is to say where records live; an adapter's job is to read them. `genealogy
+backlog` is what compares the two: it lists every manifest that neither a named adapter nor the
+generic search engine serves — most of them — and ranks those entries in tiers, reading the probe
+index instead of the network so it is free and offline to run. Each entry carries the licence the
+manifest declares, the auth it declares, the acquisition method it declares, and the probe's verdict
+on its declared URL. **The order is a judgement, not a measurement, and it is deliberately
+categorical**: a tier is a category, so there are no weights or thresholds to mistake for findings.
+It also says what it cannot tell you — a probe answers for the URL the manifest declares, and a
+manifest that declares a landing page rather than a data endpoint will answer here without any
+machine-readable endpoint existing. `--method api` narrows to manifests claiming an API.
+
 A tier-2 fetchability probe (`genealogy probe`) HEADs every URL declared in the source manifests
 and writes `catalog/index.json` with a per-source freshness signal. **A GitHub Action runs it every
 night** ([`.github/workflows/probe.yml`](.github/workflows/probe.yml), 06:17 UTC) and publishes the
@@ -277,6 +288,9 @@ uv run genealogy import-package ./derived-package --database fresh.duckdb   # lo
 uv run genealogy probe                              # HEAD every source URL, write catalog/index.json
 uv run genealogy probe --dry-run                    # list what would be probed, no network
 uv run genealogy probe --out catalog/index.json     # override the output path
+uv run genealogy backlog                            # catalogued sources no adapter or search engine serves
+uv run genealogy backlog --method api               # narrow to manifests that declare an API
+uv run genealogy backlog --limit 10                 # the top of the ranked list only
 uv run genealogy schema | head        # the DDL, as text
 uv run genealogy migrate --database genealogy.duckdb        # upgrade an old database in place
 uv run genealogy migrate --database genealogy.duckdb --set record.source_id=legacy-unknown
