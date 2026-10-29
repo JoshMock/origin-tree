@@ -187,6 +187,135 @@ def collect_plan() -> dict:
     }
 
 
+#: The plan section that lists what is waiting on a human. It is the front page of the
+#: dashboard because Josh asked for exactly that: what needs his call, at the top, with the
+#: detail or a link to it - not a task table he has to scan for the word "Josh".
+DECISIONS_HEADING = "## Awaiting a decision from Josh"
+
+#: A judgement is marked as his in the plan's own words. Tight on purpose: "Josh's call" in a
+#: task's leverage column describes a task, not a decision (the performance ceiling said "Josh's
+#: call" for a number he has since set), so only an *unfinished* wait counts, and only on a row
+#: with a task id.
+AWAITING_RE = re.compile(
+    r"awaiting josh|blocked on josh|needs josh|josh decides|josh's review|josh's conclusions",
+    re.I,
+)
+
+WIKI_REPO = PLAN.parent.parent.parent
+
+
+def _github_blob(repo: Path, path: str) -> str | None:
+    """A GitHub URL for a wiki/repo file, or None when there is no link worth giving.
+
+    None means the file is not committed, has uncommitted edits, or is committed but not
+    pushed. A link to a file that is not on the remote 404s for the one reader this page has,
+    so the caller falls back to naming the path instead.
+    """
+    remote = git("-C", str(repo), "remote", "get-url", "origin")
+    match = re.search(r"[:/]([^/:]+)/([^/]+?)(?:\.git)?$", remote)
+    if not match:
+        return None
+    owner, name = match.group(1), match.group(2)
+    tracked = run(["git", "-C", str(repo), "ls-files", "--error-unmatch", path])
+    if tracked[0] != 0:
+        return None
+    if run(["git", "-C", str(repo), "diff", "--quiet", "HEAD", "--", path])[0] != 0:
+        return None
+    branch = git("-C", str(repo), "rev-parse", "--abbrev-ref", "HEAD") or "main"
+    # A failure here means no upstream, and no upstream means nothing is known to be pushed, so
+    # the link would point at a file the remote does not have. Testing the exit code, not the
+    # output: `git rev-list` prints nothing on failure, and empty output read as "no divergence"
+    # would hand out a 404 to the one reader this page has.
+    code, ahead = run(["git", "-C", str(repo), "rev-list", "--count", "@{u}..HEAD"])
+    if code != 0 or ahead.strip() != "0":
+        return None
+    return f"https://github.com/{owner}/{name}/blob/{branch}/{path}"
+
+
+def _where(where: str) -> dict:
+    """Turn a plan cell into something to click or something to run.
+
+    Three shapes are understood, because they are the three the plan actually uses: a command
+    to run, a file to read (linked when it is pushed, named when it is not), and plain prose.
+    """
+    text = where.strip()
+    quoted = re.search(r"`([^`]+)`", text)
+    if quoted:
+        text = quoted.group(1).strip()
+    if text.startswith("genealogy ") or text.startswith("uv run genealogy "):
+        return {"kind": "command", "text": text, "url": None}
+    explicit = re.match(r"^(origin-tree|llm-wiki):(.+)$", text)
+    if explicit:
+        repo = ROOT if explicit.group(1) == "origin-tree" else WIKI_REPO
+        path = explicit.group(2)
+        if (repo / path).is_file():
+            return {"kind": "file", "text": text, "url": _github_blob(repo, path)}
+        return {"kind": "file", "text": text, "url": None}
+    for repo in (WIKI_REPO, ROOT):
+        candidate = repo / text
+        if candidate.exists() and candidate.is_file():
+            return {"kind": "file", "text": text, "url": _github_blob(repo, text)}
+    if re.search(r"\.(md|ya?ml|json|py)$", text):
+        return {"kind": "file", "text": text, "url": None}
+    return {"kind": "prose", "text": text, "url": None}
+
+
+def collect_decisions() -> dict:
+    """What is waiting on Josh: the plan's own list, plus any row that says so but is not in it.
+
+    Two sources on purpose. The section gives the detail and the link; the derived scan is the
+    net under it, so a decision cannot go quiet just by being written in the wrong place - a
+    task row that says "awaiting Josh's review" shows up even when nobody moved it into the
+    list. Nothing here is inferred from mood or wording beyond those markers.
+    """
+    if not PLAN.exists():
+        return {"available": False, "rows": [], "also": [], "count": 0}
+    lines = PLAN.read_text(encoding="utf-8").splitlines()
+
+    rows: list[dict] = []
+    in_section = False
+    for line in lines:
+        if line.startswith("## "):
+            in_section = line.strip() == DECISIONS_HEADING
+            continue
+        if not in_section or not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 5 or not re.match(r"^D\d+$", cells[0]):
+            continue
+        rows.append(
+            {
+                "id": cells[0],
+                "title": _strip_links(cells[1]),
+                "detail": _strip_links(cells[2]),
+                "where": _where(cells[3]),
+                "since": cells[4],
+            }
+        )
+
+    named = " ".join(row["title"] + " " + row["detail"] for row in rows)
+    # Task ids are read only where the table writes them, as "task 2.19". Matching any dotted
+    # number instead would treat a licence version ("CC BY-NC-ND 2.0") as a task reference and
+    # could hide a real pending row from the net below.
+    named_ids = set(re.findall(r"task (\d+(?:\.\d+)?)", named, re.I))
+    also: list[dict] = []
+    for line in lines:
+        if not line.startswith("|") or not AWAITING_RE.search(line):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 2:
+            continue
+        task = cells[0]
+        if not re.match(r"^\d+(?:\.\d+)?$", task):
+            continue
+        if _strip_links(cells[-1]).lower().startswith("done"):
+            continue
+        if task in named_ids:
+            continue
+        also.append({"id": task, "text": _strip_links(cells[1])})
+    return {"available": True, "rows": rows, "also": also, "count": len(rows)}
+
+
 def _load_yaml(path: Path):
     """Parse one manifest, or return a string saying why it could not be parsed."""
     try:
@@ -322,6 +451,7 @@ def collect(fast: bool = False) -> dict:
         "repo": str(ROOT),
         "git": collect_git(),
         "plan": collect_plan(),
+        "decisions": collect_decisions(),
         "sources": collect_sources(),
         "adapters": collect_adapters(),
         "probe": collect_probe(),
@@ -360,6 +490,15 @@ tr:last-child td{border-bottom:0}
 ul{margin:6px 0 0;padding-left:18px}
 li{margin:2px 0}
 .done td{color:#6c7f93}
+.ask{border-color:#6b5320;background:#161320}
+.askhead{margin:0 0 8px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.askrow{padding:9px 0;border-top:1px solid #2a2438}
+.askrow:first-of-type{border-top:0}
+.asktitle{display:flex;gap:7px;align-items:baseline;margin:0 0 3px}
+.asktitle b{font-size:14px}
+.askbody{color:#c3cfdd;font-size:13px;margin:0 0 5px}
+.askwhere{font-size:12px}
+.askalso{margin-top:9px;padding-top:8px;border-top:1px solid #2a2438}
 .note{color:#93a7bd;font-size:12px}
 .trunc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 """
@@ -415,6 +554,46 @@ def render(data: dict) -> str:
 <header><h1>Origin Tree <span class="sha">{esc(git_["branch"])} @ {esc(git_["commit"])}</span></h1>
 <div class="sub">{esc(git_["subject"])} · built {esc(data["generated_at"])}</div></header>"""
     )
+
+    add("<h2>Awaiting your call</h2>")
+    decisions = data.get("decisions") or {"available": True, "rows": [], "also": [], "count": 0}
+    if decisions["rows"]:
+        add(
+            f'<div class="card ask"><div class="askhead">{pill(str(decisions["count"]), "warn")}'
+            '<span class="note">These are judgements, not tasks: nothing here moves without you.'
+            " Answered rows leave this list.</span></div>"
+        )
+        for row in decisions["rows"]:
+            where = row["where"]
+            if where["kind"] == "command":
+                target = f'<span class="mono">run: {esc(where["text"])}</span>'
+            elif where["url"]:
+                target = f'<a href="{esc(where["url"])}">read the detail: {esc(where["text"])}</a>'
+            elif where["kind"] == "file":
+                target = f'<span class="mono">read: {esc(where["text"])}</span>'
+            else:
+                target = f'<span class="mono">{esc(where["text"])}</span>'
+            add(
+                f'<div class="askrow"><div class="asktitle">{pill(row["id"], "mute")}'
+                f"<b>{esc(row['title'])}</b></div>"
+                f'<div class="askbody">{esc(row["detail"])}</div>'
+                f'<div class="askwhere">{target}'
+                f'<span class="note"> · waiting since {esc(row["since"])}</span></div></div>'
+            )
+        if decisions["also"]:
+            add(
+                '<div class="askalso"><div class="note">Also written as waiting on you in the task list,'
+                " but not in the list above:</div><ul>"
+            )
+            for item in decisions["also"]:
+                add(f"<li><b>{esc(item['id'])}</b> {esc(item['text'])}</li>")
+            add("</ul></div>")
+        add("</div>")
+    else:
+        add(
+            '<div class="card"><span class="note">Nothing is waiting on a call from you right now.'
+            " This list is fed by the plan's own `Awaiting a decision` table.</span></div>"
+        )
 
     add('<h2>Now</h2><div class="grid">')
     add(f'<div class="stat"><b>{esc(git_["commit"])}</b><span>HEAD</span></div>')

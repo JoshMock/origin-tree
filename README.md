@@ -330,6 +330,14 @@ branch and dirty files, plan tasks parsed from the wiki plan, the source catalog
 by licence status, the newest nightly probe snapshot, the adapter list, and the last run
 of pytest and the guardrails. It invents nothing; a section it cannot read says so.
 
+The page opens with **Awaiting your call**: the decisions only Josh can make, taken from the
+plan's own `## Awaiting a decision from Josh` table, each with the detail in full and either a
+command to run or a link to the file. A file is linked only when it is committed and pushed,
+because a link to something the remote does not have 404s for its one reader. The task list is
+scanned as well, so a row that says "awaiting Josh's review" without being moved into that table
+still appears, under the rows above. When nothing is pending the section says so rather than
+disappearing.
+
 ```bash
 uv run python scripts/status.py            # writes site/status.html
 uv run python scripts/serve_status.py      # serves it on 0.0.0.0:8765, regenerating when stale
