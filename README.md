@@ -148,7 +148,7 @@ where the data is or declares plainly that there is no online endpoint, and ever
 its licence actually allows; none vendors a record. That mix is the point — the catalog records why
 a source cannot ship, not only the ones that can.
 
-Four of the fifty declare `urls: []` on purpose. Vermont's cemetery records, land records, archival
+Four of the fifty-seven declare `urls: []` on purpose. Vermont's cemetery records, land records, archival
 holdings and vital records are read in a town clerk's office or ordered as a certified copy; there is
 no search page to probe, so the entry records `unknown` — "nothing to check", which is a different
 claim from `ok`. The overseeing agency's homepage deliberately does not stand in for the endpoint: it

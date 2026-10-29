@@ -9,7 +9,12 @@
 # locality, register type and year and links to the digitised images. No bulk
 # download and no public API; a record is reached through the search interface,
 # so the per-record URL is the image permalink it exposes.
-# probed 2026-10-29: HTTP 200 (portal live).
+# probed 2026-10-29: a bare non-browser request returns HTTP 403 and the probe
+# records that as access-controlled, not dead (403 is not 404: browsers get the
+# page). An earlier line here read "HTTP 200 (portal live)", which was the
+# browser fetch this run's search used, not what `genealogy probe` sends - the
+# recorded verdict in catalog/index.json is 403. An adapter must therefore carry
+# a browser-like agent, and the freshness badge is a gated badge, not a fresh one.
 id: portale_antenati
 title: Portale Antenati
 kind: source
