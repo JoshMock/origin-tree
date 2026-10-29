@@ -47,6 +47,11 @@ licence:
     blanket clearance for the collection. No machine-readable licence identifier
     is declared because the legal page does not state one.
 schema:
+  # This source is searched through the generic engine, which matches the name
+  # in the source's own index and reads nothing further. That is a lead, not
+  # evidence: the hit renders under "Leads awaiting review" and only becomes a
+  # mention when a human promotes it with `genealogy accept-lead`.
+  mention_predicate: name_lead
   entity:
     - {name: id, type: string}
     - {name: title, type: string}

@@ -36,6 +36,36 @@ def init(database: Path) -> int:
     return 0
 
 
+def migrate_database(database: Path, assignments: list[str] | None = None) -> int:
+    """Upgrade an existing database to the canonical schema, in place.
+
+    Reports every step rather than a summary: "what did this do to my data" is the only
+    question a migration has to answer well. A step that cannot proceed without a decision
+    refuses and leaves the database untouched.
+    """
+    from .migrate import MigrationError, migrate
+
+    values: dict[str, str] = {}
+    for assignment in assignments or ():
+        if "=" not in assignment or "." not in assignment.split("=", 1)[0]:
+            print(f"error: --set wants table.column=value, got {assignment!r}", file=sys.stderr)
+            return 2
+        key, value = assignment.split("=", 1)
+        values[key.strip()] = value
+    try:
+        steps = migrate(str(database), values)
+    except MigrationError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if not steps:
+        print(f"{database} is already at the canonical schema")
+        return 0
+    for step in steps:
+        print(f"  {step}")
+    print(f"migrated {database} ({len(steps)} step(s))")
+    return 0
+
+
 def emit_schema() -> int:
     """Print the canonical schema. Pipe it into anything that speaks SQL."""
     print(schema.ddl(), end="")
@@ -284,6 +314,110 @@ def decide(candidate_id: str, decision: str, source_id: str | None, database: Pa
     return 0
 
 
+def leads(person_id: str | None, source: str | None, database: Path) -> int:
+    """List unreviewed name leads: name matches that are not evidence yet."""
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    # A lead is an assertion with the weak predicate, plus the record whose text
+    # held the name. Read-only: listing a lead never changes it. The optional
+    # filters are parameters, not interpolated text, so this stays one literal.
+    sql = (
+        "SELECT a.subject_id, a.object_id, a.source_id, p.canonical_name, r.title, "
+        "       r.record_date, r.record_url, r.record_kind "
+        "FROM assertion a "
+        "JOIN record r ON r.record_id = a.object_id "
+        "LEFT JOIN person p ON p.person_id = a.subject_id "
+        "WHERE a.predicate = 'name_lead' "
+        "  AND (? IS NULL OR a.subject_id = ?) "
+        "  AND (? IS NULL OR a.source_id = ?) "
+        "ORDER BY p.canonical_name, a.subject_id, r.record_date, a.source_id"
+    )
+    params: list[object] = [person_id, person_id, source, source]
+    try:
+        rows = conn.execute(sql, params).fetchall()
+    finally:
+        conn.close()
+    if not rows:
+        scope = f" for {person_id}" if person_id else ""
+        print(f"no unreviewed leads{scope}; nothing is waiting on a name match")
+        return 0
+    for subject, object_id, source_id, name, title, record_date, url, record_kind in rows:
+        print(f"{name or '(unnamed)'}  {subject}")
+        print(f"    {title or object_id}  {record_date or 'undated'}  [{record_kind or 'unknown'}]")
+        print(f"    from {source_id}: {url or '(no url)'}")
+        print(
+            "    accept with: genealogy accept-lead "
+            f"--person {subject} --record {object_id} --source {source_id}"
+        )
+    print(f"\n{len(rows)} lead(s) awaiting review. None of them are counted as citations.")
+    return 0
+
+
+def review_lead(
+    person_id: str,
+    record_id: str,
+    source_id: str,
+    decision: str,
+    database: Path,
+) -> int:
+    """Promote a name lead to a mention, or record that it was rejected. The gate."""
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    # Both statements are spelled out rather than built from a shared fragment:
+    # SQL assembled by string interpolation is exactly what the SQL guardrail
+    # exists to prevent, and a two-line duplication is cheaper than an exemption.
+    #
+    # Both decisions are predicate rewrites, never a delete. ``assertion_id`` is
+    # the identity the claim was written with, and it is deliberately left alone
+    # here: the search engine recomputes it from the same parts on every run, so
+    # a row that keeps its id makes the next run a no-op. Deleting the row would
+    # instead let the engine write the lead again and ask a human to judge a
+    # record they had already judged - the rejection has to be durable to mean
+    # anything.
+    accept_sql = (
+        "UPDATE assertion SET predicate = 'mentioned_in' "
+        "WHERE predicate = 'name_lead' AND subject_id = ? AND object_id = ? AND source_id = ?"
+    )
+    reject_sql = (
+        "UPDATE assertion SET predicate = 'name_lead_rejected' "
+        "WHERE predicate = 'name_lead' AND subject_id = ? AND object_id = ? AND source_id = ?"
+    )
+    params = [person_id, record_id, source_id]
+    try:
+        if decision == "accept":
+            # Promoting rewrites the predicate: the claim becomes a mention, and
+            # the report stops calling it a lead. The record row is untouched.
+            conn.execute(accept_sql, params)
+        else:
+            # Rejecting keeps the claim as a rejected lead rather than removing
+            # it, so the judgement survives and re-running the search engine does
+            # not surface the same artifact for a second review. Nothing renders
+            # it: a rejection is a note to the next reader, not a claim.
+            conn.execute(reject_sql, params)
+        changed = conn.execute(
+            "SELECT count(*) FROM assertion WHERE subject_id = ?", [person_id]
+        ).fetchone()[0]
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+    if decision == "accept":
+        print(
+            f"accepted lead {source_id}:{record_id} for {person_id} - "
+            "it now renders as a mention, not a lead"
+        )
+    else:
+        print(
+            f"rejected lead {source_id}:{record_id} for {person_id} - "
+            "recorded as rejected: it will not be listed again and never renders as a claim"
+        )
+    print(f"  {person_id} now has {changed} assertion(s)")
+    return 0
+
+
 def wikidata(qids: list[str], manifest: Path, database: Path, timeout: int) -> int:
     """Fetch Wikidata entities and load their claims as assertions."""
     from .ingest import insert
@@ -471,9 +605,12 @@ def search_cmd(person_id: str, source_id: str, database: Path, timeout: int | No
         conn.close()
     counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
     if not counts:
-        print(f"no mentions found for {person_id} in {source_id}")
+        print(f"no name leads found for {person_id} in {source_id}; nothing written")
         return 0
-    print(f"{source_id} mentions for {person_id}: {counts}")
+    print(
+        f"{source_id}: {counts} for {person_id}. These are name leads, not citations; "
+        f"review with `genealogy leads --person {person_id} --source {source_id}`"
+    )
     return 0
 
 
@@ -729,6 +866,18 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("schema", help="print the canonical schema as SQL DDL")
 
+    p_migrate = sub.add_parser(
+        "migrate", help="upgrade an existing database to the canonical schema, in place"
+    )
+    p_migrate.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+    p_migrate.add_argument(
+        "--set",
+        dest="assignments",
+        action="append",
+        metavar="TABLE.COLUMN=VALUE",
+        help="value for a NOT NULL column the old table lacks; repeatable, never guessed",
+    )
+
     p_probe = sub.add_parser(
         "probe",
         help="probe every source manifest URL and write the freshness index",
@@ -852,6 +1001,31 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_decide.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_leads = sub.add_parser(
+        "leads", help="list unreviewed name leads (name matches that are not evidence)"
+    )
+    p_leads.add_argument("--person", default=None, help="only this person id")
+    p_leads.add_argument("--source", default=None, help="only this source manifest id")
+    p_leads.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
+    p_accept_lead = sub.add_parser(
+        "accept-lead", help="promote a name lead to a mention once a human has read it"
+    )
+    p_accept_lead.add_argument("--person", required=True, help="the person the lead is about")
+    p_accept_lead.add_argument(
+        "--record", required=True, help="the record id the name was found in"
+    )
+    p_accept_lead.add_argument("--source", required=True, help="the source manifest id")
+    p_accept_lead.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
+    p_reject_lead = sub.add_parser(
+        "reject-lead", help="record that a name lead is the wrong person"
+    )
+    p_reject_lead.add_argument("--person", required=True)
+    p_reject_lead.add_argument("--record", required=True)
+    p_reject_lead.add_argument("--source", required=True)
+    p_reject_lead.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     p_export = sub.add_parser(
         "export",
         help="write the derived dataset as a Frictionless Data Package",
@@ -952,6 +1126,8 @@ def _dispatch(args, parser) -> int:
         return init(args.database)
     if args.command == "schema":
         return emit_schema()
+    if args.command == "migrate":
+        return migrate_database(args.database, args.assignments)
     if args.command == "probe":
         return probe(args.out, args.dry_run)
     if args.command == "ingest":
@@ -977,6 +1153,12 @@ def _dispatch(args, parser) -> int:
     if args.command == "decide":
         decision = "accepted" if args.decision == "accept" else "rejected"
         return decide(args.candidate_id, decision, args.source_id, args.database)
+    if args.command == "leads":
+        return leads(args.person, args.source, args.database)
+    if args.command == "accept-lead":
+        return review_lead(args.person, args.record, args.source, "accept", args.database)
+    if args.command == "reject-lead":
+        return review_lead(args.person, args.record, args.source, "reject", args.database)
     if args.command == "link":
         return link(
             args.person_a,

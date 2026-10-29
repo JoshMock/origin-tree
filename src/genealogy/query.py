@@ -62,7 +62,7 @@ FROM assertion a
 LEFT JOIN event e ON a.predicate = 'has_event' AND e.event_id = a.object_id
 LEFT JOIN place p ON (a.predicate = 'has_event' AND e.place_id = p.place_id)
                   OR (a.predicate IN ('birthplace', 'deathplace') AND p.place_id = a.object_id)
-LEFT JOIN record r ON a.predicate IN ('mentioned_in', 'buried_at') AND r.record_id = a.object_id
+LEFT JOIN record r ON a.predicate IN ('mentioned_in', 'buried_at', 'name_lead', 'name_lead_rejected') AND r.record_id = a.object_id
 WHERE a.subject_id = ?
 ORDER BY a.predicate, e.date_start, a.object_id
 """
@@ -88,6 +88,8 @@ _LABELS = {
     "spouse": "spouse",
     "occupation": "occupation",
     "mentioned_in": "mentioned in",
+    "name_lead": "name lead (not evidence)",
+    "name_lead_rejected": "name lead (rejected)",
     "buried_at": "buried (Hart Island)",
 }
 
@@ -122,7 +124,7 @@ def _describe_claim(row: tuple, include_date: bool = True) -> str:
         return str(obj)
     if predicate in ("birthplace", "deathplace") and place:
         return str(place)
-    if predicate == "mentioned_in":
+    if predicate in ("mentioned_in", "name_lead", "name_lead_rejected"):
         parts = []
         if record_title:
             parts.append(str(record_title))

@@ -145,8 +145,13 @@ def test_post_filter_keeps_records_with_the_name(nara_manifest):
     assert kept[0]["naId"] == "12345"
 
 
-def test_normalise_emits_record_and_mentioned_in_assertion(ia_manifest):
-    """The engine emits a record row and a mentioned_in assertion per verified hit."""
+def test_normalise_emits_record_and_name_lead_assertion(ia_manifest):
+    """The engine emits a record row and a name_lead assertion per verified hit.
+
+    A generic search hit is a name match in the source's own index, so the claim
+    it writes is the weak one. Evidence predicates come from adapters that read
+    the record; see test_leads.py for the review gate over these.
+    """
     person = {"person_id": "local-person-id", "canonical_name": "William Waugh"}
     verified = [IA_RESPONSE["response"]["docs"][0]]
     result = search_module.normalise(person, ia_manifest, verified)
@@ -162,7 +167,7 @@ def test_normalise_emits_record_and_mentioned_in_assertion(ia_manifest):
     assert len(result.assertions) == 1
     assertion = result.assertions[0]
     assert assertion["subject_id"] == "local-person-id"
-    assert assertion["predicate"] == "mentioned_in"
+    assert assertion["predicate"] == "name_lead"
     assert assertion["object_id"] == record["record_id"]
     assert assertion["source_id"] == "internet_archive"
     assert assertion["source_record_id"] == record["record_url"]
@@ -205,7 +210,7 @@ def test_idempotency_two_runs_same_row_count(ia_manifest, tmp_path, monkeypatch)
         insert(conn, result1, "internet_archive")
         records1 = conn.execute("SELECT count(*) FROM record").fetchone()[0]
         assertions1 = conn.execute(
-            "SELECT count(*) FROM assertion WHERE predicate = 'mentioned_in'"
+            "SELECT count(*) FROM assertion WHERE predicate = 'name_lead'"
         ).fetchone()[0]
 
         # Second run.
@@ -213,7 +218,7 @@ def test_idempotency_two_runs_same_row_count(ia_manifest, tmp_path, monkeypatch)
         insert(conn, result2, "internet_archive")
         records2 = conn.execute("SELECT count(*) FROM record").fetchone()[0]
         assertions2 = conn.execute(
-            "SELECT count(*) FROM assertion WHERE predicate = 'mentioned_in'"
+            "SELECT count(*) FROM assertion WHERE predicate = 'name_lead'"
         ).fetchone()[0]
 
         # Same row count.

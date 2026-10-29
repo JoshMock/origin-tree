@@ -46,6 +46,11 @@ licence:
     the collection as needs-check until a human confirms the adapter's
     filtering logic.
 schema:
+  # This source is searched through the generic engine, which matches the name
+  # in the source's own index and reads nothing further. That is a lead, not
+  # evidence: the hit renders under "Leads awaiting review" and only becomes a
+  # mention when a human promotes it with `genealogy accept-lead`.
+  mention_predicate: name_lead
   entity:
     - {name: identifier, type: string}
     - {name: title, type: string}

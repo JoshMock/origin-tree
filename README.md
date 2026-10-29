@@ -48,6 +48,19 @@ whose searchable text actually contains the name, and both refuse cleanly when a
 missing. The engine is manifest-driven: adding a searchable source is a data change (a `search:`
 block in the manifest) rather than a code change.
 
+A generic search hit is a **name lead, not a citation**. The engine matches the name in the source's
+own index and reads nothing further, so the claim it writes is the weak one
+(`person --name_lead--> record`), rendered in its own report section with a note saying what it is.
+Purpose-built adapters that actually read the record — Chronicling America's word-coordinate check,
+FreeBMD's registration index, the Hart Island burial records — assert `mentioned_in` instead, because
+that is a claim about an artifact they opened. `genealogy leads` lists the queue, `genealogy
+accept-lead` promotes one to a mention once a human has looked at it, and `genealogy reject-lead`
+records the rejection as `name_lead_rejected`. Neither decision deletes the row: the claim keeps the
+`assertion_id` it was written with, so the next search run collides with a reviewed row instead of
+asking a human to judge the same artifact again, and a rejection renders nowhere at all. Nothing here
+is counted as a citation until someone has read the artifact, which is the whole point: a name match
+that renders like evidence reads as proof.
+
 Two failure modes in a new mapping are silent, so the engine refuses them instead of reporting an
 empty result. A parameter placeholder it cannot fill (`{row_cap}` left unsubstituted) raises: the
 Internet Archive answers such a request with a well-formed envelope reporting 701 matches and zero
@@ -101,7 +114,7 @@ VIAF (the Virtual International Authority File) clusters authority records for t
 
 **Database rebuild note (2026-10-27):** The place id hash changed from `_hash("place", qid)` to `_hash("place", source, qid)` for consistency with the ingested-place path. Existing databases created before this change hold place rows under the old ids; re-running the adapter writes new ids and `ON CONFLICT DO NOTHING` does not see them as the same row, so every referenced place duplicates. Rebuild the database (`rm <path> && genealogy init --database <path>`) to deduplicate. This is a one-time cost; the new hash is stable going forward.
 
-**Database rebuild note (2026-10-28):** The `page` table was renamed to `record` to honestly reflect that it holds any source artifact that can carry a mention (newspaper pages, books, archival descriptions, ...), distinguished by a `record_kind` column. Column names were also renamed for honesty: `page_id` → `record_id`, `page_url` → `record_url`, `publication_date` → `record_date` (for a newspaper page it is the issue date), `resource_id` → `record_key` (the source's own identifier). Existing databases created before this change still have the old `page` table; rebuild (`rm <path> && genealogy init --database <path>`) to get the new `record` table. There is no migration script because the demo database is disposable and the schema is still young enough that a rebuild is cheaper than a migration.
+**Database rebuild note (2026-10-28):** The `page` table was renamed to `record` to honestly reflect that it holds any source artifact that can carry a mention (newspaper pages, books, archival descriptions, ...), distinguished by a `record_kind` column. Column names were also renamed for honesty: `page_id` → `record_id`, `page_url` → `record_url`, `publication_date` → `record_date` (for a newspaper page it is the issue date), `resource_id` → `record_key` (the source's own identifier). Existing databases created before this change still have the old `page` table. `genealogy migrate` upgrades one in place: it renames the table and its columns, adds missing columns, and rebuilds tables that lack a primary key so the key can be declared. It runs in a single transaction and refuses rather than inventing a value when a new NOT NULL column needs one - supply that value with `--set table.column=value`. Rebuilding from scratch (`rm <path> && genealogy init --database <path>`) remains the honest path for a throwaway database.
 
 The deliverable is the report: `genealogy report <id>` renders one person's claims as an
 evidence-linked timeline in Markdown (`--format html` gives a self-contained page, `--out` writes to a
@@ -171,7 +184,22 @@ Nothing here is useful to a genealogist yet, but the provenance spine works end 
 
 `uv run python scripts/checks.py` enforces the repo's invariants mechanically (registered
 tables, manifest licences, candidate-only recipes, no hardcoded endpoints, parameterized
-SQL, print discipline, a test file per module). `--full` adds ruff and pytest.
+SQL, print discipline, a test file per module). `--full` adds ruff, pytest and three checks
+that rebuild a database:
+
+- **A `search:` block supplies the whole engine contract** — `url`, `params`, `results_path`,
+  `record_kind`, `fields` with `record_key` and `title`, and a link (`fields.url` or
+  `url_template`), plus no placeholder outside `{name}`, `{row_cap}`, `{year_start}`,
+  `{year_end}`. A missing key is otherwise a `KeyError` after the network request, and an
+  unfilled placeholder is sent literally and answered with zero results.
+- **Every manifest path a module or docstring names exists** — an adapter's default manifest
+  is a claim; a rename leaves it false until the first invocation.
+- **The demo reproduces and ingest is idempotent** — the cached GEDCOM is ingested twice
+  (row counts and person ids must not move) and the report is rendered fresh and compared
+  byte for byte against the committed `demo/report.md` and `.html`. A committed artifact that
+  describes an older repo fails the push.
+- **The demo report renders inside a stated ceiling** — 2.0s per render, against a measured
+  0.43s baseline. The 50-URL probe is not timed: it needs the network and 50 requests.
 
 Two checks exist because the failure they catch is silent rather than loud. **Manifests are
 validated against the fields the tooling reads** — an `acquisition.urls` key that is missing
@@ -240,12 +268,18 @@ uv run genealogy identify <id> --scheme wikidata --value Q42 --source-id curator
 uv run genealogy resolve                           # propose candidate equivalences
 uv run genealogy candidates                        # review them
 uv run genealogy decide <candidate_id> accept --source-id curator:you
+uv run genealogy leads                              # name matches that are not evidence yet
+uv run genealogy leads --person <id> --source wikipedia   # scope the queue
+uv run genealogy accept-lead --person <id> --record <record_id> --source wikipedia   # promote
+uv run genealogy reject-lead --person <id> --record <record_id> --source wikipedia   # record a rejection
 uv run genealogy export ./derived-package           # write the derived dataset as a Frictionless package
 uv run genealogy import-package ./derived-package --database fresh.duckdb   # load it back
 uv run genealogy probe                              # HEAD every source URL, write catalog/index.json
 uv run genealogy probe --dry-run                    # list what would be probed, no network
 uv run genealogy probe --out catalog/index.json     # override the output path
 uv run genealogy schema | head        # the DDL, as text
+uv run genealogy migrate --database genealogy.duckdb        # upgrade an old database in place
+uv run genealogy migrate --database genealogy.duckdb --set record.source_id=legacy-unknown
 uv run pytest
 ```
 

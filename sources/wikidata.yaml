@@ -40,6 +40,11 @@ licence:
     keeps its own rights and is carried forward as the assertion's source_record_id,
     so the citation trail points at the original authority rather than at Wikidata.
 schema:
+  # This source is searched through the generic engine, which matches the name
+  # in the source's own index and reads nothing further. That is a lead, not
+  # evidence: the hit renders under "Leads awaiting review" and only becomes a
+  # mention when a human promotes it with `genealogy accept-lead`.
+  mention_predicate: name_lead
   entity:
     - {name: qid, type: string}
     - {name: label, type: string}

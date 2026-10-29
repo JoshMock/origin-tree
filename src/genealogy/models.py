@@ -122,7 +122,13 @@ class Assertion(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    assertion_id: str = Field(description="Content hash over (subject, predicate, object, source).")
+    assertion_id: str = Field(
+        description=(
+            "Content hash over (subject, predicate, object, source) as first written. "
+            "A review rewrites the predicate and keeps this id, so the writer's next "
+            "run collides instead of recreating a claim a human already judged."
+        )
+    )
     subject_id: str
     predicate: str
     object_id: str

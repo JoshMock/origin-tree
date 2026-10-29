@@ -43,6 +43,11 @@ licence:
     are frequently paywalled. The adapter stores the work id, title and year, and
     links to the landing page rather than to a PDF.
 schema:
+  # This source is searched through the generic engine, which matches the name
+  # in the source's own index and reads nothing further. That is a lead, not
+  # evidence: the hit renders under "Leads awaiting review" and only becomes a
+  # mention when a human promotes it with `genealogy accept-lead`.
+  mention_predicate: name_lead
   entity:
     - {name: id, type: string}
     - {name: display_name, type: string}

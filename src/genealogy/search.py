@@ -12,9 +12,26 @@ how many rows to request.
 The ``record`` table is a source artifact that can hold a mention: a newspaper
 page, a book, an archival description, anything a search returns, told apart by
 ``record_kind``. The adapter emits one ``record`` row per verified hit and a
-``mentioned_in`` assertion linking the local person to the record. A mention is
+``name_lead`` assertion linking the local person to the record. A mention is
 a claim about a source artifact, not a claim the person did anything. It does
 not write ``person_link`` rows, because a mention is not an identity.
+
+**Why a lead and not a mention.** This engine matches on the person's name in
+the source's own search index, and a name is not an identity: a hit says only
+that an artifact whose text contains the name exists there. A purpose-built
+adapter that reads a record and knows what it means (a civil-registration index
+entry, a newspaper page whose coordinates were checked, a municipal burial
+record) asserts ``mentioned_in``, because the claim it makes is about a record
+it actually read. A generic search hit makes the weaker claim, so it writes
+``name_lead`` and is reported in its own section as an unreviewed lead rather
+than as evidence. ``genealogy leads`` lists them; ``genealogy accept-lead``
+promotes one to a mention once a human has looked at the artifact, and
+``genealogy reject-lead`` marks it ``name_lead_rejected``. Neither decision
+deletes the row, so a re-run collides with the reviewed claim instead of writing
+the lead back and asking a human to judge the same artifact twice. A manifest
+can override the predicate with ``schema.mention_predicate``, but the default is
+deliberately the weaker claim, so a new source that forgets the key under-claims
+instead of over-claiming.
 
 Two rules are enforced rather than documented, because both failure modes are
 silent:
@@ -47,8 +64,9 @@ v0 behaviour worth knowing:
   logged so a reader can see what was filtered out.
 * A result that lacks the declared id field is skipped rather than failing the
   run.
-* Idempotency: the page_id is hashed over (source_id, record_id), so a re-run
-  is a no-op (``ON CONFLICT DO NOTHING``).
+* Idempotency: ``record_id`` is hashed over (source_id, record_id) and the
+  assertion is keyed on its own content hash, so a re-run is a no-op
+  (``ON CONFLICT DO NOTHING``) - including after a human has reviewed the claim.
 """
 
 from __future__ import annotations
@@ -473,7 +491,7 @@ def normalise(
     """Turn verified search results into canonical rows. No database access."""
     source = source_id or manifest.get("id", "unknown")
     search_block = manifest.get("search") or {}
-    predicate = manifest.get("schema", {}).get("mention_predicate", "mentioned_in")
+    predicate = manifest.get("schema", {}).get("mention_predicate", "name_lead")
     confidence = manifest.get("schema", {}).get("confidence", "inferred")
     method = manifest.get("schema", {}).get("method", "generic_search_match")
     person_id = person["person_id"]

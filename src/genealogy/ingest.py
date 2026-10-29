@@ -14,8 +14,11 @@ was the one that pointed at a newspaper. Any ``EVEN`` record becomes an event wh
 ``TYPE`` value, or ``"Other"`` when absent. Nothing is discarded.
 
 **Ids are content hashes.** Re-running an import produces the same ids, so a rebuilt database is
-comparable to the old one. ``assertion_id`` hashes (subject, predicate, object, source)  -  the spike's
-sequential ids broke as soon as the load order changed.
+comparison. ``assertion_id`` hashes (subject, predicate, object, source) as first written - the
+spike's sequential ids broke as soon as the load order changed. The "as first written" matters:
+``genealogy accept-lead`` and ``reject-lead`` rewrite an assertion's predicate and keep the id, so
+re-running the writer collides with the reviewed row instead of recreating a claim a human has
+already judged.
 
 An event's ``source_id`` lives on the assertion that links the person to it, because ``Event``  -  like
 ``Person``  -  is a derived entity with no single owner. That is a deliberate design choice, not a gap:

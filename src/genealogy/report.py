@@ -223,8 +223,32 @@ def _burials_note() -> str:
     )
 
 
+def _leads(claims: list[tuple]) -> list[tuple]:
+    """Unreviewed name leads. A name match in a source's own search index."""
+    leads = [c for c in claims if c[0] == "name_lead"]
+    return sorted(leads, key=lambda c: (date_key(c[10]), str(c[9] or ""), str(c[1])))
+
+
+def _leads_note() -> str:
+    return (
+        "These are name matches from sources whose search index is the only thing that was "
+        "searched - a reference work, a book catalogue, a scholarly index. A match says an "
+        "artifact containing this name exists there, which is a question to investigate rather "
+        "than evidence about the person. Nothing here is counted as a citation. Review one with "
+        "`genealogy accept-lead` to promote it to a mention, or `genealogy reject-lead` to drop it."
+    )
+
+
+#: Predicates that own a report section: listing them again under "other claims"
+#: would print the same row twice. ``name_lead_rejected`` is here rather than in
+#: the leads section because a rejection is a note to the next reader, not a
+#: claim: it must not render anywhere, and it must stay in the database so the
+#: next search run does not ask a human to judge the same artifact again.
+_RENDERED_SECTIONS = ("has_event", "mentioned_in", "buried_at", "name_lead", "name_lead_rejected")
+
+
 def _other_claims(claims: list[tuple]) -> list[tuple]:
-    return [c for c in claims if c[0] not in ("has_event", "mentioned_in", "buried_at")]
+    return [c for c in claims if c[0] not in _RENDERED_SECTIONS]
 
 
 def render_markdown(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None:
@@ -282,6 +306,14 @@ def render_markdown(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | No
         lines.append(
             "Claims above are the primary id's. Run `genealogy person <id>` on a linked id to read its claims."
         )
+    leads = _leads(claims)
+    if leads:
+        lines.extend(["", "## Leads awaiting review", "", f"> {_leads_note()}", ""])
+        for row in leads:
+            lines.append(
+                f"- **{row[10] or 'undated'}** - {_describe_claim(row, include_date=False)}"
+            )
+            lines.append(f"  - Source: {_citation_markdown(row)} ({row[4]}, {row[5]})")
     return "\n".join(lines) + "\n"
 
 
@@ -355,6 +387,11 @@ def render_html(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None:
         parts.append("<h2>Hart Island municipal burials</h2>")
         parts.append(f"<blockquote>{html.escape(_burials_note())}</blockquote>")
         parts.append(_html_list(burials, _describe_claim, _citation_html, include_date=False))
+    leads = _leads(claims)
+    if leads:
+        parts.append("<h2>Leads awaiting review</h2>")
+        parts.append(f"<blockquote>{html.escape(_leads_note())}</blockquote>")
+        parts.append(_html_list(leads, _describe_claim, _citation_html, include_date=False))
     linked = _linked_people(conn, pid)
     if linked:
         parts.append("<h2>Linked identities</h2><ul>")

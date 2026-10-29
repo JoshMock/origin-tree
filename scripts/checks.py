@@ -582,9 +582,369 @@ def check_readme_matches_cli() -> None:
         )
 
 
+#: The keys ``src/genealogy/search.py`` reads out of a manifest's ``search:`` block. A
+#: missing key is a KeyError after the network request, which is the expensive place to
+#: find out; the contract is cheap to state and cheap to check at commit time.
+SEARCH_CONTRACT_KEYS = ("url", "params", "results_path", "record_kind", "fields")
+
+#: Placeholders the engine substitutes. Anything else survives into the request and the
+#: API answers a well-formed envelope with zero results, which reads as "no mentions" -
+#: the silent-empty failure the engine raises on at run time. Catching it here means the
+#: commit that introduces it fails instead of the first live search.
+SEARCH_PLACEHOLDERS = ("{name}", "{row_cap}", "{year_start}", "{year_end}")
+
+#: A manifest path a module or docstring names, e.g. ``sources/wikidata.yaml``. The
+#: backticked form in a docstring counts: an adapter's docstring saying "driven by X" is a
+#: claim about the repo, and a renamed manifest leaves it pointing at nothing.
+MANIFEST_REFERENCE_RE = re.compile(r"""["'`]((?:sources|joins)/[^"'`*<>]+\.yaml)["'`]""")
+
+
+def check_search_blocks_declare_contract() -> None:
+    """A manifest with a ``search:`` block supplies the whole engine contract.
+
+    ``search.py`` is generic on purpose: adding a source is a data change. The price is
+    that a manifest missing one key fails at run time, mid-request, with a KeyError that
+    names nothing useful. This states the contract up front and names the missing field.
+    """
+    import yaml
+
+    for path in sorted((ROOT / "sources").rglob("*.yaml")):
+        rel = path.relative_to(ROOT)
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        if not isinstance(data, dict) or "search" not in data:
+            continue
+        block = data["search"]
+        if not isinstance(block, dict):
+            raise Failure(f"{rel}: search is a {type(block).__name__}; it is a mapping")
+        # A form-driven source (FreeBMD posts a multipart form and parses HTML) declares
+        # ``form_url`` instead of ``url`` and has its own adapter; the generic JSON engine
+        # never reads it. Everything else with a ``search:`` block is the engine's.
+        if "form_url" in block:
+            continue
+        for key in SEARCH_CONTRACT_KEYS:
+            if key not in block:
+                raise Failure(
+                    f"{rel}: search.{key} is missing. The generic engine reads "
+                    f"{', '.join(SEARCH_CONTRACT_KEYS)}; a manifest without them fails "
+                    "at run time with a KeyError instead of here"
+                )
+        fields = block["fields"]
+        if not isinstance(fields, dict):
+            raise Failure(f"{rel}: search.fields is a {type(fields).__name__}; it is a mapping")
+        for key in ("record_key", "title"):
+            if not str(fields.get(key) or "").strip():
+                raise Failure(
+                    f"{rel}: search.fields.{key} is missing; every record needs the source's "
+                    "own identifier and a title to cite it by"
+                )
+        # A citation needs a link. Either the source hands one back per result (``fields.url``)
+        # or the manifest builds one from a field (``search.url_template``).
+        if (
+            not str(fields.get("url") or "").strip()
+            and not str(block.get("url_template") or "").strip()
+        ):
+            raise Failure(
+                f"{rel}: search declares neither fields.url nor search.url_template. A mention "
+                "the reader cannot click is not a citation; declare one"
+            )
+        params = block["params"]
+        if not isinstance(params, dict) or not params:
+            raise Failure(f"{rel}: search.params is empty; the request needs at least the name")
+        for name, value in params.items():
+            text = value if isinstance(value, str) else " ".join(str(v) for v in value or [])
+            for placeholder in re.findall(r"\{[a-z_]+\}", text):
+                if placeholder not in SEARCH_PLACEHOLDERS:
+                    raise Failure(
+                        f"{rel}: search.params.{name} uses {placeholder}, which the engine does "
+                        f"not substitute. Allowed: {', '.join(SEARCH_PLACEHOLDERS)}. An unfilled "
+                        "placeholder is sent literally and the API answers zero results"
+                    )
+
+
+def check_manifest_references_exist() -> None:
+    """Every manifest path a module or docstring names points at a file that exists.
+
+    An adapter's default manifest is a claim that the manifest is there. A rename or a move
+    leaves the claim false and the adapter broken at the first invocation, which is usually
+    after the commit that broke it.
+    """
+    missing: list[str] = []
+    for path in _source_files():
+        text = path.read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for match in MANIFEST_REFERENCE_RE.finditer(line):
+                target = ROOT / match.group(1)
+                if not target.exists():
+                    missing.append(f"{path.name}:{lineno} names {match.group(1)}")
+    if missing:
+        raise Failure(
+            "these modules name a manifest that does not exist:\n  "
+            + "\n  ".join(missing)
+            + "\nFix the path or add the manifest; a module pointing at nothing fails at the "
+            "first invocation, not at commit time"
+        )
+
+
+#: Ceiling for one demo report render, in seconds. Josh's call - this is the proposal, not
+#: a ratified number: 2x the measured baseline of 0.43s, rounded up to leave room for a
+#: slow laptop under load. Raise it here if a real machine trips it; do not delete it.
+REPORT_RENDER_BUDGET_SECONDS = 2.0
+
+
+def _genealogy(*args: str) -> tuple[int, str]:
+    code, out = _run(["uv", "run", "genealogy", *args])
+    return code, out
+
+
+def _demo_subject_id(db_path: Path) -> str:
+    """The person the demo renders: most assertions, tie-broken by id.
+
+    The same query the Makefile uses. Duplicating it is the point - if the two drift, this
+    check compares against a report about a different person and fails for the wrong reason.
+    """
+    import duckdb
+
+    conn = duckdb.connect(str(db_path), read_only=True)
+    try:
+        row = conn.execute(
+            "SELECT subject_id FROM assertion GROUP BY subject_id ORDER BY count(*) DESC, subject_id LIMIT 1"
+        ).fetchone()
+    finally:
+        conn.close()
+    return row[0] if row else ""
+
+
+def _table_counts(db_path: Path) -> tuple[dict[str, int], list[str]]:
+    import duckdb
+
+    conn = duckdb.connect(str(db_path), read_only=True)
+    try:
+        tables = [
+            row[0]
+            for row in conn.execute(
+                "SELECT table_name FROM information_schema.tables ORDER BY table_name"
+            ).fetchall()
+        ]
+        counts = {
+            name: conn.execute(f'SELECT count(*) FROM "{name}"').fetchone()[0] for name in tables
+        }
+        people = sorted(
+            row[0]
+            for row in conn.execute("SELECT person_id FROM person ORDER BY person_id").fetchall()
+        )
+    finally:
+        conn.close()
+    return counts, people
+
+
+def check_ingest_is_idempotent_and_reports_reproduce() -> None:
+    """Rebuild the demo twice from the cached GEDCOM and compare against the committed pair.
+
+    Two silent failures this catches. A double ingest that duplicates rows passes every
+    other check, because nothing else re-runs an ingest and looks. A committed
+    ``demo/report.md`` that no longer matches what the code renders means the artifact a
+    stranger reads is describing an older repo - and the in-process byte-identical test
+    only compares two renders in the same run, so it cannot see either.
+
+    Skips with a warning when the GEDCOM is not cached: the file is fetched at build time,
+    never vendored, so a fresh clone without a ``make demo`` has nothing to ingest. The
+    demo target runs this path anyway.
+    """
+    gedcom = ROOT / ".cache" / "demo" / "waugh.ged"
+    if not gedcom.exists():
+        WARNINGS.append(
+            "idempotency/reproducibility check skipped: .cache/demo/waugh.ged is not fetched "
+            "(run `make demo` once to create it)"
+        )
+        return
+
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        db_path = Path(tmp) / "check.duckdb"
+        for args in (
+            ("init", "--database", str(db_path)),
+            (
+                "ingest",
+                "--gedcom",
+                str(gedcom),
+                "--source-id",
+                "waugh-ged",
+                "--database",
+                str(db_path),
+            ),
+        ):
+            code, out = _genealogy(*args)
+            if code != 0:
+                raise Failure(f"`genealogy {args[0]}` failed while rebuilding the demo:\n{out}")
+
+        first_counts, first_people = _table_counts(db_path)
+        code, out = _genealogy(
+            "ingest",
+            "--gedcom",
+            str(gedcom),
+            "--source-id",
+            "waugh-ged",
+            "--database",
+            str(db_path),
+        )
+        if code != 0:
+            raise Failure(f"the second `genealogy ingest` failed:\n{out}")
+        second_counts, second_people = _table_counts(db_path)
+        if first_counts != second_counts or first_people != second_people:
+            raise Failure(
+                "ingesting the same GEDCOM twice changed the database, so ingest is not "
+                f"idempotent.\n  first:  {first_counts}\n  second: {second_counts}\n"
+                "A re-run must be a no-op; check the primary keys in schema.PRIMARY_KEYS "
+                "and the ON CONFLICT clause in ingest.insert()"
+            )
+
+        person_id = _demo_subject_id(db_path)
+        rendered: dict[str, Path] = {}
+        for suffix, extra in (("md", ()), ("html", ("--format", "html"))):
+            out_path = Path(tmp) / f"report.{suffix}"
+            code, out = _genealogy(
+                "report", person_id, *extra, "--database", str(db_path), "--out", str(out_path)
+            )
+            if code != 0:
+                raise Failure(f"`genealogy report --format {suffix}` failed:\n{out}")
+            rendered[suffix] = out_path
+
+        for suffix in ("md", "html"):
+            committed = ROOT / "demo" / f"report.{suffix}"
+            if not committed.exists():
+                raise Failure(
+                    f"demo/report.{suffix} is missing. Run `make demo` and commit the artifact "
+                    "the README points readers at"
+                )
+            if committed.read_bytes() != rendered[suffix].read_bytes():
+                raise Failure(
+                    f"demo/report.{suffix} does not match a fresh render, so the committed "
+                    "artifact describes an older repo. Run `make demo` and commit the result in "
+                    "the same commit as the change that altered it"
+                )
+
+
+def check_report_render_budget() -> None:
+    """One demo report render stays inside the stated ceiling.
+
+    A ceiling only earns its place if it is measured on the real artifact, so this renders
+    the demo report from a rebuilt database and times it. The 50-URL probe is not timed
+    here: it needs the network and 50 requests, which a pre-push gate cannot afford.
+    """
+    gedcom = ROOT / ".cache" / "demo" / "waugh.ged"
+    if not gedcom.exists():
+        WARNINGS.append(
+            "performance budget skipped: .cache/demo/waugh.ged is not fetched (run `make demo`)"
+        )
+        return
+
+    import tempfile
+    import time
+
+    with tempfile.TemporaryDirectory() as tmp:
+        db_path = Path(tmp) / "budget.duckdb"
+        _genealogy("init", "--database", str(db_path))
+        code, out = _genealogy(
+            "ingest",
+            "--gedcom",
+            str(gedcom),
+            "--source-id",
+            "waugh-ged",
+            "--database",
+            str(db_path),
+        )
+        if code != 0:
+            raise Failure(f"`genealogy ingest` failed while measuring the budget:\n{out}")
+        person_id = _demo_subject_id(db_path)
+
+        elapsed: dict[str, float] = {}
+        for suffix, extra in (("md", ()), ("html", ("--format", "html"))):
+            out_path = Path(tmp) / f"report.{suffix}"
+            started = time.perf_counter()
+            code, out = _genealogy(
+                "report", person_id, *extra, "--database", str(db_path), "--out", str(out_path)
+            )
+            elapsed[suffix] = time.perf_counter() - started
+            if code != 0:
+                raise Failure(f"`genealogy report --format {suffix}` failed:\n{out}")
+
+    slow = {
+        suffix: seconds
+        for suffix, seconds in elapsed.items()
+        if seconds > REPORT_RENDER_BUDGET_SECONDS
+    }
+    if slow:
+        detail = ", ".join(f"{suffix} {seconds:.2f}s" for suffix, seconds in slow.items())
+        raise Failure(
+            f"demo report render exceeded the {REPORT_RENDER_BUDGET_SECONDS:.1f}s ceiling: {detail}. "
+            "Either the render regressed or the ceiling is wrong - find out which before raising "
+            "REPORT_RENDER_BUDGET_SECONDS in scripts/checks.py"
+        )
+
+
+def check_mention_predicates_render() -> None:
+    """A manifest's ``mention_predicate`` must be one the report can label.
+
+    A predicate the renderer has no label for still prints, so the failure is
+    quiet: a source's hits would appear in the report under their raw predicate
+    instead of in the section that tells the reader what they are. Worse, a typo
+    in ``name_lead`` would put unreviewed name matches back among the citations,
+    which is the one thing this gate exists to prevent.
+
+    The allowed set is read from the renderer's own label table rather than
+    repeated here, so adding a predicate means adding it where it is rendered.
+    """
+    import yaml
+
+    from genealogy.query import _LABELS
+
+    manifests = sorted((ROOT / "sources").rglob("*.yaml"))
+    checked = 0
+    for path in manifests:
+        rel = path.relative_to(ROOT)
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError as exc:
+            raise Failure(f"{rel}: not valid YAML - {exc}") from exc
+        if not isinstance(data, dict):
+            continue
+        schema = data.get("schema") or {}
+        if not isinstance(schema, dict):
+            continue
+        declared = schema.get("mention_predicate")
+        if declared is None:
+            continue
+        checked += 1
+        if declared not in _LABELS:
+            allowed = ", ".join(sorted(_LABELS))
+            raise Failure(
+                f"{rel}: mention_predicate {declared!r} has no label in genealogy.query._LABELS, "
+                f"so the report cannot say what the claim is. Known predicates: {allowed}"
+            )
+        search = data.get("search") or {}
+        serves_generic_engine = isinstance(search, dict) and bool(search.get("endpoint"))
+        if declared == "mentioned_in" and serves_generic_engine:
+            raise Failure(
+                f"{rel}: this manifest is served by the generic search engine (it declares "
+                "search.endpoint) and also declares 'mentioned_in'. The engine matches a name in "
+                "the source's index without reading the record, so its hits are name leads - "
+                "declare 'name_lead', or give the source a purpose-built adapter that reads the "
+                "record the way FreeBMD and Chronicling America do"
+            )
+    if checked == 0:
+        raise Failure(
+            "no manifest declares mention_predicate; every searchable source states what its "
+            "hits claim instead of inheriting a default nobody sees"
+        )
+
+
 FAST_CHECKS = (
     ("schema tables registered", check_tables_registered),
+    ("search blocks declare contract", check_search_blocks_declare_contract),
+    ("manifest references exist", check_manifest_references_exist),
     ("manifests well formed", check_manifests_well_formed),
+    ("mention predicates render", check_mention_predicates_render),
     ("readme matches cli", check_readme_matches_cli),
     ("manifests declare licence", check_manifests_declare_licence),
     ("recipes propose candidates", check_recipes_propose_candidates),
@@ -627,9 +987,25 @@ def check_dependency_audit() -> None:
             raise Failure(f"dependency audit found advisories:\n{out}")
 
 
+#: Checks that rebuild a database and render an artifact. They take seconds rather than
+#: milliseconds and need the demo GEDCOM, so they run in --full (pre-push), not the fast
+#: pre-commit path. Each skips with a warning when its input is not fetched.
+FULL_CHECKS = (
+    ("ingest idempotent and reports reproduce", check_ingest_is_idempotent_and_reports_reproduce),
+    ("report render budget", check_report_render_budget),
+)
+
+
 def run_full_extras() -> list[str]:
     """ruff, pytest and the dependency audit. Absent tools are skipped, not failed."""
     problems: list[str] = []
+    for label, check in FULL_CHECKS:
+        try:
+            check()
+        except Failure as exc:
+            problems.append(f"{label}: {exc}")
+        except Exception as exc:  # a broken check is a failure, never a silent pass
+            problems.append(f"{label} (check itself raised): {type(exc).__name__}: {exc}")
     if _which("ruff"):
         for args, label in (
             (["ruff", "check", "."], "ruff check"),
