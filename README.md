@@ -18,7 +18,7 @@ formats, runnable on your own machine. The public knowledge never goes behind a 
 
 ## Status
 
-The catalog holds 54 catalogued sources. **A guardrail check fails the build if that number and
+The catalog holds 57 catalogued sources. **A guardrail check fails the build if that number and
 `sources/` disagree**, so the sentence cannot go stale.
 
 Walking skeleton. The canonical tables are authored as Pydantic models and emitted as SQL DDL;
@@ -140,8 +140,8 @@ Ingest is idempotent: the canonical tables carry primary keys and inserts use `O
 NOTHING`, so re-running an adapter does not duplicate rows. Note that `CREATE TABLE IF NOT EXISTS`
 means an existing database does not gain the keys — rebuild rather than migrate.
 
-The catalog has grown: fifty-four source descriptors exist, grouped by country and kind. Eighteen
-are open, twenty-eight carry terms nobody has read yet, and eight are viewable but not redistributable
+The catalog has grown: fifty-seven source descriptors exist, grouped by country and kind. Eighteen
+are open, thirty-one carry terms nobody has read yet, and eight are viewable but not redistributable
 (the UK census via Findmypast, Find a Grave, FamilySearch, the British Newspaper Archive,
 ScotlandsPeople, Fold3, the 1939 Register, and Newspapers.com). Every descriptor either points at
 where the data is or declares plainly that there is no online endpoint, and every one states what

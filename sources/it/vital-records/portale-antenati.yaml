@@ -1,0 +1,64 @@
+# Portale Antenati - the Italian State Archives' portal for civil registration
+# records (stato civile) held by the Archivio di Stato in each province.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the Antenati search interface, which indexes the registers by
+# locality, register type and year and links to the digitised images. No bulk
+# download and no public API; a record is reached through the search interface,
+# so the per-record URL is the image permalink it exposes.
+# probed 2026-10-29: HTTP 200 (portal live).
+id: portale_antenati
+title: Portale Antenati
+kind: source
+provider: Direzione generale Archivi, Ministero della cultura (Italy)
+acquisition:
+  method: scrape
+  urls:
+    - https://antenati.cultura.gov.it/
+  auth: none
+  size_estimate: one image per register page; high-definition images are ordered from the archive
+  refresh: as State Archives digitise further registers
+coverage:
+  # The portal does not state a single coverage range: it is given per register,
+  # by comune and archive, and was not verified in this run. The range below is a
+  # description of Italian civil registration, not a figure read off the portal.
+  dates: 1800s-1900s (per-register; coverage varies by comune and State Archive)
+  places: Italy
+  entities: [birth_registration, marriage_registration, death_registration, citizenship_register]
+licence:
+  status: needs-check
+  url: https://antenati.cultura.gov.it/note-legali/
+  note: >-
+    The legal notes state: "L'uso delle immagini è strettamente personale, non
+    possono essere pubblicate in altri siti, portali o pubblicazioni se non per
+    esplicita autorizzazione del detentore dei diritti. È comunque esclusa ogni
+    utilizzazione a fini di lucro delle immagini." (Image use is strictly
+    personal; they may not be republished without the rights holder's explicit
+    authorisation, and any commercial use is excluded.) The same page forbids
+    mirroring the site. A personal-use, no-republication term is a direct
+    conflict with this repo's redistribution model, so a human must decide
+    before any recipe names it.
+schema:
+  entity:
+    - {name: register_id, type: string}
+    - {name: comune, type: string}
+    - {name: province, type: string}
+    - {name: archive, type: string}
+    - {name: register_type, type: string}
+    - {name: year, type: string}
+    - {name: image_url, type: string}
+  # Register coverage is given as a year per register; the field stays a string
+  # so the adapter does not have to invent day precision it does not have.
+joins:
+  - target: gedcom
+    via: >-
+      name + comune + event date. Never automatic: a person_link row records the
+      equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: Antenati register page URL (comune, register type, year and
+    image reference), carried as the assertion's source_record_id so the
+    citation is clickable

@@ -1,0 +1,65 @@
+# Discovery - The National Archives' catalogue of record descriptions for the
+# UK and 2,500-plus other archives.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the Discovery search interface, which is the catalogue where
+# the record descriptions live. A read API exists and returns XML or JSON, but
+# it answers a bare request with HTTP 400 (it needs query parameters), so the
+# search interface is the URL declared here. API access is granted by emailing
+# webmaster@nationalarchives.gov.uk with the requesting IP address.
+# probed 2026-10-29: HTTP 200 (search interface live); the API path
+# https://discovery.nationalarchives.gov.uk/API/search/records answers 400 bare.
+id: national_archives_discovery
+title: Discovery (The National Archives catalogue)
+kind: source
+provider: The National Archives (United Kingdom)
+acquisition:
+  method: api
+  urls:
+    - https://discovery.nationalarchives.gov.uk/
+  # The API endpoint is .../API/search/records and takes query parameters; it is
+  # deliberately not declared above, because the probe sends a bare request and a
+  # parameterised URL is reported dead. Kept here as the call shape the adapter uses.
+  #   GET https://discovery.nationalarchives.gov.uk/API/search/records?q=<term>
+  auth: account
+  size_estimate: a few KB per search result page; 37 million descriptions in total
+  refresh: continuous (archives add and revise descriptions)
+coverage:
+  dates: 1086-present (record descriptions; strongest 1500s-present)
+  places: United Kingdom, plus records held by other archives worldwide
+  entities: [record_description, record_creator, archival_series]
+licence:
+  status: needs-check
+  url: https://www.nationalarchives.gov.uk/terms-and-conditions/discovery-for-developers-about-the-application-programming-interface-api/
+  note: >-
+    The terms page states: "You are welcome to re-use most Crown copyright
+    information under the Open Government Licence, but separate arrangements
+    apply to material subject to third party copyright". It also states, of the
+    API: "Please do not cache or store any content returned by the API" - a
+    restriction that bears directly on this repo's model of storing derived
+    claims, so a human must read it against the redistribution model before any
+    recipe names this source.
+schema:
+  entity:
+    - {name: description_id, type: string}
+    - {name: title, type: string}
+    - {name: reference, type: string}
+    - {name: level, type: string}
+    - {name: held_by, type: string}
+    - {name: covering_dates, type: string}
+    - {name: record_url, type: string}
+  # Covering dates are frequently a range or approximate; the field stays a
+  # string so the adapter does not have to invent a precision.
+joins:
+  - target: gedcom
+    via: >-
+      name + place + date against the record description. Never automatic: a
+      description is a catalogue entry, not a record of the person, so a
+      person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: Discovery description reference and URL, carried as the
+    assertion's source_record_id so the citation is clickable
