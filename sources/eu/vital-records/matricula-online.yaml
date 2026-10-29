@@ -1,0 +1,60 @@
+# Matricula Online - digitised European church registers (baptism, marriage,
+# burial) from Catholic and other diocesan archives.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the Matricula web interface, which serves register images and
+# their descriptive metadata per parish book. There is no bulk download; a
+# record is reached by navigating parish -> register -> page, so the per-record
+# URL is the image or page permalink the interface exposes.
+# probed 2026-10-29: HTTP 200 (site live).
+id: matricula_online
+title: Matricula Online
+kind: source
+provider: ICARUS - International Centre for Archival Research (with diocesan archives)
+acquisition:
+  method: scrape
+  urls:
+    - https://data.matricula-online.eu/en/
+  auth: none
+  size_estimate: one image per register page; no bulk path under the current terms
+  refresh: as diocesan archives digitise further registers
+coverage:
+  dates: "1500s-1938 (Austria: baptisms locked for 100 years, marriages and deaths to 1938)"
+  places: Austria, Germany, Italy, Luxembourg, Poland, Serbia, Slovenia
+  entities: [baptism_register, marriage_register, burial_register]
+licence:
+  status: needs-check
+  url: https://data.matricula-online.eu/en/nutzungsbedingungen/
+  note: >-
+    The terms of use state: "All images from church books and registers are
+    available under cover of the CC BY-NC-ND 2.0 licence. It is therefore not
+    permitted to re-use these images for commercial purposes." They also require
+    notifying the holding archive of any publication using the data. A
+    non-commercial, no-derivatives licence conflicts with a CC0 catalog and CC0
+    derived data, so a human must decide how - or whether - this source can be
+    used before any recipe names it.
+schema:
+  entity:
+    - {name: register_id, type: string}
+    - {name: parish, type: string}
+    - {name: diocese, type: string}
+    - {name: country, type: string}
+    - {name: register_type, type: string}
+    - {name: year_from, type: string}
+    - {name: year_to, type: string}
+    - {name: image_url, type: string}
+  # Register coverage is given as a year range per book; the fields stay strings
+  # so the adapter does not have to invent day precision it does not have.
+joins:
+  - target: gedcom
+    via: >-
+      name + parish + event date. Never automatic: a person_link row records the
+      equivalence and names who asserted it.
+provenance:
+  required: true
+  record_pointer: Matricula register page URL (parish, register and image
+    reference), carried as the assertion's source_record_id so the citation is
+    clickable
