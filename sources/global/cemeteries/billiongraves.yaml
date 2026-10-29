@@ -19,7 +19,8 @@ acquisition:
     # BillionGraves homepage; the per-memorial URL is constructed from the
     # memorial ID returned by a search.
     # probed 2026-10-27: HTTP 200 (Range GET fallback; HEAD refused)
-    - https://billiongraves.com/
+    - url: https://billiongraves.com/
+      type: landing_page
   auth: account
   size_estimate: a few KB per memorial view; no bulk download path documented
   refresh: continuous (user-contributed additions)

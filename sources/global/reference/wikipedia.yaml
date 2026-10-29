@@ -21,7 +21,8 @@ acquisition:
   method: api
   urls:
     # MediaWiki action API for English Wikipedia. probed 2026-10-29: HTTP 200.
-    - https://en.wikipedia.org/w/api.php
+    - url: https://en.wikipedia.org/w/api.php
+      type: api
   params:
     action: query
     list: search

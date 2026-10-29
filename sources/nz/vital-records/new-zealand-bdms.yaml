@@ -21,7 +21,8 @@ acquisition:
     # BDM Historical Records search interface; the per-record URL is
     # constructed from the registration number returned by a search.
     # probed 2026-10-27: HTTP 200 (the search interface is live)
-    - https://www.bdmhistoricalrecords.dia.govt.nz/search
+    - url: https://www.bdmhistoricalrecords.dia.govt.nz/search
+      type: landing_page
   auth: none
   size_estimate: a few KB per record view; no bulk path under the current terms
   refresh: continuous (records become historical once the privacy window closes)

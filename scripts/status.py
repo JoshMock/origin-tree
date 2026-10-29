@@ -402,7 +402,12 @@ def collect_probe() -> dict:
         freshness = str(entry.get("freshness") or "unknown")
         tally[freshness] = tally.get(freshness, 0) + 1
         if freshness in {"failed", "dead"}:
-            urls = [u.get("url", "") for u in (entry.get("urls") or [])]
+            # The probe branch may still hold a snapshot written before URL entries became
+            # mappings, so read both shapes rather than raising on the old one.
+            urls = [
+                u.get("url", "") if isinstance(u, dict) else str(u)
+                for u in (entry.get("urls") or [])
+            ]
             failed.append(
                 {
                     "id": str(entry.get("id", "")),

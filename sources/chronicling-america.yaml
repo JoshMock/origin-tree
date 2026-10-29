@@ -17,7 +17,8 @@ provider: Library of Congress
 acquisition:
   method: api
   urls:
-    - https://www.loc.gov/collections/chronicling-america/
+    - url: https://www.loc.gov/collections/chronicling-america/
+      type: api
   params:
     fo: json
     # Date order makes repeated runs comparable: the same query returns the same

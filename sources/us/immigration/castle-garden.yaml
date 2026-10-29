@@ -24,7 +24,8 @@ acquisition:
     # than pointed at https://www.nps.gov/cacl/ (Castle Clinton's park page,
     # HTTP 302, background only) to keep a green badge. A descriptor whose URL
     # holds no records is worse than one that admits the site is down.
-    - http://www.castlegarden.org/
+    - url: http://www.castlegarden.org/
+      type: landing_page
   auth: none
   size_estimate: a few KB per record view; no bulk download path documented
   refresh: one-off (historical records, 1820-1890)

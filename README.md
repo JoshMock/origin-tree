@@ -154,6 +154,18 @@ no search page to probe, so the entry records `unknown` — "nothing to check", 
 claim from `ok`. The overseeing agency's homepage deliberately does not stand in for the endpoint: it
 answers HTTP 200 and holds no records, so declaring it would buy a green badge over an empty source.
 
+Every URL in a manifest says what it is. `acquisition.urls` is a list of `{url, type}` entries, and
+`type` is one of three words: `api` (answers a program with structured records), `download` (serves
+files for bulk retrieval), or `landing_page` (a page written for a person). A bare URL string was
+allowed until the catalog proved why that fails: it called the GLO records host an `api` source and
+the nightly probe gave it a healthy badge for answering 200, when the URL it declares is a search
+page and no machine-readable endpoint exists behind it. The badge was true and the claim beside it
+was false. With the type declared, an adapter asks for an `api` URL and gets a refusal naming what
+the manifest actually declares rather than silently fetching HTML and finding nothing — and a row
+that reads `declared=api urls=landing_page` shows the disagreement instead of hiding it. The set is
+closed on purpose: a free-text field would collect "search page", "API" and "endpoint" for the same
+thing, and a consumer cannot branch on prose.
+
 The catalog's job is to say where records live; an adapter's job is to read them. `genealogy
 backlog` is what compares the two: it lists every manifest that neither a named adapter nor the
 generic search engine serves — most of them — and ranks those entries in tiers, reading the probe
@@ -210,13 +222,16 @@ that rebuild a database:
   byte for byte against the committed `demo/report.md` and `.html`. A committed artifact that
   describes an older repo fails the push.
 - **The demo report renders inside a stated ceiling** — 2.0s per render, against a measured
-  0.43s baseline. The 50-URL probe is not timed: it needs the network and 50 requests.
+  0.43s baseline. The probe is not timed: it needs the network and one request per declared URL.
 
 Two checks exist because the failure they catch is silent rather than loud. **Manifests are
 validated against the fields the tooling reads** — an `acquisition.urls` key that is missing
 makes a source invisible to the nightly probe, so a dead source would keep a healthy badge;
 `urls: []` is allowed, but only with an `acquisition.note` saying why nothing is checkable,
-so an empty list reads as a stated fact rather than an unfinished entry. And **the README is
+so an empty list reads as a stated fact rather than an unfinished entry. Each URL entry must be a
+mapping carrying `url` and a `type` from the closed set — a bare string or an unknown type is
+refused at the manifest, because every reader downstream branches on `type` and would otherwise
+fail somewhere far from the file that caused it. And **the README is
 checked against the CLI and the catalog** — every subcommand in `genealogy --help` must be
 documented and the stated source count must equal the number of manifests, so "README reflects
 repo state" is a gate instead of a habit.

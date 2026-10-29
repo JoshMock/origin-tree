@@ -19,7 +19,8 @@ acquisition:
     # Newspapers.com search page; the per-page URL is constructed from the
     # search results.
     # probed 2026-10-27: HTTP 200
-    - https://www.newspapers.com/search/
+    - url: https://www.newspapers.com/search/
+      type: landing_page
   auth: account
   size_estimate: a few KB per page view; no bulk download path under the current terms
   refresh: continuous

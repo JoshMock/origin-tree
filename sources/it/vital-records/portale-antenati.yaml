@@ -22,7 +22,8 @@ provider: Direzione generale Archivi, Ministero della cultura (Italy)
 acquisition:
   method: scrape
   urls:
-    - https://antenati.cultura.gov.it/
+    - url: https://antenati.cultura.gov.it/
+      type: landing_page
   auth: none
   size_estimate: one image per register page; high-definition images are ordered from the archive
   refresh: as State Archives digitise further registers

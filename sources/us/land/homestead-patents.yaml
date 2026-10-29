@@ -19,7 +19,8 @@ acquisition:
     # GLO Records search interface; the per-patent URL is constructed from
     # the accessions number returned by a search.
     # probed 2026-10-27: HTTP 200 (the search interface is live)
-    - https://glorecords.blm.gov/search/
+    - url: https://glorecords.blm.gov/search/
+      type: landing_page
   auth: none
   size_estimate: a few KB per patent record; no bulk download path
   refresh: one-off (historical records, 1862-1900s)

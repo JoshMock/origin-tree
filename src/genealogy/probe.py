@@ -32,6 +32,8 @@ from pathlib import Path
 
 import yaml
 
+from genealogy.manifest import urls_of
+
 DEFAULT_TIMEOUT = 10
 USER_AGENT = "origin-tree/0.1 (genealogy data layer; contact: project maintainer)"
 
@@ -185,14 +187,26 @@ def probe_sources(
         title = data.get("title")
         licence_status = (data.get("licence") or {}).get("status", "unknown")
         acquisition = data.get("acquisition") or {}
-        urls = acquisition.get("urls") or []
         # A manifest that declares auth is telling the probe that a bare request
         # cannot succeed by design; that is a gate, not a dead endpoint.
         gated = str(acquisition.get("auth") or "none").lower() not in ("none", "", "null")
-        # Defensive: a manifest that declares urls as something other than a list
-        # is malformed; treat it as having no URLs rather than iterating characters.
-        if not isinstance(urls, list):
-            urls = []
+        # urls_of validates the shape and carries each entry's type through to the index,
+        # so a reader can tell a page that answered from an endpoint that answered. A
+        # malformed list is reported against the source instead of being silently skipped.
+        try:
+            urls = urls_of(data)
+        except ValueError as exc:
+            entries.append(
+                {
+                    "id": source_id,
+                    "title": title,
+                    "licence": {"status": licence_status},
+                    "freshness": "unknown",
+                    "urls": [],
+                    "error": f"malformed acquisition.urls: {exc}",
+                }
+            )
+            continue
 
         if not urls:
             entries.append(
@@ -206,21 +220,28 @@ def probe_sources(
             )
             continue
 
+        # The type rides along into the index: "the page answered" and "the endpoint answered"
+        # are different facts, and a reader that cannot tell them apart is the bug this field
+        # was added for. A landing page's 200 says only that a person could read it.
         if dry_run:
             url_results = [
                 {
-                    "url": u,
+                    "url": entry["url"],
+                    "type": entry["type"],
                     "status": "pending",
                     "http_status": None,
                     "checked_at": None,
                     "error": None,
                 }
-                for u in urls
+                for entry in urls
             ]
             freshness = "unknown"
         else:
             fetcher = fetch or _default_fetch
-            url_results = [_probe_url(u, fetcher, timeout, gated) for u in urls]
+            url_results = [
+                {**_probe_url(entry["url"], fetcher, timeout, gated), "type": entry["type"]}
+                for entry in urls
+            ]
             freshness = "ok" if all(r["status"] == "ok" for r in url_results) else "failed"
 
         entries.append(

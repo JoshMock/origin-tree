@@ -19,7 +19,8 @@ acquisition:
   urls:
     # DigitalNZ API landing; the per-record search endpoint sits behind this.
     # endpoint not probed yet; verify before adapter work
-    - https://api.digitalnz.org/
+    - url: https://api.digitalnz.org/
+      type: api
   params:
     format: json
   auth: api_key

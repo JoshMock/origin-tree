@@ -20,7 +20,8 @@ acquisition:
     # British Newspaper Archive homepage; the per-page URL is constructed from
     # the page ID returned by a search.
     # probed 2026-10-27: HTTP 403 (access-controlled; requires subscription)
-    - https://www.britishnewspaperarchive.co.uk/
+    - url: https://www.britishnewspaperarchive.co.uk/
+      type: landing_page
   auth: account
   size_estimate: a few KB per page view; no bulk download path under the current terms
   refresh: continuous

@@ -19,7 +19,8 @@ provider: The National Archives (United Kingdom)
 acquisition:
   method: api
   urls:
-    - https://discovery.nationalarchives.gov.uk/
+    - url: https://discovery.nationalarchives.gov.uk/
+      type: landing_page
   # The API endpoint is .../API/search/records and takes query parameters; it is
   # deliberately not declared above, because the probe sends a bare request and a
   # parameterised URL is reported dead. Kept here as the call shape the adapter uses.

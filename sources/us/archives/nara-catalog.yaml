@@ -17,7 +17,8 @@ provider: National Archives and Records Administration
 acquisition:
   method: api
   urls:
-    - https://catalog.archives.gov/api/v1
+    - url: https://catalog.archives.gov/api/v1
+      type: api
   params:
     format: json
   auth: none

@@ -38,7 +38,8 @@ acquisition:
     # The JSON search endpoint. NOT the UI root (https://lobid.org/gnd), which
     # returns HTML and cannot be queried by the adapter.
     # probed 2026-10-28: HTTP 200 application/json
-    - https://lobid.org/gnd/search
+    - url: https://lobid.org/gnd/search
+      type: api
   params:
     format: json
     # filter=type:Person restricts to authority records for persons; without it

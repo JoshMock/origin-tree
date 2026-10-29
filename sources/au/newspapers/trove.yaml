@@ -19,7 +19,8 @@ acquisition:
   urls:
     # Trove API v3 base; the per-zone search endpoint sits behind this.
     # probed 2026-10-27: HTTP 200 (v3 API; v2 returns 410 Gone)
-    - https://api.trove.nla.gov.au/v3/
+    - url: https://api.trove.nla.gov.au/v3/
+      type: api
   params:
     zone: newspaper
     encoding: json

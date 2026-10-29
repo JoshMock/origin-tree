@@ -376,7 +376,8 @@ provider: GeoNames
 acquisition:
   method: bulk_download
   urls:
-    - https://download.geonames.org/export/dump/
+    - url: https://download.geonames.org/export/dump/
+      type: download
   bulk_dump:
     country_file: US.zip
     admin1_file: admin1CodesASCII.txt

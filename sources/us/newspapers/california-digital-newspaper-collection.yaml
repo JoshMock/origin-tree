@@ -22,7 +22,8 @@ acquisition:
     # newspaper records; pointing there would be the same defect as castle-
     # garden. The actual collection is at cdnc.ucr.edu.
     # probed 2026-10-27: HTTP 200
-    - http://cdnc.ucr.edu
+    - url: http://cdnc.ucr.edu
+      type: landing_page
   auth: none
   size_estimate: a few KB per page view; bulk downloads are larger
   refresh: continuous

@@ -20,7 +20,8 @@ acquisition:
   urls:
     # Search API. probed 2026-10-29: HTTP 200 (bare request returns the default
     # listing; a q parameter narrows it).
-    - https://openlibrary.org/search.json
+    - url: https://openlibrary.org/search.json
+      type: api
   params:
     q: "{name}"
     limit: "{row_cap}"

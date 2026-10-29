@@ -23,7 +23,8 @@ acquisition:
     # request (HTTP 403 without fo=json), so the root is declared as the URL the
     # nightly probe checks and the search template lives in the search block
     # below. Declaring /search/ here would mark a working source dead.
-    - https://www.loc.gov/
+    - url: https://www.loc.gov/
+      type: landing_page
   params:
     q: "{name}"
     fo: json

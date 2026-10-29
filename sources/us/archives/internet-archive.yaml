@@ -18,7 +18,8 @@ acquisition:
   urls:
     # Advanced search API; returns JSON for items matching a query.
     # probed 2026-10-27: HTTP 200
-    - https://archive.org/advancedsearch.php
+    - url: https://archive.org/advancedsearch.php
+      type: api
   # The scrape endpoint for large result sets is deliberately NOT listed above:
   # https://archive.org/services/search/v1/scrape answers HTTP 400 to a bare
   # request and only works with a query, so declaring it as a URL would make the

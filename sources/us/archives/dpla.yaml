@@ -20,7 +20,8 @@ acquisition:
   urls:
     # DPLA API v2 items endpoint; returns JSON metadata records.
     # probed 2026-10-27: HTTP 403 (access-controlled; requires api_key param)
-    - https://api.dp.la/v2/items
+    - url: https://api.dp.la/v2/items
+      type: api
   params:
     api_key: <DPLA_API_KEY>
     q: <search terms>

@@ -19,7 +19,8 @@ acquisition:
     # Find a Grave memorial search; the per-memorial URL is constructed from
     # the memorial ID returned by a search.
     # endpoint not probed yet; verify before adapter work
-    - https://www.findagrave.com/memorial/search
+    - url: https://www.findagrave.com/memorial/search
+      type: landing_page
   auth: account
   size_estimate: a few KB per memorial view; no bulk path under the current terms
   refresh: continuous (user-contributed additions)

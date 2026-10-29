@@ -19,7 +19,8 @@ acquisition:
   urls:
     # FamilySearch API root; the per-record endpoints sit behind this.
     # probed 2026-10-27: HTTP 200 (root), HTTP 401 (requires OAuth token)
-    - https://api.familysearch.org/platform/
+    - url: https://api.familysearch.org/platform/
+      type: api
   params:
     Accept: application/json
   auth: oauth

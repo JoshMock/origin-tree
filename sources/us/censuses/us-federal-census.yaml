@@ -19,7 +19,8 @@ acquisition:
     # Landing page for the census holdings; the actual bulk download paths
     # (page images, transcription TSVs) live behind this and vary by decade.
     # endpoint not probed yet; verify before adapter work
-    - https://www.archives.gov/research/census
+    - url: https://www.archives.gov/research/census
+      type: landing_page
   auth: none
   size_estimate: tens of GB for the full image set across decades; transcriptions are a few GB
   refresh: annual

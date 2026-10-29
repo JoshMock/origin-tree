@@ -18,7 +18,8 @@ acquisition:
   urls:
     # WikiTree API endpoint; returns JSON for profiles matching a query.
     # probed 2026-10-27: HTTP 200 (redirects to login; requires params)
-    - https://www.wikitree.com/api.php
+    - url: https://www.wikitree.com/api.php
+      type: api
   params:
     action: clientLogin
   auth: none

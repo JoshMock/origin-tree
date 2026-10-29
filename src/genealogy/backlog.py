@@ -73,6 +73,7 @@ class Candidate:
     tier_reason: str
     size_estimate: str
     refresh: str
+    url_types: str
 
 
 def _split_manifest_path(path: Path, manifests_root: Path) -> str:
@@ -151,6 +152,22 @@ def _probe_verdict(entry: dict | None) -> tuple[str, bool, bool]:
     return f"answers (HTTP {codes_text})", True, False
 
 
+def _declared_url_types(manifest: dict) -> str:
+    """The URL kinds a manifest declares, e.g. ``api+landing_page``. Empty when it declares none.
+
+    Read from the manifest rather than the probe index so the row still describes the source
+    when the probe has not run. The tier says whether the URL answered; this says what answered,
+    and those are different facts: a landing page that answers is a page, not an endpoint.
+    """
+    entries = (manifest.get("acquisition") or {}).get("urls") or []
+    kinds: list[str] = []
+    for entry in entries:
+        kind = entry.get("type") if isinstance(entry, dict) else None
+        if isinstance(kind, str) and kind not in kinds:
+            kinds.append(kind)
+    return "+".join(kinds)
+
+
 def _tier_for(licence: str, auth: str, answers: bool, gated: bool) -> tuple[str, str]:
     """Pick a tier and say why, in the manifest's own terms."""
     descriptions = dict(TIERS)
@@ -220,6 +237,7 @@ def build(
                 tier_reason=reason,
                 size_estimate=str((data.get("acquisition") or {}).get("size_estimate") or ""),
                 refresh=str((data.get("acquisition") or {}).get("refresh") or ""),
+                url_types=_declared_url_types(data),
             )
         )
     order = {name: position for position, (name, _) in enumerate(TIERS)}
@@ -241,7 +259,8 @@ def render(rows: list[Candidate], counts: dict[str, int], limit: int | None = No
         lines.append(f"  {row.source_id}")
         lines.append(f"    {row.manifest}  [{row.where}]")
         lines.append(
-            f"    declared={row.method}  licence={row.licence}  auth={row.auth}  probe={row.probe}"
+            f"    declared={row.method}  urls={row.url_types or 'none'}  "
+            f"licence={row.licence}  auth={row.auth}  probe={row.probe}"
         )
         if row.size_estimate:
             lines.append(f"    size (manifest's own claim): {row.size_estimate}")
@@ -258,10 +277,10 @@ def render(rows: list[Candidate], counts: dict[str, int], limit: int | None = No
         lines.append(f"{hidden} backlog entr(ies) not shown (--limit)")
     lines.append("")
     lines.append(
-        "What this does not tell you: the probe fetches the URL the manifest declares, and "
-        "several manifests declare a landing page rather than a data endpoint, so answering "
-        "here is not evidence that a machine-readable endpoint exists. A 200 is also not "
-        "evidence of records - NARA's catalog serves an HTML app shell when unauthenticated. "
-        "The ranking narrows the field; it does not scope the task."
+        "What this does not tell you: the probe fetches whatever URL the manifest declares and "
+        "the urls column says what kind each one is. A row whose only URL is a landing_page "
+        "answered as a page - its 200 is evidence the page exists, not that a machine-readable "
+        "endpoint does. A 200 is also not evidence of records: NARA's catalog serves an HTML app "
+        "shell when unauthenticated. The ranking narrows the field; it does not scope the task."
     )
     return "\n".join(lines).strip()

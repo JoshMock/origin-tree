@@ -9,7 +9,7 @@ Access path: ``wbgetentities`` per QID. A probe on 2026-10-26 measured a simple
 SPARQL query at 202-707 ms, but adding the ``prov:wasDerivedFrom`` join to pull
 reference records pushed it past 40 s. ``wbgetentities`` returned Q42 (315 claims)
 with its references intact in 582 ms. So the adapter fetches per entity and keeps
-each claim's reference URL as the assertion's ``source_record_id`` — the citation
+each claim's reference URL as the assertion's ``source_record_id`` - the citation
 trail points at the authority Wikidata cites (VIAF, Wikipedia, an archive), not at
 Wikidata itself. That distinction is the whole reason to use an external source:
 the claim is Wikidata's, the evidence is the referenced authority's.
@@ -33,6 +33,8 @@ from pathlib import Path
 
 import yaml
 
+from genealogy.manifest import api_url as _api_url
+
 from .ingest import IngestResult, _assertion, _hash, _now
 
 USER_AGENT = "origin-tree/0.1 (genealogy data layer; contact: project maintainer)"
@@ -45,13 +47,6 @@ def load_manifest(path: str | Path) -> dict:
     if not isinstance(data, dict):
         raise ValueError(f"{path} is not a source manifest (expected a mapping)")
     return data
-
-
-def _api_url(manifest: dict) -> str:
-    urls = manifest.get("acquisition", {}).get("urls") or []
-    if not urls:
-        raise ValueError("manifest declares no acquisition URL")
-    return urls[0]
 
 
 def _request_params(manifest: dict) -> dict:

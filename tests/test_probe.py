@@ -28,7 +28,12 @@ def sources_dir(tmp_path: Path) -> Path:
                 "id": "alive_source",
                 "title": "Alive Source",
                 "licence": {"status": "open"},
-                "acquisition": {"urls": ["https://example.com/a", "https://example.com/b"]},
+                "acquisition": {
+                    "urls": [
+                        {"url": "https://example.com/a", "type": "api"},
+                        {"url": "https://example.com/b", "type": "landing_page"},
+                    ]
+                },
             }
         ),
         encoding="utf-8",
@@ -41,7 +46,7 @@ def sources_dir(tmp_path: Path) -> Path:
                 "id": "dead_source",
                 "title": "Dead Source",
                 "licence": {"status": "restricted"},
-                "acquisition": {"urls": ["https://example.com/broken"]},
+                "acquisition": {"urls": [{"url": "https://example.com/broken", "type": "api"}]},
             }
         ),
         encoding="utf-8",
@@ -188,11 +193,12 @@ def test_success_codes_are_live_and_silent():
 
 
 def test_urls_field_must_be_a_list(tmp_path: Path):
-    """A manifest that declares urls as a string is treated as having no URLs.
+    """A manifest that declares urls as a string is refused, not probed character by character.
 
     A malformed urls field (string instead of list) would otherwise iterate over
     characters, probing 'h', 't', 't', 'p', ... as separate URLs. That is the
-    exact kind of silent failure the probe exists to prevent.
+    exact kind of silent failure the probe exists to prevent. The manifest layer
+    raises ValueError; the probe catches it and records an error with no URLs.
     """
     root = tmp_path / "sources"
     root.mkdir()
@@ -228,7 +234,10 @@ def test_gated_400_is_not_a_dead_endpoint(tmp_path: Path):
                 "id": "gated_source",
                 "title": "Gated Source",
                 "licence": {"status": "needs-check"},
-                "acquisition": {"urls": ["https://example.com/api"], "auth": "api_key"},
+                "acquisition": {
+                    "urls": [{"url": "https://example.com/api", "type": "api"}],
+                    "auth": "api_key",
+                },
             }
         ),
         encoding="utf-8",
@@ -239,7 +248,10 @@ def test_gated_400_is_not_a_dead_endpoint(tmp_path: Path):
                 "id": "ungated_source",
                 "title": "Ungated Source",
                 "licence": {"status": "open"},
-                "acquisition": {"urls": ["https://example.com/api"], "auth": "none"},
+                "acquisition": {
+                    "urls": [{"url": "https://example.com/api", "type": "api"}],
+                    "auth": "none",
+                },
             }
         ),
         encoding="utf-8",

@@ -30,6 +30,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from genealogy.manifest import problems, urls_of
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src" / "genealogy"
 TESTS = ROOT / "tests"
@@ -484,31 +486,33 @@ def check_manifests_well_formed() -> None:
                 f"{rel}: acquisition.method is missing; name how the data is reached "
                 "(api, bulk_download, scrape, manual)"
             )
-        urls = acquisition.get("urls")
-        if urls is None:
+        raw_urls = acquisition.get("urls")
+        if raw_urls is None:
             raise Failure(
                 f"{rel}: acquisition.urls is missing. Declare the URLs the probe should check, "
                 "or urls: [] plus an acquisition.note saying why nothing is checkable"
             )
-        if not isinstance(urls, list):
-            raise Failure(f"{rel}: acquisition.urls is a {type(urls).__name__}; it is a list")
-        if not urls and not str(acquisition.get("note") or "").strip():
+        if not isinstance(raw_urls, list):
+            raise Failure(f"{rel}: acquisition.urls is a {type(raw_urls).__name__}; it is a list")
+        if not raw_urls and not str(acquisition.get("note") or "").strip():
             raise Failure(
                 f"{rel}: acquisition.urls is empty and nothing says why. Add acquisition.note "
                 "explaining that the records are not reachable at a URL, or the empty list reads "
                 "as an unfinished entry"
             )
-        for url in urls:
-            if not isinstance(url, str) or not url.startswith(("http://", "https://")):
-                raise Failure(
-                    f"{rel}: acquisition.urls holds {url!r}; every entry is an http(s) URL"
-                )
+        # The shape rules live in genealogy.manifest so the probe, the adapters and this
+        # check cannot disagree about what a URL entry is. Each entry is a mapping carrying
+        # url and a type from the closed set, because a bare string leaves every reader to
+        # guess whether a URL answers a program or a person.
+        for problem in problems(data):
+            raise Failure(f"{rel}: {problem}")
+        for entry in urls_of(data):
             # A parameterised URL answers 400 to the probe's bare request, so a working
             # source wears a dead badge. Templates belong in the adapter's call or a comment.
-            if any(marker in url for marker in ("{", "}", "<", ">")):
+            if any(marker in entry["url"] for marker in ("{", "}", "<", ">")):
                 raise Failure(
-                    f"{rel}: {url!r} is a URL template. The probe sends a bare request and a "
-                    "parameterised URL answers 400, so the source would be reported dead. "
+                    f"{rel}: {entry['url']!r} is a URL template. The probe sends a bare request "
+                    "and a parameterised URL answers 400, so the source would be reported dead. "
                     "Declare the bare endpoint and keep the template in a comment or the adapter"
                 )
 

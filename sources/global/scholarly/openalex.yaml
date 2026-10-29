@@ -22,7 +22,8 @@ acquisition:
   urls:
     # Works search endpoint. probed 2026-10-29: HTTP 200 (bare request returns a
     # default listing).
-    - https://api.openalex.org/works
+    - url: https://api.openalex.org/works
+      type: api
   params:
     search: "{name}"
     per-page: "{row_cap}"

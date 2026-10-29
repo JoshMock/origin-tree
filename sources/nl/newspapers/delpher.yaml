@@ -20,7 +20,8 @@ acquisition:
     # Delpher landing page; the SRU endpoint and IIIF image server sit behind
     # this.
     # endpoint not probed yet; verify before adapter work
-    - https://www.delpher.nl/
+    - url: https://www.delpher.nl/
+      type: landing_page
   auth: none
   size_estimate: several TB of page images across the full corpus; SRU queries return a few KB each
   refresh: continuous

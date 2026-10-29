@@ -18,7 +18,8 @@ acquisition:
   urls:
     # NARA Catalog API; returns JSON for records matching a query.
     # probed 2026-10-27: HTTP 200
-    - https://catalog.archives.gov/OpaAPI/metasearch/v1/action/search
+    - url: https://catalog.archives.gov/OpaAPI/metasearch/v1/action/search
+      type: api
   params:
     q: passenger lists 1820
     format: json

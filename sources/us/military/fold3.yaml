@@ -18,7 +18,8 @@ acquisition:
     # Fold3 home page; the per-record URL is constructed from the record ID
     # returned by a search.
     # probed 2026-10-27: HTTP 200 (the site is live)
-    - https://www.fold3.com/
+    - url: https://www.fold3.com/
+      type: landing_page
   auth: account
   size_estimate: a few KB per record view; no bulk path under the current terms
   refresh: continuous (new records added periodically)

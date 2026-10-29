@@ -20,8 +20,10 @@ acquisition:
     # OHM website; the Overpass API endpoint is documented at
     # https://wiki.openstreetmap.org/wiki/Overpass_API
     # probed 2026-10-27: HTTP 200 (website), HTTP 200 (capabilities)
-    - https://www.openhistoricalmap.org/
-    - https://www.openhistoricalmap.org/api/capabilities
+    - url: https://www.openhistoricalmap.org/
+      type: landing_page
+    - url: https://www.openhistoricalmap.org/api/capabilities
+      type: api
   params:
     data: "[out:json];node(historic)(51.5,-0.1,51.6,0.0);out 1;"
   auth: none

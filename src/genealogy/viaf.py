@@ -54,6 +54,8 @@ from pathlib import Path
 
 import yaml
 
+from genealogy.manifest import api_url as _api_url
+
 from .ingest import IngestResult, _assertion, _hash, _now
 
 USER_AGENT = "origin-tree/0.1 (genealogy data layer; contact: project maintainer)"
@@ -66,13 +68,6 @@ def load_manifest(path: str | Path) -> dict:
     if not isinstance(data, dict):
         raise ValueError(f"{path} is not a source manifest (expected a mapping)")
     return data
-
-
-def _api_url(manifest: dict) -> str:
-    urls = manifest.get("acquisition", {}).get("urls") or []
-    if not urls:
-        raise ValueError("manifest declares no acquisition URL")
-    return urls[0]
 
 
 def _default_max_records(manifest: dict) -> int:

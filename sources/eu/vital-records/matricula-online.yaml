@@ -17,7 +17,8 @@ provider: ICARUS - International Centre for Archival Research (with diocesan arc
 acquisition:
   method: scrape
   urls:
-    - https://data.matricula-online.eu/en/
+    - url: https://data.matricula-online.eu/en/
+      type: landing_page
   auth: none
   size_estimate: one image per register page; no bulk path under the current terms
   refresh: as diocesan archives digitise further registers

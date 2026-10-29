@@ -19,7 +19,8 @@ acquisition:
     # NARA Catalog API; the per-record URL is constructed from the NARA
     # Catalog identifier.
     # probed 2026-10-27: HTTP 200
-    - https://catalog.archives.gov/api/v1
+    - url: https://catalog.archives.gov/api/v1
+      type: api
   auth: none
   size_estimate: a few KB per description; digitised records are larger
   refresh: one-off (historical records, 1938-1946)

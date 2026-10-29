@@ -35,7 +35,8 @@ acquisition:
     # The human UI URL; answers HTTP 200 on its own, so the probe sees it live.
     # The adapter calls this same path with query parameters and Accept:
     # application/json to get the SRW JSON envelope.
-    - https://viaf.org/viaf/search
+    - url: https://viaf.org/viaf/search
+      type: api
   # The SRW search parameters the adapter sends. The query is assembled per
   # call; these are the defaults and shape. The Accept header is sent
   # separately by the adapter; httpAccept is not needed as a query parameter.

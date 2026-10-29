@@ -19,7 +19,8 @@ acquisition:
     # NSW State Archives Primo search interface; the per-record URL is
     # constructed from search results.
     # probed 2026-10-27: HTTP 200
-    - https://search.records.nsw.gov.au/primo-explore/search
+    - url: https://search.records.nsw.gov.au/primo-explore/search
+      type: landing_page
   params:
     vid: HSRV_VU2
     sortby: rank

@@ -22,7 +22,8 @@ acquisition:
     # Findmypast 1939 Register page; the per-record URL is constructed from
     # the search results.
     # probed 2026-10-27: HTTP 200
-    - https://www.findmypast.co.uk/1939register
+    - url: https://www.findmypast.co.uk/1939register
+      type: landing_page
   auth: account
   size_estimate: a few KB per record view; no bulk path under the current licence
   refresh: as records are opened (100-year closure rule)

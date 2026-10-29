@@ -19,7 +19,8 @@ acquisition:
     # LAC census search interface; the per-decade download paths sit behind
     # this and vary by year.
     # probed 2026-10-27: HTTP 403 (gated; LAC search interface reachable but requires browser session)
-    - https://recherche-collection-search.bac-lac.gc.ca/eng/Home/Search?queryString=census
+    - url: https://recherche-collection-search.bac-lac.gc.ca/eng/Home/Search?queryString=census
+      type: landing_page
   auth: none
   size_estimate: several GB of page images across the six censuses; transcriptions smaller
   refresh: as released (92-year rule; 1926 census released 2022)

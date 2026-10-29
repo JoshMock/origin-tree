@@ -43,7 +43,9 @@ def test_manifest_is_a_source_descriptor(manifest):
     assert manifest["licence"]["status"] == "open"
     assert manifest["licence"]["id"] == "CC0-1.0"
     assert manifest["acquisition"]["method"] == "api"
-    assert manifest["acquisition"]["urls"] == ["https://lobid.org/gnd/search"]
+    assert manifest["acquisition"]["urls"] == [
+        {"url": "https://lobid.org/gnd/search", "type": "api"}
+    ]
     assert manifest["schema"]["identifier_scheme"] == "gnd"
     assert manifest["provenance"]["required"] is True
 

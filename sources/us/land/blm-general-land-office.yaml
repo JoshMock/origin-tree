@@ -19,7 +19,8 @@ acquisition:
     # GLO Records search page; the per-patent URL is constructed from the
     # search results.
     # probed 2026-10-27: HTTP 200
-    - https://glorecords.blm.gov/
+    - url: https://glorecords.blm.gov/
+      type: landing_page
   auth: none
   size_estimate: a few KB per record view; no bulk download path documented
   refresh: continuous

@@ -28,7 +28,8 @@ acquisition:
   urls:
     # Bulk download directory; contains the full database dumps.
     # probed 2026-10-27: HTTP 200
-    - https://download.geonames.org/export/dump/
+    - url: https://download.geonames.org/export/dump/
+      type: download
   # The adapter reads these files from the cache directory declared below.
   # The Makefile target `fetch-geonames` downloads them.
   bulk_dump:

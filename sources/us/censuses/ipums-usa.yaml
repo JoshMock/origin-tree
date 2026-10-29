@@ -19,7 +19,8 @@ acquisition:
     # IPUMS developer portal; the authenticated extract API sits behind this
     # and requires a registered key.
     # probed 2026-10-27: HTTP 200
-    - https://developer.ipums.org/
+    - url: https://developer.ipums.org/
+      type: landing_page
   auth: api_key
   size_estimate: a few MB per extract; full historical samples are larger
   refresh: annual

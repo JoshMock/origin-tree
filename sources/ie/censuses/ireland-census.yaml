@@ -24,7 +24,8 @@ acquisition:
     # tell the difference, and it SHOULD demote the entry: a source nobody can
     # fetch right now is not fresh. The entry stays in the catalog with the
     # failure visible instead of being hidden or pointed elsewhere.
-    - http://www.census.nationalarchives.ie/search/
+    - url: http://www.census.nationalarchives.ie/search/
+      type: landing_page
   auth: none
   size_estimate: a few KB per household return; no bulk download path
   refresh: one-off (historical records, 1901 and 1911)

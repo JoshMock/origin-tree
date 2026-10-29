@@ -19,7 +19,8 @@ acquisition:
     # ScotlandsPeople homepage; the per-record URL is constructed from the
     # record ID returned by a search.
     # probed 2026-10-27: HTTP 200
-    - https://www.scotlandspeople.gov.uk/
+    - url: https://www.scotlandspeople.gov.uk/
+      type: landing_page
   auth: account
   size_estimate: a few KB per record view; no bulk download path under the current terms
   refresh: continuous

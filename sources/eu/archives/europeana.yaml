@@ -22,7 +22,8 @@ acquisition:
     # 401, when the wskey is missing or bogus). auth: api_key below is what
     # tells the probe this is an access gate rather than a dead endpoint, so
     # the entry stays fresh. A 404 here would still demote it.
-    - https://api.europeana.eu/api/v2/search.json
+    - url: https://api.europeana.eu/api/v2/search.json
+      type: api
   params:
     query: "*:*"
     rows: 12

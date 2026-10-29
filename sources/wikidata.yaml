@@ -17,7 +17,8 @@ provider: Wikimedia Foundation
 acquisition:
   method: api
   urls:
-    - https://www.wikidata.org/w/api.php
+    - url: https://www.wikidata.org/w/api.php
+      type: api
   params:
     action: wbgetentities
     props: claims|labels|aliases

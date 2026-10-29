@@ -20,7 +20,8 @@ acquisition:
     # Findmypast census search; the per-record URL is constructed from the
     # piece and folio number returned by a search.
     # endpoint not probed yet; verify before adapter work
-    - https://www.findmypast.co.uk/search/census
+    - url: https://www.findmypast.co.uk/search/census
+      type: landing_page
   auth: account
   size_estimate: a few KB per record view; no bulk path under the current licence
   refresh: as released (1921 added January 2022; 1931 was destroyed; 1941 not taken)

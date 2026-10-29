@@ -33,7 +33,8 @@ acquisition:
     # Socrata SODA API endpoint for the Hart Island burial records dataset.
     # Returns JSON array with no parameters. SoQL query parameters ($limit,
     # $where, $order) are appended by the adapter.
-    - https://data.cityofnewyork.us/resource/f5mc-f3zp.json
+    - url: https://data.cityofnewyork.us/resource/f5mc-f3zp.json
+      type: api
   auth: none
   # The dataset id, column names, and SoQL syntax live here, not in code.
   dataset_id: f5mc-f3zp

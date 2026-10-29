@@ -28,8 +28,10 @@ acquisition:
     # results. The adapter fetches the form page to obtain a session token
     # before submitting the search.
     # probed 2026-10-28: HTTP 200
-    - https://www.freebmd.org.uk/
-    - https://www.freebmd.org.uk/cgi/search.pl
+    - url: https://www.freebmd.org.uk/
+      type: landing_page
+    - url: https://www.freebmd.org.uk/cgi/search.pl
+      type: landing_page
   auth: none
   size_estimate: a few KB per search; no bulk download path documented
   refresh: continuous (volunteer additions)
