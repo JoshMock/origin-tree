@@ -26,14 +26,12 @@ empty string is a value the key can hold, where NULL could not be part of a key
 at all. Non-nullable text fields carrying an empty-string default also get
 ``DEFAULT ''`` in the DDL, so an adapter that omits the column still inserts.
 
-One gap worth knowing:
-
-- **Existing databases do not gain keys.** ``CREATE TABLE IF NOT EXISTS`` means a
-  database created before this change keeps its keyless schema, and ``ON CONFLICT
-  DO NOTHING`` in ``ingest.py`` has nothing to conflict with. Rebuilding the
-  database from scratch is the migration path; there is no ALTER TABLE here
-  because the schema is still young enough that a rebuild is cheaper than a
-  migration script.
+``CREATE TABLE IF NOT EXISTS`` means a database created before a change keeps its
+old shape, and ``ON CONFLICT DO NOTHING`` in ``ingest.py`` needs the key to exist
+to conflict with anything. Rebuilding from scratch is still the honest path for a
+throwaway database; for a database someone keeps, ``genealogy migrate`` upgrades it
+in place (see :mod:`genealogy.migrate`), and refuses rather than inventing a value
+when a new NOT NULL column needs one.
 """
 
 from __future__ import annotations
@@ -94,8 +92,13 @@ def column_type(annotation: object) -> tuple[str, bool]:
     return sql_type, nullable
 
 
-def table_ddl(name: str, model: type[BaseModel]) -> str:
-    """One ``CREATE TABLE`` statement for a canonical table."""
+def table_ddl(name: str, model: type[BaseModel], physical_name: str | None = None) -> str:
+    """One ``CREATE TABLE`` statement for a canonical table.
+
+    ``physical_name`` lets a migration create the table under a temporary name while
+    copying rows into it, so the key can be declared on a table that already exists.
+    The key columns are always looked up by the canonical ``name``, never the physical one.
+    """
     columns = []
     for field_name, field in model.model_fields.items():
         sql_type, nullable = column_type(field.annotation)
@@ -116,7 +119,8 @@ def table_ddl(name: str, model: type[BaseModel]) -> str:
         key_clause = "    PRIMARY KEY (" + ", ".join(f'"{c}"' for c in key) + ")"
         columns.append(key_clause)
     body = ",\n".join(columns)
-    return f'CREATE TABLE IF NOT EXISTS "{name}" (\n{body}\n);'
+    target = physical_name or name
+    return f'CREATE TABLE IF NOT EXISTS "{target}" (\n{body}\n);'
 
 
 def ddl() -> str:

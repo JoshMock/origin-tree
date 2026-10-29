@@ -33,6 +33,9 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
 | Every manifest declares `id`, `title`, `kind`, `provider`, `acquisition.method`, `acquisition.urls`, `licence`, and its `id` is unique | A manifest missing `acquisition.urls` is invisible to the nightly probe, so a dead source keeps a healthy badge. `urls: []` is legal only with an `acquisition.note` explaining why nothing is checkable |
 | A declared URL is a bare endpoint, never a template | The probe sends a bare request; a parameterised URL answers 400 and the source is reported dead |
 | Every subcommand in `genealogy --help` appears in README.md, and README's stated source count equals the manifest count | "README reflects repo state" is a rule only a script can keep; a stale count is the first sign the README describes an older repo |
+| A manifest with a `search:` block declares `url`, `params`, `results_path`, `record_kind`, `fields` (`record_key`, `title`, and a link), and uses only the placeholders the engine substitutes | A missing key is a `KeyError` after the network request; an unfilled placeholder is sent literally and the API answers zero results, which reads as "no mentions" |
+| Every `sources/…yaml` or `joins/…yaml` path a module or docstring names exists | An adapter's default manifest is a claim about the repo; a rename leaves it false until the first invocation |
+| Ingesting the same GEDCOM twice leaves row counts and person ids unchanged, and the committed `demo/report.md` and `.html` match a fresh render byte for byte | A double ingest that duplicates rows, or an artifact describing an older repo, passes every other check because nothing else re-runs a pipeline and looks |
 
 ## Rules no check can enforce, so hold yourself to them
 
