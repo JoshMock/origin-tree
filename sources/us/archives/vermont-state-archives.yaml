@@ -17,13 +17,13 @@ kind: source
 provider: Vermont Historical Society
 acquisition:
   method: manual
+  # Deliberately empty: the archival holdings have no central online catalogue, so
+  # there is nothing for the probe to check and the entry records `unknown`.
   urls: []
-    # Deliberately empty: the archival holdings have no central online
-    # catalogue, so there is nothing for the probe to check and the entry
-    # records `unknown`. The Vermont Historical Society's Digital Vermont
-    # collection is a separate, online body of material and is not part of
-    # this source's archival holdings.
-    # probed 2026-10-27: no URL declared; see licence.url for the terms page.
+  note: >-
+    The archival holdings have no central online catalogue; records are looked up by a
+    human. The Vermont Historical Society's Digital Vermont collection is a separate,
+    online body of material and is not part of this source's archival holdings.
   auth: none
   size_estimate: unknown (records looked up by a human)
   refresh: as records are processed

@@ -17,16 +17,15 @@ kind: source
 provider: Vermont town clerks and historical societies
 acquisition:
   method: manual
+  # Deliberately empty: no online search or download interface exists. An empty list
+  # makes the probe record `unknown` - "nothing to check" - which is the true state.
   urls: []
-    # Deliberately empty: there is no online search or download interface for
-    # these records. They live with individual town clerks and local historical
-    # societies, and each town is visited by a human. An empty list makes the
-    # probe record `unknown` - "nothing to check" - which is the true state, and
-    # is not the same as `ok`. The fetchability probe passed 2026-10-27.
-    # Do NOT add sos.vermont.gov here: it is the agency that oversees town
-    # clerks and it holds no cemetery records, so a 200 from it would buy a
-    # green badge for a source with no data behind it. The agency page is named
-    # in licence.url purely as the terms reference.
+  note: >-
+    No online search or download interface exists; the records live with individual town
+    clerks and local historical societies, and each town is visited by a human. Do not add
+    sos.vermont.gov here: it oversees town clerks and holds no cemetery records, so a 200
+    from it would buy a green badge for a source with no data behind it. The agency page
+    is named in licence.url purely as the terms reference.
   auth: none
   size_estimate: unknown (records held by N towns, fetched town by town)
   refresh: as towns update their records

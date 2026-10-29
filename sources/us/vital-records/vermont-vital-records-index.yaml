@@ -15,12 +15,13 @@ kind: source
 provider: Vermont Department of Health
 acquisition:
   method: manual
+  # Deliberately empty: the Department of Health's page is how a human orders a
+  # certified copy, not a queryable index, so there is nothing to probe.
   urls: []
-    # Deliberately empty: the Department of Health's page is how a human orders
-    # a certified copy, not a queryable index, so there is nothing to probe and
-    # the entry records `unknown`. Building a claim from this source means
-    # ordering a certificate and reading it, which no adapter can do.
-    # probed 2026-10-27: no URL declared; see licence.url for the terms page.
+  note: >-
+    The Department of Health's page is how a human orders a certified copy, not a
+    queryable index. Building a claim from this source means ordering a certificate and
+    reading it, which no adapter can do. See licence.url for the terms page.
   auth: none
   size_estimate: unknown (records looked up by a human)
   refresh: as records are processed

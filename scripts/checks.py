@@ -431,8 +431,161 @@ def check_ai_tropes() -> None:
                 )
 
 
+def check_manifests_well_formed() -> None:
+    """Every manifest declares the fields the tooling reads, and only once.
+
+    ``check_manifests_declare_licence`` asks one question of each file; this asks the
+    rest. A manifest missing ``acquisition.urls`` is invisible to the nightly probe, so a
+    dead source would keep a healthy badge: that is the silent failure the probe exists to
+    prevent, arriving through the manifest instead of the network.
+
+    ``urls: []`` is allowed, because some records really are only readable in a reading
+    room. It requires ``acquisition.note`` explaining why, so an empty list is a stated
+    fact rather than an omission.
+    """
+    import yaml
+
+    manifests = sorted((ROOT / "sources").rglob("*.yaml"))
+    if not manifests:
+        raise Failure("no source manifests found under sources/")
+    seen: dict[str, Path] = {}
+    for path in manifests:
+        rel = path.relative_to(ROOT)
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError as exc:
+            raise Failure(f"{rel}: not valid YAML - {exc}") from exc
+        if not isinstance(data, dict):
+            raise Failure(f"{rel}: top level is a {type(data).__name__}; a manifest is a mapping")
+        for field in ("id", "title", "kind", "provider"):
+            value = data.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise Failure(
+                    f"{rel}: {field} is missing or empty; every manifest declares {field}"
+                )
+        source_id = data["id"]
+        # Case-insensitive: the CLI matches ids with ``==`` on the stored string, so
+        # ``vermont-vital`` and ``Vermont-Vital`` would both be valid lookups but point at
+        # different manifests - the kind of ambiguity a uniqueness check exists to prevent.
+        key = source_id.lower()
+        if key in seen:
+            raise Failure(
+                f"{rel}: id {source_id!r} collides with "
+                f"{seen[key].relative_to(ROOT)}; ids address sources in the catalog and the "
+                "CLI, so they must be unique (case-insensitive)"
+            )
+        seen[key] = path
+
+        acquisition = data.get("acquisition")
+        if not isinstance(acquisition, dict):
+            raise Failure(f"{rel}: acquisition is missing; it declares method and urls")
+        if not acquisition.get("method"):
+            raise Failure(
+                f"{rel}: acquisition.method is missing; name how the data is reached "
+                "(api, bulk_download, scrape, manual)"
+            )
+        urls = acquisition.get("urls")
+        if urls is None:
+            raise Failure(
+                f"{rel}: acquisition.urls is missing. Declare the URLs the probe should check, "
+                "or urls: [] plus an acquisition.note saying why nothing is checkable"
+            )
+        if not isinstance(urls, list):
+            raise Failure(f"{rel}: acquisition.urls is a {type(urls).__name__}; it is a list")
+        if not urls and not str(acquisition.get("note") or "").strip():
+            raise Failure(
+                f"{rel}: acquisition.urls is empty and nothing says why. Add acquisition.note "
+                "explaining that the records are not reachable at a URL, or the empty list reads "
+                "as an unfinished entry"
+            )
+        for url in urls:
+            if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+                raise Failure(
+                    f"{rel}: acquisition.urls holds {url!r}; every entry is an http(s) URL"
+                )
+            # A parameterised URL answers 400 to the probe's bare request, so a working
+            # source wears a dead badge. Templates belong in the adapter's call or a comment.
+            if any(marker in url for marker in ("{", "}", "<", ">")):
+                raise Failure(
+                    f"{rel}: {url!r} is a URL template. The probe sends a bare request and a "
+                    "parameterised URL answers 400, so the source would be reported dead. "
+                    "Declare the bare endpoint and keep the template in a comment or the adapter"
+                )
+
+        licence = data.get("licence")
+        if not isinstance(licence, dict):
+            raise Failure(f"{rel}: licence is missing; it declares status and terms")
+
+
+def _cli_subcommands() -> list[str]:
+    """Read the subcommand names out of cli.py's parser construction.
+
+    Running ``genealogy --help`` would be the behavioural version, but checks.py runs on
+    every commit and the CLI imports DuckDB; parsing the source keeps the gate at a
+    fraction of a second. The parser is built in one function with one ``add_parser`` call
+    per command, so this is a faithful reading of what the CLI offers.
+    """
+    import ast
+
+    tree = ast.parse((SRC / "cli.py").read_text(encoding="utf-8"))
+    names: list[str] = []
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "add_parser"
+            and node.args
+            and isinstance(node.args[0], ast.Constant)
+        ):
+            names.append(str(node.args[0].value))
+    return names
+
+
+def check_readme_matches_cli() -> None:
+    """README documents every subcommand, and states the catalog's real size.
+
+    The repo's rule is that README reflects repo state in the same commit as the change.
+    A written note cannot enforce that; this can. A subcommand nobody documents is a
+    feature nobody can find, and a stale source count is the first sign the README has
+    started describing an older repo.
+    """
+    # Collapse line breaks before searching: README wraps at 100 columns, so a command
+    # name straddles a newline and a raw substring search reports a documented command as
+    # missing. nyc-burials was the false positive that produced this line.
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    # A trailing character class rather than a trailing space: a command often ends a
+    # sentence ("... and genealogy report."), and "person" must not be satisfied by the
+    # substring inside "persons".
+    missing = [
+        name
+        for name in _cli_subcommands()
+        if not re.search(rf"genealogy\s+{re.escape(name)}(?![a-z-])", readme)
+    ]
+    if missing:
+        raise Failure(
+            "README.md does not document these subcommands: "
+            + ", ".join(missing)
+            + ". Add them to the README in the same commit that adds the command"
+        )
+
+    source_count = len(sorted((ROOT / "sources").rglob("*.yaml")))
+    stated = re.search(r"(\d+)\s+catalogued sources", readme)
+    if stated is None:
+        raise Failure(
+            "README.md states no catalog size. Add a sentence like 'The catalog holds 50 "
+            "catalogued sources.' so a stale count is detectable"
+        )
+    if int(stated.group(1)) != source_count:
+        raise Failure(
+            f"README.md says {stated.group(1)} catalogued sources; sources/ holds {source_count}. "
+            "Update the sentence in the same commit that adds or removes a manifest"
+        )
+
+
 FAST_CHECKS = (
     ("schema tables registered", check_tables_registered),
+    ("manifests well formed", check_manifests_well_formed),
+    ("readme matches cli", check_readme_matches_cli),
     ("manifests declare licence", check_manifests_declare_licence),
     ("recipes propose candidates", check_recipes_propose_candidates),
     ("no hardcoded endpoints", check_no_hardcoded_endpoints),

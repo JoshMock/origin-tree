@@ -1,0 +1,102 @@
+# OpenAlex - the open index of scholarly works: authors, papers, institutions.
+# A genealogy use case that surprises people: an ancestor who was a doctor, a
+# clergyman or a scientist often appears in the scholarly record as an author, a
+# correspondent or a thesis subject, and OpenAlex indexes that literature with
+# dates and affiliations attached.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the works search endpoint, keyless. OpenAlex asks for a contact
+# address in the mailto parameter and shares one free daily credit pool per IP
+# when no API key is sent; the adapter sends the contact address and keeps the
+# query volume small. A hit here is a claim that a scholarly work's metadata
+# names the person, not that the work is about them.
+id: openalex
+title: OpenAlex
+kind: source
+provider: OurResearch
+acquisition:
+  method: api
+  urls:
+    # Works search endpoint. probed 2026-10-29: HTTP 200 (bare request returns a
+    # default listing).
+    - https://api.openalex.org/works
+  params:
+    search: "{name}"
+    per-page: "{row_cap}"
+  auth: none
+  size_estimate: ~15 KB per search page; ~1 KB per work
+  refresh: continuous
+coverage:
+  dates: 1600s-present (dense from 1900)
+  places: worldwide
+  entities: [scholarly_work]
+licence:
+  status: open
+  id: cc0-1.0
+  url: https://help.openalex.org/data/how-its-built/
+  note: >-
+    OpenAlex releases its metadata under CC0. The works it indexes are not
+    covered by that: abstracts and full texts keep their publisher's rights and
+    are frequently paywalled. The adapter stores the work id, title and year, and
+    links to the landing page rather than to a PDF.
+schema:
+  entity:
+    - {name: id, type: string}
+    - {name: display_name, type: string}
+    - {name: publication_year, type: integer}
+    - {name: type, type: string}
+    - {name: doi, type: string}
+  # The heading the report uses for mentions from this source.
+  mentions_heading: Scholarly works
+  method: openalex_metadata_match
+joins:
+  - target: gedcom
+    via: >-
+      name match against the work's title or authorship. Scholarly namesakes are
+      common and dates separate them; the year is carried so a reader can tell a
+      1912 paper from a 2004 one. Never automatic identity.
+provenance:
+  required: true
+  record_pointer: OpenAlex work URL (https://openalex.org/<id>), carried as the
+    assertion's source_record_id so the citation is clickable
+
+# The search block drives the generic search engine (src/genealogy/search.py).
+# Nothing about OpenAlex's endpoint, parameter names, response path, or field
+# names lives in Python.
+#
+# Note on the free budget: without an API key OpenAlex shares one $0.10 daily
+# credit pool across everyone on the same IP. A nightly run over a handful of
+# people costs cents at most, but a bulk sweep would exhaust it and then answer
+# with an error rather than results. Keep row_cap small and do not point this at
+# a whole database without an estimate first.
+search:
+  url: https://api.openalex.org/works
+  params:
+    search: "{name}"
+    per-page: "{row_cap}"
+  auth:
+    type: none
+  results_path: results
+  # meta.count is the total match count. A non-zero count with no results means
+  # the declared path is wrong, so the engine refuses instead of reporting "none".
+  total_path: meta.count
+  row_cap: 20
+  timeout_seconds: 40
+  retries: 1
+  record_kind: scholarly_work
+  fields:
+    record_key: id
+    title: display_name
+    url: id
+    date: publication_year
+  post_filter:
+    # display_name is the work's title. An authorship hit (the person is a listed
+    # author) needs the authorships array, which the engine's dotted-path reader
+    # cannot reach inside a list of dicts, so it is not claimed here. A title
+    # match is what this adapter can honestly vouch for.
+    fields:
+      - display_name
+  # id arrives as a full https URL (https://openalex.org/W123...), so no template.

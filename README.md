@@ -18,6 +18,9 @@ formats, runnable on your own machine. The public knowledge never goes behind a 
 
 ## Status
 
+The catalog holds 54 catalogued sources. **A guardrail check fails the build if that number and
+`sources/` disagree**, so the sentence cannot go stale.
+
 Walking skeleton. The canonical tables are authored as Pydantic models and emitted as SQL DDL;
 `genealogy init` creates a local DuckDB database and applies them; `genealogy ingest` loads a GEDCOM
 into those tables as one assertion per fact; `genealogy person <id>` prints every claim about a
@@ -124,8 +127,8 @@ Ingest is idempotent: the canonical tables carry primary keys and inserts use `O
 NOTHING`, so re-running an adapter does not duplicate rows. Note that `CREATE TABLE IF NOT EXISTS`
 means an existing database does not gain the keys — rebuild rather than migrate.
 
-The catalog has grown: fifty source descriptors exist, grouped by country and kind. Seventeen
-are open, twenty-five carry terms nobody has read yet, and eight are viewable but not redistributable
+The catalog has grown: fifty-four source descriptors exist, grouped by country and kind. Eighteen
+are open, twenty-eight carry terms nobody has read yet, and eight are viewable but not redistributable
 (the UK census via Findmypast, Find a Grave, FamilySearch, the British Newspaper Archive,
 ScotlandsPeople, Fold3, the 1939 Register, and Newspapers.com). Every descriptor either points at
 where the data is or declares plainly that there is no online endpoint, and every one states what
@@ -169,6 +172,15 @@ Nothing here is useful to a genealogist yet, but the provenance spine works end 
 `uv run python scripts/checks.py` enforces the repo's invariants mechanically (registered
 tables, manifest licences, candidate-only recipes, no hardcoded endpoints, parameterized
 SQL, print discipline, a test file per module). `--full` adds ruff and pytest.
+
+Two checks exist because the failure they catch is silent rather than loud. **Manifests are
+validated against the fields the tooling reads** — an `acquisition.urls` key that is missing
+makes a source invisible to the nightly probe, so a dead source would keep a healthy badge;
+`urls: []` is allowed, but only with an `acquisition.note` saying why nothing is checkable,
+so an empty list reads as a stated fact rather than an unfinished entry. And **the README is
+checked against the CLI and the catalog** — every subcommand in `genealogy --help` must be
+documented and the stated source count must equal the number of manifests, so "README reflects
+repo state" is a gate instead of a habit.
 
 A fresh clone must enable the hooks once:
 

@@ -1,0 +1,101 @@
+# Open Library - the Internet Archive's open catalogue of books, with an API
+# that searches titles, authors and subjects across tens of millions of works.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the search.json endpoint, keyless. It matches an author's name
+# in the author field as well as in titles and subjects, so a hit is often "this
+# person wrote a book" rather than "this book is about this person" - the
+# assertion's method says which check was made. Open Library's own entity API
+# (authors/<key>.json) would give a cleaner author record, but it needs the key
+# first, and the search endpoint is what finds that key.
+id: openlibrary
+title: Open Library
+kind: source
+provider: Internet Archive
+acquisition:
+  method: api
+  urls:
+    # Search API. probed 2026-10-29: HTTP 200 (bare request returns the default
+    # listing; a q parameter narrows it).
+    - https://openlibrary.org/search.json
+  params:
+    q: "{name}"
+    limit: "{row_cap}"
+  auth: none
+  size_estimate: ~2 KB per search hit; full records are a few KB each
+  refresh: continuous
+coverage:
+  dates: all (printed books; strongest 1800s-present)
+  places: worldwide
+  entities: [book]
+licence:
+  status: needs-check
+  url: https://openlibrary.org/developers/licensing
+  note: >-
+    The Internet Archive states it "does not assert any new copyright or other
+    proprietary rights over any of the material in the Open Library database",
+    but the licensing page does not contain an explicit CC0 dedication or a
+    machine-readable licence identifier. Individual scanned books carry their
+    own rights statements on the Internet Archive, and some are borrow-only.
+    The adapter stores the work key and title, never scan text. Treat as
+    needs-check until the catalogue metadata's licence status is clarified.
+schema:
+  entity:
+    - {name: key, type: string}
+    - {name: title, type: string}
+    - {name: author_name, type: string}
+    - {name: first_publish_year, type: integer}
+    - {name: subject, type: string}
+  # The heading the report uses for mentions from this source.
+  mentions_heading: Books
+  method: openlibrary_metadata_match
+joins:
+  - target: gedcom
+    via: >-
+      name match against the author or title field. A namesake author is a real
+      false-positive source: two people called William Waugh a century apart
+      both publish books. Never automatic identity.
+provenance:
+  required: true
+  record_pointer: Open Library work URL (https://openlibrary.org<key>), carried as
+    the assertion's source_record_id so the citation is clickable
+
+# The search block drives the generic search engine (src/genealogy/search.py).
+# Nothing about Open Library's endpoint, parameter names, response path, or field
+# names lives in Python.
+#
+# No date filter: first_publish_year is a facet on the result, not a query
+# parameter on this endpoint. Narrowing by year would need the Solr-style
+# first_publish_year:[A TO B] syntax inside q, which mixes query languages in one
+# field and breaks as soon as the name needs quoting. Left out on purpose.
+search:
+  url: https://openlibrary.org/search.json
+  params:
+    q: "{name}"
+    limit: "{row_cap}"
+  auth:
+    type: none
+  results_path: docs
+  # numFound is the match count. A non-zero count with no docs means the declared
+  # path is wrong, so the engine refuses rather than reporting "no mentions".
+  total_path: numFound
+  row_cap: 20
+  timeout_seconds: 30
+  retries: 1
+  record_kind: book
+  fields:
+    record_key: key
+    title: title
+    date: first_publish_year
+  post_filter:
+    # title and author_name are the two fields that actually name a person. A
+    # subject hit ("Waugh family") is a shelfmark, not a mention, and is dropped.
+    fields:
+      - title
+      - author_name
+  # key arrives as a path like /works/OL1234W, so the template appends it to the
+  # site root rather than wrapping it.
+  url_template: "https://openlibrary.org{key}"

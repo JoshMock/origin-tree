@@ -17,13 +17,14 @@ kind: source
 provider: Vermont town clerks
 acquisition:
   method: manual
+  # Deliberately empty: land records sit with individual town clerks and there is no
+  # central online catalogue or search interface to probe.
   urls: []
-    # Deliberately empty: Vermont land records sit with individual town clerks
-    # and there is no central online catalogue or search interface to probe.
-    # The probe therefore records `unknown` (nothing to check), not `ok`.
-    # The Secretary of State oversees town clerks but holds no deeds, so its
-    # homepage must not stand in here - it would be a green badge over nothing.
-    # probed 2026-10-27: no URL declared, see licence.url for the terms page.
+  note: >-
+    Vermont land records sit with individual town clerks; there is no central online
+    catalogue or search interface. The Secretary of State oversees town clerks but holds
+    no deeds, so its homepage must not stand in here - it would be a green badge over
+    nothing. See licence.url for the terms page.
   auth: none
   size_estimate: unknown (records held by N towns, fetched town by town)
   refresh: as towns update their records

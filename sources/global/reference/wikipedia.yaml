@@ -1,0 +1,111 @@
+# Wikipedia - the encyclopaedia whose articles are the most-read biography in
+# the world. A name search here finds the article that already summarises a
+# person's life, which is where a reader starting from a GEDCOM file usually
+# wants to go next.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the MediaWiki action API (list=search), keyless and cheap. The
+# search returns article titles and highlighted snippets, not article text. That
+# is deliberate: a title match is a claim that an article with the person's name
+# exists, and the URL lets the reader judge the rest. Pulling full wikitext and
+# extracting biography facts is a separate adapter and a separate licence
+# question, so it is not done here.
+id: wikipedia
+title: Wikipedia
+kind: source
+provider: Wikimedia Foundation
+acquisition:
+  method: api
+  urls:
+    # MediaWiki action API for English Wikipedia. probed 2026-10-29: HTTP 200.
+    - https://en.wikipedia.org/w/api.php
+  params:
+    action: query
+    list: search
+    srsearch: "{name}"
+    format: json
+  auth: none
+  size_estimate: ~1 KB per search hit; full article text is 20-200 KB and not fetched
+  refresh: continuous
+coverage:
+  dates: all (article coverage thins sharply before 1750 and outside the English-speaking world)
+  places: worldwide
+  entities: [encyclopedia_article]
+licence:
+  status: needs-check
+  id: cc-by-sa-4.0
+  url: https://en.wikipedia.org/wiki/Wikipedia:Copyrights
+  note: >-
+    Article text is CC BY-SA 4.0 and the licence is share-alike: reusing it in a
+    derived dataset carries an attribution and same-licence obligation that a
+    CC0 catalogue entry does not. The adapter stores the title and URL only, so
+    the citation points at the article and the share-alike obligation stays with
+    whoever republishes the text. Treat as needs-check until someone decides
+    whether snippets may be redistributed at all.
+schema:
+  entity:
+    - {name: pageid, type: integer}
+    - {name: title, type: string}
+    - {name: snippet, type: string}
+    - {name: timestamp, type: string}
+  # The heading the report uses for mentions from this source.
+  mentions_heading: Encyclopedia articles
+  # The method recorded on the assertion. A title match is a weak signal: many
+  # people share a name and many articles mention a person without being about
+  # them, so the assertion says what it actually checked.
+  method: wikipedia_title_match
+joins:
+  - target: gedcom
+    via: >-
+      name match against article titles. Never automatic identity: a mention is
+      a source fact, not a link, and the article may be about a different person
+      of the same name.
+provenance:
+  required: true
+  record_pointer: Wikipedia article URL (https://en.wikipedia.org/wiki/<title>),
+    carried as the assertion's source_record_id so the citation is clickable
+
+# The search block drives the generic search engine (src/genealogy/search.py).
+# Nothing about Wikipedia's endpoint, parameter names, response path, or field
+# names lives in Python.
+#
+# No date parameters: MediaWiki's search index has no reliable date filter. The
+# article's own timestamp is the last revision, not a date the person lived, so
+# it is recorded as the record's date and nothing more. Do not read it as an
+# event date.
+search:
+  url: https://en.wikipedia.org/w/api.php
+  params:
+    action: query
+    list: search
+    srsearch: "{name}"
+    srlimit: "{row_cap}"
+    format: json
+  auth:
+    type: none
+  results_path: query.search
+  # MediaWiki reports the total hit count separately from the page of results.
+  # A mismatch between the two means the results path is wrong, not that the
+  # person is absent, so the engine checks it.
+  total_path: query.searchinfo.totalhits
+  row_cap: 20
+  timeout_seconds: 30
+  retries: 1
+  record_kind: encyclopedia_article
+  fields:
+    record_key: pageid
+    title: title
+    date: timestamp
+  post_filter:
+    # Snippets carry <span class="searchmatch"> markup around the matched term,
+    # so the name survives in the snippet even when the title is an epithet.
+    fields:
+      - title
+      - snippet
+  # The title goes straight into the article path. A title with a space or a
+  # slash is URL-encoded by the reader's browser, which is how the site itself
+  # links.
+  url_template: "https://en.wikipedia.org/wiki/{title}"

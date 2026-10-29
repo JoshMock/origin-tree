@@ -30,6 +30,9 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
 | Every module has `tests/test_<module>.py`, or is in `NO_TEST_ALLOWED` with a reason | The next change to a module should not have to hunt for its tests |
 | Every test module asserts something (an `assert`, `pytest.raises`, `pytest.fail`, or `pytest.warns`) | A test that asserts nothing passes forever and protects nothing |
 | `git config core.hooksPath .githooks` is set on every clone | Without it, the commit-msg, pre-commit and pre-push hooks do not run, and the review protocol is silently bypassed |
+| Every manifest declares `id`, `title`, `kind`, `provider`, `acquisition.method`, `acquisition.urls`, `licence`, and its `id` is unique | A manifest missing `acquisition.urls` is invisible to the nightly probe, so a dead source keeps a healthy badge. `urls: []` is legal only with an `acquisition.note` explaining why nothing is checkable |
+| A declared URL is a bare endpoint, never a template | The probe sends a bare request; a parameterised URL answers 400 and the source is reported dead |
+| Every subcommand in `genealogy --help` appears in README.md, and README's stated source count equals the manifest count | "README reflects repo state" is a rule only a script can keep; a stale count is the first sign the README describes an older repo |
 
 ## Rules no check can enforce, so hold yourself to them
 

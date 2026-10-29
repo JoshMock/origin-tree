@@ -1,0 +1,107 @@
+# Library of Congress - the general catalogue search, across books, newspapers,
+# photographs, maps, manuscripts and oral histories. This is the broad sweep, the
+# one to run when a person's trail is faint and no single collection is the
+# obvious place to look. The newspaper-specific collections have their own
+# manifests (Chronicling America, California Digital Newspaper Collection).
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the loc.gov JSON search API (fo=json), keyless. It answers with
+# a paginated results array plus a match count, which is what the generic engine
+# needs. The API documents a rate limit and asks for a descriptive User-Agent;
+# both are honoured.
+id: library_of_congress
+title: Library of Congress (general search)
+kind: source
+provider: Library of Congress
+acquisition:
+  method: api
+  urls:
+    # probed 2026-10-29: HTTP 200. The search endpoint itself refuses a bare
+    # request (HTTP 403 without fo=json), so the root is declared as the URL the
+    # nightly probe checks and the search template lives in the search block
+    # below. Declaring /search/ here would mark a working source dead.
+    - https://www.loc.gov/
+  params:
+    q: "{name}"
+    fo: json
+    c: "{row_cap}"
+  auth: none
+  size_estimate: ~10-40 KB per search page; item pages are larger
+  refresh: continuous
+coverage:
+  dates: all (holdings from the 1400s onward; strongest 1800s-1920s)
+  places: worldwide, concentrated in the United States
+  entities: [book, newspaper_page, photograph, map, manuscript, oral_history]
+licence:
+  status: needs-check
+  url: https://www.loc.gov/legal/
+  note: >-
+    The catalogue metadata is US Government work. The items it describes are
+    mixed: pre-1929 publications and federal records are public domain, while
+    photographs, oral histories and later publications often carry donor or
+    rights-holder restrictions. The adapter stores the item id, title and URL so
+    a reader can read the item's own rights statement; it does not assert a
+    blanket clearance for the collection. No machine-readable licence identifier
+    is declared because the legal page does not state one.
+schema:
+  entity:
+    - {name: id, type: string}
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: original_format, type: string}
+    - {name: contributor, type: string}
+    - {name: description, type: string}
+  # The heading the report uses for mentions from this source.
+  mentions_heading: Library of Congress holdings
+  method: loc_catalog_metadata_match
+joins:
+  - target: gedcom
+    via: >-
+      name match against the item's title, contributor or description. A hit is a
+      claim that the catalogue record names the person, not that the item is about
+      them: a book by a namesake contributor reads the same as a biography. Never
+      automatic identity.
+provenance:
+  required: true
+  record_pointer: Library of Congress item URL (https://www.loc.gov/item/<id>/),
+    carried as the assertion's source_record_id so the citation is clickable
+
+# The search block drives the generic search engine (src/genealogy/search.py).
+# Nothing about loc.gov's endpoint, parameter names, response path, or field names
+# lives in Python.
+#
+# Two pagination fields, and they disagree: "of" is the total match count, while
+# "total" counts the results in this page plus facets. total_path points at "of"
+# because that is the number that means "matches exist". Observed 2026-10-29 on a
+# "William Waugh" query: of=78215 at c=1, total=1839 at c=1.
+search:
+  url: https://www.loc.gov/search/
+  params:
+    q: "{name}"
+    fo: json
+    c: "{row_cap}"
+  auth:
+    type: none
+  results_path: results
+  total_path: pagination.of
+  row_cap: 20
+  timeout_seconds: 40
+  retries: 1
+  record_kind: catalog_item
+  fields:
+    record_key: id
+    title: title
+    url: url
+    date: date
+  post_filter:
+    # title, contributor and description are the fields a catalogue record uses to
+    # name a person. original_format is a type label ("book", "photo") and would
+    # match nothing useful, so it is not checked.
+    fields:
+      - title
+      - contributor
+      - description
+  # This API returns a ready-made url field per result, so no url_template.

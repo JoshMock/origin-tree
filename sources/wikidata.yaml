@@ -75,3 +75,53 @@ joins:
 provenance:
   required: true
   record_pointer: claim reference URL (P854), falling back to the stated-in entity (P248)
+
+# The search block drives the generic search engine (src/genealogy/search.py).
+# Nothing about Wikidata's endpoint, parameter names, response path, or field
+# names lives in Python.
+#
+# This block answers a different question from the wikidata adapter above. The
+# adapter takes a known QID and loads its claims; the search finds the QID when
+# all you have is a name. It is the entry point a genealogist needs first, and it
+# is deliberately a mention and not an identity: a label match is a candidate, and
+# a person_link row still has to be asserted by someone.
+#
+# No total_path: wbsearchentities reports the search string back in searchinfo
+# rather than a match count, so there is no number to check an empty envelope
+# against. The results path is shallow (search at the top level) and probed
+# 2026-10-29: 3 hits for "William Waugh", each carrying id, label, description and
+# concepturi. A future API change shows up as a missing path, which the engine
+# raises on.
+search:
+  url: https://www.wikidata.org/w/api.php
+  params:
+    action: wbsearchentities
+    search: "{name}"
+    language: en
+    limit: "{row_cap}"
+    format: json
+  auth:
+    type: none
+  results_path: search
+  row_cap: 20
+  timeout_seconds: 30
+  retries: 1
+  record_kind: wikidata_entity
+  fields:
+    record_key: id
+    title: label
+    url: concepturi
+    # wbsearchentities does not return a date; date is intentionally absent so
+    # the record row's record_date stays NULL rather than pointing at a
+    # meaningless field.
+  post_filter:
+    # label is the entity's own name and description says what it is ("British
+    # KC"). A hit whose label contains the name but whose description is a place
+    # or an organisation is still a real entity - the filter only rejects results
+    # where neither field names the person at all.
+    fields:
+      - label
+      - description
+  # concepturi is already an http URL on wikidata.org; the template normalises it
+  # to https so a citation is not mixed-content in a modern browser.
+  url_template: "https://www.wikidata.org/wiki/{id}"
