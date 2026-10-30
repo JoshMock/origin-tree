@@ -39,7 +39,7 @@ from pathlib import Path
 
 import yaml
 
-from .ingest import IngestResult, _assertion, _hash
+from .ingest import IngestResult, _assertion, _hash, _now
 from .manifest import api_url
 
 #: Sent with every request, as the sibling adapters do. A bare urllib agent is
@@ -155,7 +155,15 @@ def fetch(endpoint: str, query: str, timeout: int) -> dict:
     try:
         payload = json.loads(body)
     except json.JSONDecodeError as exc:
-        raise RuntimeError(f"Overpass answered non-JSON: {body[:200]!r}") from exc
+        # Seen live: Overpass answers an XHTML error page when it is rate-limiting or
+        # when the query is malformed, and "non-JSON" alone sends the reader hunting for
+        # a parser bug. Name the two causes that actually produce this.
+        hint = ""
+        if body.lstrip().startswith("<"):
+            hint = (
+                " (an HTML error page - usually rate limiting or a rejected query; retry shortly)"
+            )
+        raise RuntimeError(f"Overpass answered non-JSON{hint}: {body[:200]!r}") from exc
     if not isinstance(payload, dict):
         raise RuntimeError("Overpass answered JSON that is not an object")
     return payload
@@ -210,7 +218,21 @@ def elements_to_result(elements: list[dict], manifest: dict) -> IngestResult:
             )
             continue
 
-        place_id = _hash("place", source, f"{element_type}/{element_id}")
+        element_key = f"{element_type}/{element_id}"
+        place_id = _hash("place", source, element_key)
+        # scheme = the source id, value = the element key ("node/2124708242"), because
+        # an OHM id means nothing without its type: node 42 and way 42 are different
+        # places. This is the form the derived place_id is built from, so the row can
+        # always name the element it came from.
+        result.place_identifiers.append(
+            {
+                "place_id": place_id,
+                "scheme": source,
+                "value": element_key,
+                "source_id": source,
+                "created_at": _now(),
+            }
+        )
         result.places.append(
             {
                 "place_id": place_id,

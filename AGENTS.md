@@ -40,9 +40,17 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
 
 ## Rules no check can enforce, so hold yourself to them
 
-- **A candidate is not a link.** Machine output proposes (`match_candidate`); a person
-  decides (`person_link`, via `genealogy decide … accept --source-id …`). Never write a
-  link from matching code, and never make accepting one implicit.
+- **A candidate is not a link.** Machine output proposes (`match_candidate` for people,
+  `place_candidate` for places); a person decides (`person_link` / `place_link`, via
+  `genealogy decide … accept --source-id …` or `genealogy decide-place … accept
+  --source-id …`). Never write a link from matching code, and never make accepting one
+  implicit. The two candidate tables are not one generalised table on purpose: they
+  carry different columns, and generalising means rewriting the shipped person path.
+  Generalise when a third entity kind needs candidates, not before.
+- **What a row is known *as* belongs in an identifier, not in an assertion.** A place
+  states its QID or OHM element in `place_identifier`, the way a person states its
+  Wikidata item in `person_identifier`. Reading an id back out of an assertion is a
+  provenance dance with no reason to exist.
 - **Never invent a number.** Thresholds, confidence values, date windows, sample sizes
   and anything customer-facing are Josh's decisions. If a task needs one, stop and ask,
   and say what you would need it for. Do not pick a plausible default and move on.

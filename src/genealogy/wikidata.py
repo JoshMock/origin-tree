@@ -463,6 +463,18 @@ def _ingest_place(
                     pass
                 break  # one parent per place
 
+    # The QID as an identifier, not only as an assertion object: this is the gap
+    # decision 16 named, where the only place a place's external id could appear was
+    # inside its has_name assertion, so a place row could not state what it was known as.
+    result.place_identifiers.append(
+        {
+            "place_id": place_id,
+            "scheme": source,
+            "value": qid,
+            "source_id": source,
+            "created_at": _now(),
+        }
+    )
     result.places.append(
         {
             "place_id": place_id,

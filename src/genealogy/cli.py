@@ -155,6 +155,155 @@ def _open_query(database: Path):
     return _connect(database)
 
 
+def place(place_id: str | None, database: Path) -> int:
+    """Show one place's identifiers, links and pending candidates - or list the places.
+
+    With no id it lists places, because the ids are opaque hashes and a command that
+    cannot be used without first reading another command's output is a dead end. With
+    an id it prints what the row is known *as*: every external identifier attached to
+    it, every row it has been linked to, and any equivalence still awaiting a decision.
+    """
+    from . import places as places_module
+
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    try:
+        if place_id is None:
+            rows = conn.execute(
+                "SELECT place_id, name, latitude, longitude, valid_from, valid_to "
+                "FROM place ORDER BY name, place_id"
+            ).fetchall()
+            if not rows:
+                print("no places in this database yet")
+                return 0
+            print(f"{len(rows)} place(s):")
+            for pid, name, lat, lon, start, end in rows:
+                point = f"{lat},{lon}" if lat is not None else "no coordinates"
+                window = f"{start or '?'} to {end or '?'}"
+                ids = ", ".join(
+                    f"{scheme}:{value}"
+                    for scheme, value, _source in places_module.identifiers_for(conn, pid)
+                )
+                print(f"  {pid}  {name}  ({window})  {point}{'  ' + ids if ids else ''}")
+            return 0
+        row = conn.execute(
+            "SELECT place_id, name, latitude, longitude, parent_place_id, valid_from, valid_to "
+            "FROM place WHERE place_id = ?",
+            [place_id],
+        ).fetchone()
+        if row is None:
+            print(f"error: no place with id {place_id}", file=sys.stderr)
+            print("run `genealogy place` with no id to list them", file=sys.stderr)
+            return 1
+        pid, name, lat, lon, parent, start, end = row
+        print(f"{name}  ({pid})")
+        print(f"  coordinates: {f'{lat},{lon}' if lat is not None else 'none recorded'}")
+        print(f"  valid: {start or '?'} to {end or '?'}")
+        if parent:
+            print(f"  parent place: {parent}")
+        identifiers = places_module.identifiers_for(conn, pid)
+        if identifiers:
+            print("  known as:")
+            for scheme, value, source in identifiers:
+                print(f"    {scheme}:{value}  (asserted by {source})")
+        else:
+            print("  known as: nothing external - no identifier attached")
+        links = places_module.links_for(conn, pid)
+        if links:
+            print("  same place as:")
+            for other, method, confidence in links:
+                other_name = conn.execute(
+                    "SELECT name FROM place WHERE place_id = ?", [other]
+                ).fetchone()
+                print(
+                    f"    {other}  {other_name[0] if other_name else ''}  ({method}, {confidence})"
+                )
+        pending = [
+            row for row in places_module.list_candidates(conn, "pending") if pid in (row[1], row[3])
+        ]
+        if pending:
+            print("  proposed as the same place as (awaiting a decision):")
+            for (
+                candidate_id,
+                left,
+                left_name,
+                right,
+                right_name,
+                score,
+                _m,
+                evidence,
+                _d,
+            ) in pending:
+                other = right if left == pid else left
+                other_label = right_name if left == pid else left_name
+                print(f"    {candidate_id}  {other}  {other_label}  score {score}  {evidence}")
+    finally:
+        conn.close()
+    return 0
+
+
+def place_candidates(propose: bool, decision: str | None, database: Path) -> int:
+    """List place candidates, optionally proposing the exact-identifier ones first.
+
+    The proposal pass is deterministic and offline: two place rows carrying the same
+    identifier under one scheme are the same place, so there is no score to invent and
+    no threshold to tune. It proposes; it never links.
+    """
+    from . import places as places_module
+
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    try:
+        if propose:
+            proposed = places_module.propose_shared_identifier_candidates(conn)
+            print(f"proposed {len(proposed)} new candidate(s)")
+        rows = places_module.list_candidates(conn, decision)
+        if not rows:
+            print("no place candidates" + (f" with decision {decision}" if decision else ""))
+            return 0
+        for (
+            candidate_id,
+            left,
+            left_name,
+            right,
+            right_name,
+            score,
+            method,
+            evidence,
+            state,
+        ) in rows:
+            print(f"{candidate_id}  [{state}]  score {score}  {method}")
+            print(f"  {left}  {left_name}")
+            print(f"  {right}  {right_name}")
+            print(f"  {evidence}")
+    finally:
+        conn.close()
+    return 0
+
+
+def decide_place(candidate_id: str, decision: str, source_id: str | None, database: Path) -> int:
+    """Accept or reject a place candidate. Accepting writes the place_link."""
+    from . import places as places_module
+
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    try:
+        places_module.decide(conn, candidate_id, decision, source_id)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+    if decision == "accepted":
+        print(f"accepted {candidate_id}: the two place rows are now linked")
+    else:
+        print(f"rejected {candidate_id}: it will not be proposed again")
+    return 0
+
+
 def person(person_id: str, database: Path) -> int:
     """Print every assertion about one person, each traced to its source record."""
     from .query import person_report
@@ -1197,6 +1346,48 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_gn.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_place = sub.add_parser(
+        "place",
+        help="show one place's identifiers and links, or list the places",
+    )
+    p_place.add_argument(
+        "place_id",
+        nargs="?",
+        default=None,
+        help="omit to list every place and its identifiers",
+    )
+    p_place.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
+    p_place_candidates = sub.add_parser(
+        "place-candidates",
+        help="list place equivalences awaiting a decision",
+    )
+    p_place_candidates.add_argument(
+        "--propose",
+        action="store_true",
+        help="propose candidates from shared identifiers first (deterministic, offline)",
+    )
+    p_place_candidates.add_argument(
+        "--decision",
+        choices=["pending", "accepted", "rejected"],
+        default="pending",
+        help="filter by decision state (default: pending)",
+    )
+    p_place_candidates.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
+    p_decide_place = sub.add_parser(
+        "decide-place",
+        help="accept or reject a place candidate; accepting writes the place_link",
+    )
+    p_decide_place.add_argument("candidate_id")
+    p_decide_place.add_argument("decision", choices=["accept", "reject"])
+    p_decide_place.add_argument(
+        "--source-id",
+        default=None,
+        help="who is asserting the link; required to accept",
+    )
+    p_decide_place.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     p_ohm = sub.add_parser(
         "ohm",
         help="resolve a place name as of a date through OpenHistoricalMap",
@@ -1328,6 +1519,13 @@ def _dispatch(args, parser) -> int:
         return viaf(args.name, args.manifest, args.database, args.timeout)
     if args.command == "gnd":
         return gnd(args.person_id, args.manifest, args.database, args.timeout, args.size)
+    if args.command == "place":
+        return place(args.place_id, args.database)
+    if args.command == "place-candidates":
+        return place_candidates(args.propose, args.decision, args.database)
+    if args.command == "decide-place":
+        decision = "accepted" if args.decision == "accept" else "rejected"
+        return decide_place(args.candidate_id, decision, args.source_id, args.database)
     if args.command == "ohm":
         return ohm_cmd(
             args.place,

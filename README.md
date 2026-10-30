@@ -29,7 +29,9 @@ same individual, so a second dataset can attach evidence to a person it did not 
 and events carry no `source_id` — they are derived from assertions, which is what makes that merge
 possible without arbitrating ownership. External identifiers (`genealogy identify`) and join recipes
 (`genealogy resolve`) propose candidate equivalences; a candidate is never a merge, and only a human
-decision (`genealogy decide`) turns one into a link.
+decision (`genealogy decide`) turns one into a link. Places work the same way and for the same
+reason: `genealogy place-candidates --propose` proposes `place_candidate` rows and only
+`genealogy decide-place … accept --source-id …` writes a `place_link`.
 
 Newspaper mentions are the first end-to-end citation from an outside source: `genealogy chronicling
 <id>` searches the Library of Congress's Chronicling America collection across a ±2-year window,
@@ -114,7 +116,15 @@ adapter says "no OHM feature matched this name in this window at this date" — 
 exist", and never a silent fallback to present-day coordinates. The bbox is required because Overpass
 has no sensible global default and no geography lives in the code. It proposes no link between an OHM
 place and a GEDCOM place string: how a historical place and a record's place text become one place is
-decision 16 in the plan and still open.
+decision 16, and it is answered in the same direction as the person flow. Each OHM row states the
+element it is known by (`place_identifier`: `openhistoricalmap` = `node/2124708242`, the type included
+because an OHM id means nothing without it), and two place rows carrying the same identifier under one
+scheme become a `place_candidate` proposed at score 1.0 by `genealogy place-candidates --propose` — a
+proposal, never a link. A person decides with `genealogy decide-place <id> accept --source-id <who>`,
+which is the only thing that writes a `place_link`. Proposing is deterministic and offline (exact
+identifier equality, so there is no similarity threshold to tune and no number anyone had to invent);
+name, date and distance based place matching is deliberately NOT here, because those thresholds are a
+decision, not an implementation detail, and it is scoped in the plan instead.
 
 `genealogy freebmd <person_id>` queries FreeBMD's 1990s-style CGI search form for England and Wales
 civil registration index entries (keyless, 2s between requests, 50-row cap). A hit is an *index
@@ -321,6 +331,10 @@ uv run genealogy identify <id> --scheme wikidata --value Q42 --source-id curator
 uv run genealogy resolve                           # propose candidate equivalences
 uv run genealogy candidates                        # review them
 uv run genealogy decide <candidate_id> accept --source-id curator:you
+uv run genealogy place                            # list places, with the identifiers each is known by
+uv run genealogy place <place_id>                  # one place: identifiers, links, pending candidates
+uv run genealogy place-candidates --propose        # propose place equivalences from shared identifiers
+uv run genealogy decide-place <candidate_id> accept --source-id curator:you
 uv run genealogy leads                              # name matches that are not evidence yet
 uv run genealogy leads --person <id> --source wikipedia   # scope the queue
 uv run genealogy accept-lead --person <id> --record <record_id> --source wikipedia   # promote

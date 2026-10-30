@@ -110,6 +110,26 @@ def test_an_element_becomes_a_place_row_and_a_cited_assertion(manifest):
     assert assertion["confidence"] == "asserted"
 
 
+def test_the_element_id_is_written_as_a_place_identifier(manifest):
+    """A place row must be able to state what it is known as, not only what it looks like.
+
+    The value carries the element *type*, because an OHM id means nothing without it:
+    node 42 and way 42 are different places. It is the same key the local place_id is
+    derived from, so the row and its identifier can always be traced to each other.
+    """
+    result = elements_to_result([WILKESBORO, NODE], manifest)
+
+    identifiers = {(row["scheme"], row["value"]) for row in result.place_identifiers}
+    assert identifiers == {
+        ("openhistoricalmap", "way/198765432"),
+        ("openhistoricalmap", "node/42"),
+    }
+    # Every identifier points at a place row in the same result: no dangling reference.
+    place_ids = {row["place_id"] for row in result.places}
+    assert {row["place_id"] for row in result.place_identifiers} == place_ids
+    assert all(row["source_id"] == "openhistoricalmap" for row in result.place_identifiers)
+
+
 def test_a_node_uses_its_own_coordinates(manifest):
     result = elements_to_result([NODE], manifest)
     place = result.places[0]

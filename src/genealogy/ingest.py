@@ -79,6 +79,9 @@ class IngestResult:
     participations: list[dict] = field(default_factory=list)
     relationships: list[dict] = field(default_factory=list)
     identifiers: list[dict] = field(default_factory=list)
+    # Place identifiers are separate from person ones because they attach to a
+    # different table; both ride on the result so an adapter never writes tables itself.
+    place_identifiers: list[dict] = field(default_factory=list)
     assertions: list[dict] = field(default_factory=list)
     skipped_tags: dict[str, int] = field(default_factory=dict)
     skipped: list[dict] = field(default_factory=list)
@@ -94,6 +97,7 @@ class IngestResult:
             "participations": len(self.participations),
             "relationships": len(self.relationships),
             "identifiers": len(self.identifiers),
+            "place_identifiers": len(self.place_identifiers),
             "assertions": len(self.assertions),
         }
 
@@ -257,6 +261,7 @@ def insert(conn, result: IngestResult, source_id: str) -> None:
         "participation": result.participations,
         "relationship": result.relationships,
         "person_identifier": result.identifiers,
+        "place_identifier": result.place_identifiers,
         "assertion": result.assertions,
     }
     for table, rows in tables.items():

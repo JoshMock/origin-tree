@@ -360,6 +360,26 @@ def test_county_becomes_a_place_not_a_person(manifest):
     assert len(result.skipped) == 0
 
 
+def test_a_place_row_carries_its_qid_as_an_identifier(manifest):
+    """The gap decision 16 named - before this table, the only carrier of a place's own
+    external id was a has_name assertion, so a place row could not state what it was
+    known as. The QID is now an identifier attached to the row."""
+    result = normalise(COUNTY_PAYLOAD, manifest)
+
+    place_id = result.places[0]["place_id"]
+    assert result.place_identifiers == [
+        {
+            "place_id": place_id,
+            "scheme": "wikidata",
+            "value": "Q430328",
+            "source_id": "wikidata",
+            "created_at": result.place_identifiers[0]["created_at"],
+        }
+    ]
+    # Person identifiers stay empty: a place must not attach itself to the person table.
+    assert result.identifiers == []
+
+
 def test_county_place_id_is_deterministic(manifest):
     """Same QID twice must produce the same place_id."""
     r1 = normalise(COUNTY_PAYLOAD, manifest)

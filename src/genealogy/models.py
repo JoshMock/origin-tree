@@ -247,6 +247,89 @@ class MatchCandidate(BaseModel):
     created_at: str
 
 
+class PlaceIdentifier(BaseModel):
+    """An external identifier hanging off a local place.
+
+    The same rule as ``PersonIdentifier``: the local ``place_id`` stays the primary
+    key and the identifier attaches to it, so a Wikidata item and an
+    OpenHistoricalMap element can both be recognised as the same place without either
+    system owning the row. Before this table existed the only place a place's external
+    id could appear was inside one of its assertions (``has_name``), which meant a
+    place row could not state what it was known *as* - the gap decision 16 named.
+
+    ``scheme`` names the identifier system (``wikidata``, ``openhistoricalmap``).
+    Whether a scheme is safe to match on globally is not decided here: it is declared
+    where a recipe consumes it.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    place_id: str
+    scheme: str = Field(description="Identifier system, e.g. wikidata, openhistoricalmap.")
+    value: str = Field(
+        description="The identifier itself: Q108438 for a Wikidata item, node/2124708242 for an OHM element."
+    )
+    source_id: str = Field(description="Which source asserted this identifier.")
+    created_at: str
+
+
+class PlaceLink(BaseModel):
+    """An explicit claim that two place ids denote the same place.
+
+    The mirror of ``PersonLink``, and the reason it exists: a GEDCOM place string
+    ("Wilkes County, North Carolina") and a gazetteer entry (with coordinates and an
+    id) currently sit in the database as two rows with nothing joining them. v0
+    carries curated links only - a person asserts the equivalence and the row records
+    who asserted it. No matching algorithm runs and no threshold is tuned here.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    link_id: str = Field(description="Content hash over (place_a, place_b, source).")
+    place_a_id: str
+    place_b_id: str
+    method: str = Field(description="How the equivalence was established, e.g. manual_curated.")
+    confidence: str = Field(description="asserted, inferred, or conflicting.")
+    source_id: str = Field(description="Who asserts the link: a curator or a dataset.")
+    source_record_id: str | None = Field(
+        default=None, description="Optional pointer into the asserting source."
+    )
+    created_at: str
+
+
+class PlaceCandidate(BaseModel):
+    """A proposed equivalence between two place ids, awaiting a human decision.
+
+    Deliberately *not* a link, exactly as ``MatchCandidate`` is for people. It is a
+    separate table rather than a generalisation of ``match_candidate`` because the two
+    carry different columns (person ids versus place ids) and generalising would mean
+    rewriting the shipped, reviewed person path; the asymmetry in the names is the
+    price of not touching working code. If a third entity kind ever needs candidates,
+    that is the moment to generalise.
+
+    ``evidence`` is required rather than optional, so the schema itself refuses a
+    candidate that cannot say why it exists.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    candidate_id: str = Field(description="Content hash over (left, right, recipe).")
+    left_place_id: str
+    right_place_id: str
+    score: float = Field(
+        description="1.0 for an exact identifier match; scored recipes land lower."
+    )
+    method: str = Field(description="How the candidate was produced, e.g. exact_identifier.")
+    evidence: str = Field(
+        description="Why these two look like one place. Required: no silent candidates."
+    )
+    recipe_id: str = Field(description="Which join recipe produced this, so it can be re-run.")
+    decision: str = Field(
+        description="pending, accepted, or rejected. Re-running the recipe never resurrects a decision."
+    )
+    created_at: str
+
+
 #: Canonical tables in dependency-free order. ``schema.py`` turns this into DDL.
 TABLES: tuple[tuple[str, type[BaseModel]], ...] = (
     ("person", Person),
@@ -256,6 +339,9 @@ TABLES: tuple[tuple[str, type[BaseModel]], ...] = (
     ("person_name", PersonName),
     ("place", Place),
     ("record", Record),
+    ("place_identifier", PlaceIdentifier),
+    ("place_link", PlaceLink),
+    ("place_candidate", PlaceCandidate),
     ("event", Event),
     ("participation", Participation),
     ("relationship", Relationship),
