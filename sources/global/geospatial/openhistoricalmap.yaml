@@ -24,12 +24,13 @@ acquisition:
     # www.openhistoricalmap.org. The data is made available under CC0."
     - url: https://overpass-api.openhistoricalmap.org/api/interpreter
       type: api
-    # The website and its capabilities document. Kept as the human landing page
-    # and the version/limits document; probed 2026-10-30: HTTP 200 (XML).
+    # The website, for a person. The capabilities document that used to sit here
+    # is gone on purpose: `api` means a program gets records back, and
+    # capabilities answers with a description of the API, so declaring it `api`
+    # left the manifest with two api URLs and made "the URL a program should
+    # query" a coin toss that happened to land on the interpreter by ordering.
     - url: https://www.openhistoricalmap.org/
       type: landing_page
-    - url: https://www.openhistoricalmap.org/api/capabilities
-      type: api
   params:
     # Overpass QL. {name} and {bbox} are filled by the adapter from the place
     # being resolved; the date filter keeps a modern name from matching a
@@ -43,8 +44,13 @@ acquisition:
     # OHM dates are user-entered and approximate, and a miss here is not evidence.
     data: >-
       [out:json][timeout:{timeout}];
-      nwr["name"="{name}"]({bbox})(if:t["start_date"]<=("{date}")&&(t["end_date"]==""||t["end_date"]>=("{date}")));
+      nwr["name"="{name}"]({bbox})(if:t["start_date"]<=("{date}")&&(t["end_date"]==""||t["end_date"]>="{date}"));
       out tags center {row_cap};
+    # Seconds Overpass may spend on the query, and the most elements it returns.
+    # Both are the manifest's because they decide what an answer means: at the cap
+    # the adapter says the result may be truncated rather than reporting a complete set.
+    timeout: 60
+    row_cap: 5
   auth: none
   size_estimate: a few KB per query; full planet dump is tens of GB
   refresh: continuous
@@ -74,6 +80,14 @@ schema:
     - {name: feature_type, type: string}
   # Dates are often "1850" or "ca. 1900"; the fields stay strings so the
   # adapter does not have to parse them.
+  # The claim an OHM element supports, in the canonical vocabulary. Reuses
+  # has_coordinate rather than inventing a predicate: the value is a point, and a
+  # new predicate would need a label, a report exclusion and a join arm in three
+  # other files. The element id rides on the assertion as provenance rather than
+  # as a claim of its own.
+  coordinate_predicate: has_coordinate
+  method: ohm_place_query
+  confidence: asserted
 joins:
   - target: gedcom
     via: >-
@@ -83,3 +97,7 @@ provenance:
   required: true
   record_pointer: OHM element URL (https://www.openhistoricalmap.org/way/<ohm_id>),
     carried as the assertion's source_record_id so the citation is clickable
+  # The machine-readable form of the line above. Nodes, ways and relations live on
+  # the same host under different path segments, so the element type is part of the
+  # URL rather than assumed.
+  record_url_template: https://www.openhistoricalmap.org/{element_type}/{ohm_id}

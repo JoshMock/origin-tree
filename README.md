@@ -102,6 +102,20 @@ records match a place name at the same specificity ("Alexandria, Virginia, USA" 
 adapter writes nothing and says which candidates it found rather than choosing one: a wrong
 coordinate silently poisons the proximity signal that identity resolution depends on.
 
+`genealogy ohm "<place>" --date <year> --bbox <minlat,minlon,maxlat,maxlon>` asks the other question —
+not where a name is now, but where it was, and which historical feature held it. It queries
+OpenHistoricalMap's Overpass interpreter (keyless, CC0), whose response carries its own licence line,
+and writes one `place` row per matching element with the element's own `start_date`/`end_date` kept as
+the strings the source wrote — `ca. 1850` is the evidence, and parsing it into 1850 would be a claim
+OHM did not make. Each row gets a `has_coordinate` assertion citing the element URL, so a report opens
+the map feature rather than a modern gazetteer entry. **A miss is reported as a miss:** Overpass
+compares dates as strings, so a feature dated `ca. 1850` is invisible to a filter at `1850`, and the
+adapter says "no OHM feature matched this name in this window at this date" — never "this place did not
+exist", and never a silent fallback to present-day coordinates. The bbox is required because Overpass
+has no sensible global default and no geography lives in the code. It proposes no link between an OHM
+place and a GEDCOM place string: how a historical place and a record's place text become one place is
+decision 16 in the plan and still open.
+
 `genealogy freebmd <person_id>` queries FreeBMD's 1990s-style CGI search form for England and Wales
 civil registration index entries (keyless, 2s between requests, 50-row cap). A hit is an *index
 entry* and the citation says so: it proves a registration was recorded, not who the person was, and

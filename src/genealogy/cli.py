@@ -731,6 +731,76 @@ def gnd(
     return 0
 
 
+def ohm_cmd(
+    place: str,
+    date: str,
+    bbox: str,
+    manifest: Path,
+    database: Path,
+    timeout: int | None,
+) -> int:
+    """Resolve one place name as of one date through OpenHistoricalMap.
+
+    The bbox is required because Overpass has no sensible global default and the
+    adapter carries no geography in code. A miss prints as a miss: OHM's dates are
+    user-entered and approximate, and Overpass compares them as strings, so "no
+    feature matched" is never rendered as evidence that the place did not exist.
+    """
+    from .ingest import insert
+    from .ohm import load_manifest, resolve_place
+
+    if not manifest.exists():
+        print(f"error: manifest {manifest} does not exist", file=sys.stderr)
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    manifest_data = load_manifest(manifest)
+    try:
+        result, found = resolve_place(place, date, bbox, manifest_data, timeout=timeout)
+    except (ValueError, RuntimeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    conn = _connect(database)
+    try:
+        insert(conn, result, "openhistoricalmap")
+    except Exception as exc:
+        print(f"error: inserting rows failed: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+
+    print(
+        f"ohm: {place!r} as of {date} - {len(result.places)} place(s), {len(result.skipped)} skipped"
+    )
+    by_place = {a["subject_id"]: a["source_record_id"] for a in result.assertions}
+    for row in result.places:
+        window = f"{row['valid_from'] or '?'} to {row['valid_to'] or '?'}"
+        print(
+            f"  {row['name']} ({window}) {row['latitude']},{row['longitude']}"
+            f"  {by_place.get(row['place_id'], '')}"
+        )
+    for entry in result.skipped:
+        print(f"  skipped: {entry['name']!r} - {entry['reason']}")
+    if found["truncated"]:
+        print(
+            f"  note: the query returned the manifest's cap of {found['cap']} element(s), "
+            f"so this list may be cut short - narrow the bbox or raise params.row_cap"
+        )
+    if found["returned"] == 0:
+        print(
+            "  no OHM feature matched this name in this window at this date. "
+            "That is a miss, not evidence the place did not exist: OHM's dates are "
+            "approximate and Overpass compares them as strings."
+        )
+    if found["copyright"]:
+        print(f"  {found['copyright']}")
+    return 0
+
+
 def geonames_cmd(manifest: Path, database: Path, person_id: str | None) -> int:
     """Resolve place strings to coordinates via the GeoNames bulk dump.
 
@@ -1127,6 +1197,34 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_gn.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_ohm = sub.add_parser(
+        "ohm",
+        help="resolve a place name as of a date through OpenHistoricalMap",
+    )
+    p_ohm.add_argument("place", help="the historical place name, as the source spells it")
+    p_ohm.add_argument(
+        "--date",
+        required=True,
+        help="the year the place is being resolved as of, e.g. 1852",
+    )
+    p_ohm.add_argument(
+        "--bbox",
+        required=True,
+        help="bounding box to search, as minlat,minlon,maxlat,maxlon (Overpass has no global default)",
+    )
+    p_ohm.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path("sources/global/geospatial/openhistoricalmap.yaml"),
+    )
+    p_ohm.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+    p_ohm.add_argument(
+        "--timeout",
+        type=int,
+        default=None,
+        help="override the manifest's Overpass timeout in seconds",
+    )
+
     p_nyc = sub.add_parser(
         "nyc-burials",
         help="search NYC Hart Island burial records for one person",
@@ -1230,6 +1328,15 @@ def _dispatch(args, parser) -> int:
         return viaf(args.name, args.manifest, args.database, args.timeout)
     if args.command == "gnd":
         return gnd(args.person_id, args.manifest, args.database, args.timeout, args.size)
+    if args.command == "ohm":
+        return ohm_cmd(
+            args.place,
+            args.date,
+            args.bbox,
+            args.manifest,
+            args.database,
+            args.timeout,
+        )
     if args.command == "geonames":
         return geonames_cmd(args.manifest, args.database, args.person_id)
     if args.command == "nyc-burials":
