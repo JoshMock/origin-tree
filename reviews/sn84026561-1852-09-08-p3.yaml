@@ -48,8 +48,8 @@ claims:
       Col. William P. Waugh, in the 77th year of his age.
     confidence: "high"
     review:
-      status: "pending"
-      reviewer: null
+      status: "accept"
+      reviewer: "Josh Mock"
       note: null
 
   - claim_id: "obit-1852-09-08-2"
@@ -66,8 +66,8 @@ claims:
       Col. Waugh was a native of York, now Adams county, Penn.
     confidence: "high"
     review:
-      status: "pending"
-      reviewer: null
+      status: "accept"
+      reviewer: "Josh Mock"
       note: null
 
   - claim_id: "obit-1852-09-08-3"
@@ -84,8 +84,8 @@ claims:
       established [himself].
     confidence: "high"
     review:
-      status: "pending"
-      reviewer: null
+      status: "accept"
+      reviewer: "Josh Mock"
       note: "OCR renders the place as 'RTilksbvr6'; read from the following clause and the death place."
 
   - claim_id: "obit-1852-09-08-4"
@@ -103,6 +103,11 @@ claims:
       Fraternity, and a large concourse of mourning friends.
     confidence: "medium"
     review:
-      status: "pending"
-      reviewer: null
-      note: "Reading order is broken by the adjacent column; verify against the page image."
+      status: "reject"
+      reviewer: "Josh Mock"
+      note: >-
+        Rejected on reading the page image (2026-10-29): the sentence is not about
+        William Pitt Waugh. It announces a separate death printed immediately
+        before his, and the multi-column OCR string order is what placed it under
+        his obituary. The extraction caveat stands for whoever reads the page next:
+        the reading order is broken by the adjacent column.
