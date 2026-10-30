@@ -174,13 +174,22 @@ where the data is or declares plainly that there is no online endpoint, and ever
 its licence actually allows; none vendors a record. That mix is the point — the catalog records why
 a source cannot ship, not only the ones that can.
 
+**Where a provider's terms and its observed behaviour disagree, the terms govern.** A manifest's
+`licence`, `auth` and access notes record what the provider *documents*, never what a request happened
+to get away with. An endpoint that answered a keyless query is not evidence that access is granted, and
+a page that loads without a login is not evidence that reading it is permitted; the stricter reading
+wins, every time. Where the difference is worth knowing it is recorded as an observation — never as a
+grant, and never used to widen what the manifest claims it may do. A catalog that treats a live request
+as permission is a workaround with a metadata layer on top, which is the opposite of the point.
+
 Four of the fifty-seven declare `urls: []` on purpose. Vermont's cemetery records, land records, archival
 holdings and vital records are read in a town clerk's office or ordered as a certified copy; there is
 no search page to probe, so the entry records `unknown` — "nothing to check", which is a different
 claim from `ok`. The overseeing agency's homepage deliberately does not stand in for the endpoint: it
 answers HTTP 200 and holds no records, so declaring it would buy a green badge over an empty source.
-A fifth source is `unknown` for a different reason — an endpoint a bare request cannot query — which
-the probe rules below state in full.
+A sixth source is `unknown` for a different reason — an endpoint a bare request cannot query — and a
+seventh joined it the same day, when TNA Discovery's read API was declared instead of described. The
+probe rules below state both in full.
 
 Every URL in a manifest says what it is. `acquisition.urls` is a list of `{url, type}` entries, and
 `type` is one of four words: `api` (answers a program with structured records), `query_endpoint`

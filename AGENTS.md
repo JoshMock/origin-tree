@@ -41,6 +41,16 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
 
 ## Rules no check can enforce, so hold yourself to them
 
+- **A provider's terms govern over its observed behaviour.** A manifest's `licence`, `licence.note`,
+  `auth` and `acquisition.note` record what the provider **documents**, never what a request happened
+  to get away with. An endpoint that answered a keyless query is not evidence that access is granted;
+  a page that loads without a login is not evidence that reading it is permitted. Where the two
+  disagree, take the stricter reading and keep the manifest as the terms state it — record the
+  observation as an observation, and never let it widen what the entry claims it may do or narrow what
+  it admits it may not. The catalog exists to say truthfully what may be done with each source: if it
+  treated a successful request as permission it would be a workaround with a metadata layer on top,
+  and every `restricted` entry already in it would become a lie of omission. Licensing questions at
+  that boundary are hand work, not a probe's business.
 - **A candidate is not a link.** Machine output proposes (`match_candidate` for people,
   `place_candidate` for places); a person decides (`person_link` / `place_link`, via
   `genealogy decide … accept --source-id …` or `genealogy decide-place … accept

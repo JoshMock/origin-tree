@@ -32,11 +32,18 @@ acquisition:
     # parameterised URL is reported dead; that rule is gone, because the type
     # now says which URLs are like this.
     #
-    # Observed while verifying, and worth a human's eye rather than a quiet edit:
-    # that query answered keyless from this machine, with no email to
-    # webmaster@nationalarchives.gov.uk and no IP registration. The `auth:
-    # account` below is what the provider's own documentation says, and the
-    # unregistered answer may be a limited view rather than the full one.
+    # Observed while verifying, and recorded because a difference between a
+    # provider's terms and its behaviour is worth knowing: that query answered
+    # keyless from this machine, with no email to webmaster@nationalarchives.gov.uk
+    # and no IP registration. **It does not loosen anything here.** Josh's rule of
+    # 2026-10-30: where a provider's terms and its observed behaviour disagree, the
+    # terms govern, and the stricter reading wins. So the manifest keeps the
+    # documented access route - `auth: account` below is what TNA says, and TNA's
+    # API terms (as read for decision D3) ask that returned content not be cached
+    # or stored. An adapter written against this endpoint follows the documented
+    # route rather than saving everyone the email, and the licence row stays
+    # `needs-check` until that question is answered by hand - not by a live
+    # request that happened to succeed.
     - url: https://discovery.nationalarchives.gov.uk/API/search/records
       type: query_endpoint
   auth: account
