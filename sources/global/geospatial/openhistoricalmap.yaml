@@ -15,17 +15,36 @@ title: OpenHistoricalMap
 kind: source
 provider: OpenHistoricalMap community
 acquisition:
-  method: bulk_download
+  method: api
   urls:
-    # OHM website; the Overpass API endpoint is documented at
-    # https://wiki.openstreetmap.org/wiki/Overpass_API
-    # probed 2026-10-27: HTTP 200 (website), HTTP 200 (capabilities)
+    # The Overpass interpreter is the machine-readable route, and the only URL
+    # here that answers with records. Probed 2026-10-30 with a place query over
+    # Wilkes County, NC: HTTP 200, application/json, and the response's own
+    # osm3s.copyright field reads "The data included in this document is from
+    # www.openhistoricalmap.org. The data is made available under CC0."
+    - url: https://overpass-api.openhistoricalmap.org/api/interpreter
+      type: api
+    # The website and its capabilities document. Kept as the human landing page
+    # and the version/limits document; probed 2026-10-30: HTTP 200 (XML).
     - url: https://www.openhistoricalmap.org/
       type: landing_page
     - url: https://www.openhistoricalmap.org/api/capabilities
       type: api
   params:
-    data: "[out:json];node(historic)(51.5,-0.1,51.6,0.0);out 1;"
+    # Overpass QL. {name} and {bbox} are filled by the adapter from the place
+    # being resolved; the date filter keeps a modern name from matching a
+    # boundary that did not exist yet, which is the point of using this source
+    # over a present-day gazetteer.
+    #
+    # Known limit: Overpass compares these date strings lexicographically, so the
+    # filter selects the four-digit-year subset of OHM's dates. A feature dated
+    # "ca. 1850" or "1850-01-01" sorts after "1850" and is excluded. The adapter
+    # treats that as a miss and says so, never as "the place did not exist" -
+    # OHM dates are user-entered and approximate, and a miss here is not evidence.
+    data: >-
+      [out:json][timeout:{timeout}];
+      nwr["name"="{name}"]({bbox})(if:t["start_date"]<=("{date}")&&(t["end_date"]==""||t["end_date"]>=("{date}")));
+      out tags center {row_cap};
   auth: none
   size_estimate: a few KB per query; full planet dump is tens of GB
   refresh: continuous
@@ -38,8 +57,12 @@ licence:
   id: cc0-1.0
   url: https://www.openhistoricalmap.org/copyright
   note: >-
-    OHM data is CC0. The adapter records the OHM element ID so the citation
-    points at the map feature.
+    Read 2026-10-30. CC0: the copyright page states that "copyright law does not
+    restrict or place any conditions on your use of public domain content", and
+    the Overpass response repeats it in osm3s.copyright ("The data is made
+    available under CC0"). Credit is appreciated, not required. The adapter
+    records the OHM element ID so the citation points at the map feature.
+    Moving this to `restricted` would need a page saying so; no page does.
 schema:
   entity:
     - {name: ohm_id, type: string}

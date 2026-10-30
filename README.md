@@ -141,9 +141,11 @@ NOTHING`, so re-running an adapter does not duplicate rows. Note that `CREATE TA
 means an existing database does not gain the keys — rebuild rather than migrate.
 
 The catalog has grown: fifty-seven source descriptors exist, grouped by country and kind. Eighteen
-are open, thirty-one carry terms nobody has read yet, and eight are viewable but not redistributable
+are open, thirty carry terms nobody has read yet, and nine are viewable but not redistributable
 (the UK census via Findmypast, Find a Grave, FamilySearch, the British Newspaper Archive,
-ScotlandsPeople, Fold3, the 1939 Register, and Newspapers.com). Every descriptor either points at
+ScotlandsPeople, Fold3, the 1939 Register, Newspapers.com, and WikiTree — whose terms were read on
+2026-10-30 and forbid exactly this use: non-commercial only, no collecting WikiTree IDs, no copy
+beyond a personal research inquiry, no caching). Every descriptor either points at
 where the data is or declares plainly that there is no online endpoint, and every one states what
 its licence actually allows; none vendors a record. That mix is the point — the catalog records why
 a source cannot ship, not only the ones that can.

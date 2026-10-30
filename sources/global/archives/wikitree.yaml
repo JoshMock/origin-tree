@@ -16,12 +16,12 @@ provider: WikiTree
 acquisition:
   method: api
   urls:
-    # WikiTree API endpoint; returns JSON for profiles matching a query.
-    # probed 2026-10-27: HTTP 200 (redirects to login; requires params)
-    - url: https://www.wikitree.com/api.php
+    # Documented API host (Help:API_Documentation: "Calls should be made to
+    # https://api.wikitree.com/api.php"). The www.wikitree.com/api.php path also
+    # answers, but the documented host is the one the app policies govern.
+    # probed 2026-10-30: HTTP 200, application/json (read-only profile queries)
+    - url: https://api.wikitree.com/api.php
       type: api
-  params:
-    action: clientLogin
   auth: none
   size_estimate: a few KB per profile
   refresh: continuous
@@ -30,14 +30,33 @@ coverage:
   places: worldwide
   entities: [person, family]
 licence:
-  status: needs-check
-  url: https://www.wikitree.com/wiki/Help:Licensing
+  status: restricted
+  url: https://www.wikitree.com/about/terms.html
   note: >-
-    WikiTree's collaborative licence and per-profile privacy settings have
-    not been reviewed against this repo's redistribution model. The adapter
-    must check the privacy level and skip profiles that are not public.
-    Treat as needs-check until a human confirms the adapter's filtering
-    logic.
+    Read 2026-10-30. The Terms of Service forbid the use this catalog would make
+    of the data, so the entry records the source and no recipe may name it as an
+    input. Terms of Service section 3: "The Website is for non-commercial,
+    personal use only. You may not use the Website for any commercial purpose
+    without our prior, express authorization", and "You agree not to collect any
+    personally identifiable information, including WikiTree IDs, from the
+    Website" - which is what ingesting profiles keyed by wikitree_id does.
+    Section 6 then limits copying to "only as much Content as is customary and
+    necessary for your personal use and research regarding a specific research
+    inquiry", and forbids copying "all or any substantial portion". Help:App
+    Policies adds that data "must not be cached or preserved beyond the user's
+    session with the application" - a canonical table is a cache. Help:Database
+    Dumps is the one route that contemplates reuse, and it is permissioned
+    per request: "available to WikiTree Apps project members and some others",
+    granted "on an individual basis" to "an active contributor to WikiTree, or
+    their project should directly relate to genealogy or further the study of
+    genealogy in some way" - the page gives jamie@wikitree.com as the contact.
+    The page's own summary is "Generally speaking, usage should be
+    non-commercial, but commercial purposes may be allowed", and the files
+    "should not be redistributed". Permitted without any of that: a person may look a profile up
+    and cite its URL, and every dump rule requires exactly that linking.
+    Reversible: if the permission route is pursued and granted, this status
+    moves back and the acquisition block above is the one to read.
+
 schema:
   entity:
     - {name: wikitree_id, type: string}
