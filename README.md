@@ -236,6 +236,17 @@ checked against the CLI and the catalog** — every subcommand in `genealogy --h
 documented and the stated source count must equal the number of manifests, so "README reflects
 repo state" is a gate instead of a habit.
 
+**A claim in `reviews/` has to be about the person the file names.** A reader can quote a
+page perfectly and still attach the sentence to the wrong person — on a multi-column
+newspaper page the OCR string order interleaves the columns, so a neighbouring death notice
+arrives inside the subject's obituary. That happened here: one claim quoted a stranger's
+Masonic funeral, verbatim. So a claim whose quote names no part of the subject must sit
+within 40 words after a place where the page names them **as a name** — the surname, written
+with a capital — and a page that repeats a phrase is scanned for every occurrence of it, so a
+quote in the masthead and again in the body is not reported as misplaced. See
+`reviews/README.md` for what the rule deliberately does not catch. The check reads the derived
+OCR text committed beside each review file, never the network.
+
 A fresh clone must enable the hooks once:
 
 ```bash

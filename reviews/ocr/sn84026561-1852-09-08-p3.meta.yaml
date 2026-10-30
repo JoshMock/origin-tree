@@ -1,0 +1,11 @@
+# Derived OCR text for one reviewed page. Committed so the review checks run
+# offline. Re-derive with `uv run python scripts/derive_ocr.py <review file>` and
+# compare sha256; a mismatch means the upstream OCR changed under us.
+page_stem: "sn84026561-1852-09-08-p3"
+review_file: "reviews/sn84026561-1852-09-08-p3.yaml"
+source_url: "https://tile.loc.gov/storage-services/service/ndnp/ncu/batch_ncu_black_ver02/data/sn84026561/00415667802/1852090801/0283.xml"
+source_format: "ALTO v2"
+alto_sha256: "60c2d901c4b006b05e9544f5973adb078a1d97462d020003796b69779dac77e8"
+text_sha256: "e458f339071c37279f3138fd5484c8e35b618d72b8ac2760a8751898dfaf38b8"
+words: 7641
+derived_on: "2026-10-30"
