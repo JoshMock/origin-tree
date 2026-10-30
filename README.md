@@ -183,16 +183,21 @@ A fifth source is `unknown` for a different reason — an endpoint a bare reques
 the probe rules below state in full.
 
 Every URL in a manifest says what it is. `acquisition.urls` is a list of `{url, type}` entries, and
-`type` is one of three words: `api` (answers a program with structured records), `download` (serves
-files for bulk retrieval), or `landing_page` (a page written for a person). A bare URL string was
+`type` is one of four words: `api` (answers a program with structured records), `query_endpoint`
+(answers only when asked a question — a bare request is refused), `download` (serves files for bulk
+retrieval), or `landing_page` (a page written for a person). A bare URL string was
 allowed until the catalog proved why that fails: it called the GLO records host an `api` source and
 the nightly probe gave it a healthy badge for answering 200, when the URL it declares is a search
 page and no machine-readable endpoint exists behind it. The badge was true and the claim beside it
-was false. With the type declared, an adapter asks for an `api` URL and gets a refusal naming what
+was false. With the type declared, an adapter asks for a queryable URL and gets a refusal naming what
 the manifest actually declares rather than silently fetching HTML and finding nothing — and a row
 that reads `declared=api urls=landing_page` shows the disagreement instead of hiding it. The set is
 closed on purpose: a free-text field would collect "search page", "API" and "endpoint" for the same
-thing, and a consumer cannot branch on prose.
+thing, and a consumer cannot branch on prose. `api` and `query_endpoint` are separate words because
+they differ in what a *bare* request proves, which is exactly what the nightly probe measures: a
+2xx from an `api` URL means records are reachable, while a `query_endpoint` cannot be tested without
+sending a query, so the probe records it `unchecked` (`unknown`) rather than a verdict it did not
+earn. At most one of the two may be declared, because an adapter queries one endpoint.
 
 The catalog's job is to say where records live; an adapter's job is to read them. `genealogy
 backlog` is what compares the two: it lists every manifest that neither a named adapter nor the
@@ -224,12 +229,16 @@ dead endpoint and demotes the entry, while 401/403/429 mean the host answered an
 gated or rate-limited, so those stay live with the reason recorded; and when the manifest itself
 declares `auth:` (a key or login is required by design), a 400 counts as that gate rather than a
 failure — Europeana answers 400, not 401, to an anonymous request, and demoting it would libel a
-working source. **A 400 from a URL the manifest types `api` is the third case, and it is neither
-live nor dead:** an `api` URL is by definition one that "may need parameters to return JSON", so a
+working source. **A 400 from a URL the manifest types `query_endpoint` is the third case, and it is
+neither live nor dead:** that type means an endpoint which answers only when asked a question, so a
 bare request that comes back 400 tells the probe nothing — Overpass answers 400 to a bare request
-and 200 to a query — and the URL is recorded `unchecked` while the source's freshness stays
-`unknown`. It cannot earn `ok`, because nothing answered with records, and 404/410/5xx still demote,
-because a declared type does not excuse a wrong path. `unknown` therefore means "the probe could not
+and 200 to a query, TNA Discovery answers 400 to a bare GET and 200 JSON to a search term, and
+Internet Archive's scrape API answers 400 "Missing query" — and the URL is recorded `unchecked`
+while the source's freshness stays `unknown`. It cannot earn `ok`, because nothing answered with
+records, and 404/410/5xx still demote, because a declared type does not excuse a wrong path. A 400
+from an `api` URL, by contrast, demotes: `api` promises that a program gets records back, so an
+endpoint that refuses a bare request has the wrong type on it, and the fix is one word in the
+manifest. `unknown` therefore means "the probe could not
 test this source", which covers no URLs declared and an endpoint a bare request cannot query alike —
 it is never a synonym for fresh. Treating every 4xx as "reachable,
 therefore fine" is how a 404 landing page ends up wearing a fresh badge. Restricted sources are probed

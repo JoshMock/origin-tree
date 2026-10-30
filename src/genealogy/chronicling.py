@@ -51,7 +51,7 @@ from pathlib import Path
 import duckdb
 import yaml
 
-from genealogy.manifest import api_url as _api_url
+from genealogy.manifest import query_url as _query_url
 
 from .ingest import IngestResult, _assertion, _hash
 
@@ -133,7 +133,7 @@ def build_search_url(
     row_cap: int | None = None,
 ) -> str:
     """Assemble the search URL from the manifest and the query terms."""
-    base = _api_url(manifest).rstrip("/")
+    base = _query_url(manifest).rstrip("/")
     params = dict(manifest.get("acquisition", {}).get("params") or {})
     params["q"] = f'"{name}"'
     params["dates"] = f"{window[0]}/{window[1]}"

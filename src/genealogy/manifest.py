@@ -13,6 +13,16 @@ So each entry now says what it is:
     does), and it may refuse a bare request without a key (Europeana answers 400), but a program
     that asks correctly gets records back.
 
+``query_endpoint``
+    Answers only when asked a question: a bare request is refused, and a real query gets
+    records. Overpass answers 400 to a bare request and 200 JSON to a query, TNA Discovery
+    answers 400 to a bare GET and 200 JSON to a search term, and Internet Archive's scrape API
+    answers 400 "Missing query". This is a distinct type rather than a note on ``api`` because
+    the difference decides what the nightly probe can learn: a bare response from one of these
+    proves nothing in either direction, so the probe records it ``unchecked`` and the source
+    ``unknown``. It is the honest way to declare an endpoint that refuses to answer out of turn -
+    the alternative was parking the URL in a comment, where no machine could reach it.
+
 ``download``
     Serves files for bulk retrieval: a single archive or a directory of them. A program fetches
     it whole rather than querying it.
@@ -25,8 +35,12 @@ So each entry now says what it is:
 
 The set is closed on purpose. A free-text field would collect "search page", "API", "api" and
 "endpoint" for the same thing, and the whole point is that a consumer can branch on the value
-without parsing prose. Adding a fourth type is a deliberate act: extend the tuple, say here what
-it means, and give the manifest that needs it a reason.
+without parsing prose. Adding a type is a deliberate act: extend the tuple, say here what it
+means, and give the manifest that needs it a reason.
+
+Two types answer a querying program - ``api`` and ``query_endpoint`` - and a manifest may declare
+at most one of them, because an adapter queries one endpoint: with two, which one ``query_url``
+returns would depend on list order, and that is how the OHM manifest lost its second ``api`` URL.
 
 Nothing here reads the network or the catalog. A manifest is a description, and this module only
 says what its words mean.
@@ -37,7 +51,10 @@ from __future__ import annotations
 from urllib.parse import urlsplit
 
 #: The closed set of URL kinds. See the module docstring for what each one promises.
-URL_TYPES = ("api", "download", "landing_page")
+URL_TYPES = ("api", "query_endpoint", "download", "landing_page")
+
+#: The kinds a program can query. At most one may appear in a manifest.
+QUERY_TYPES = ("api", "query_endpoint")
 
 #: The keys every URL entry declares.
 URL_KEYS = ("url", "type")
@@ -85,27 +102,55 @@ def urls_of(manifest: dict) -> list[dict]:
     return entries
 
 
-def api_url(manifest: dict) -> str:
-    """The URL a program should query, or a refusal that names what the manifest does declare.
+def _ambiguous_query(entries: list[dict]) -> str | None:
+    """The refusal sentence for a manifest declaring two queryable URLs, or ``None``.
+
+    One message, used by both the accessor that has to choose and the guardrail that has to say
+    so before a commit - the rule is one rule.
+    """
+    queryable = [e for e in entries if e["type"] in QUERY_TYPES]
+    if len(queryable) < 2:
+        return None
+    declared = ", ".join(f"{e['type']} {e['url']}" for e in queryable)
+    return (
+        f"manifest declares {len(queryable)} queryable URLs ({declared}); a manifest declares "
+        "one, because an adapter queries one endpoint and which it got would depend on order"
+    )
+
+
+def query_url(manifest: dict) -> str:
+    """The URL a program should query, or a refusal that names what the manifest declares.
+
+    Either of the two queryable types qualifies (``api``, ``query_endpoint``); they differ in what
+    a *bare* request to them proves, which is the probe's business, not a caller's. One endpoint
+    per manifest, so the answer never depends on list order.
 
     No fallback to the first URL: falling back to a landing page is how a source gets an adapter
-    that "works" by fetching HTML and finding nothing. If the manifest has no ``api`` URL, the
+    that "works" by fetching HTML and finding nothing. If the manifest has no queryable URL, the
     adapter cannot run, and saying so is the honest outcome.
     """
     entries = urls_of(manifest)
-    for entry in entries:
-        if entry["type"] == "api":
-            return entry["url"]
     if not entries:
         raise ValueError("manifest declares no acquisition URLs")
-    declared = ", ".join(f"{e['type']} {e['url']}" for e in entries)
-    raise ValueError(f"manifest declares no api URL; it declares: {declared}")
+    ambiguous = _ambiguous_query(entries)
+    if ambiguous:
+        raise ValueError(ambiguous)
+    queryable = [e for e in entries if e["type"] in QUERY_TYPES]
+    if not queryable:
+        declared = ", ".join(f"{e['type']} {e['url']}" for e in entries)
+        raise ValueError(f"manifest declares no queryable URL; it declares: {declared}")
+    return queryable[0]["url"]
 
 
 def problems(manifest: dict) -> list[str]:
-    """What is wrong with the URL list, as sentences a person can act on. Empty means fine."""
+    """What is wrong with the URL list, as sentences a person can act on. Empty means fine.
+
+    A manifest with no queryable URL is not a problem - plenty of sources are read by a person -
+    so only the ambiguous case is reported here.
+    """
     try:
-        urls_of(manifest)
+        entries = urls_of(manifest)
     except ValueError as exc:
         return [str(exc)]
-    return []
+    ambiguous = _ambiguous_query(entries)
+    return [ambiguous] if ambiguous else []

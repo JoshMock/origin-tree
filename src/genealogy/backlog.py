@@ -15,7 +15,7 @@ measures only what the repo already knows:
 * Whether the endpoint answers a bare request keyless. That comes from the probe index the
   nightly run already writes, not from a new network call, so this command is offline and
   costs nothing per run. A manifest that declares no URL is reported as *nothing to check*
-  rather than as dead, and a URL the probe could not test bare (an `api` endpoint that
+  rather than as dead, and a URL the probe could not test bare (a `query_endpoint` that
   answered 400) as *not bare-checkable* rather than as dead - the same distinctions the
   probe itself draws.
 * The licence the manifest declares, and the ``auth`` it declares.
@@ -154,9 +154,10 @@ def _probe_verdict(entry: dict | None) -> tuple[str, bool, bool]:
         if "failed" in statuses:
             return "does not answer", False, False
         # `unchecked` is the probe saying it could not test this URL at all - a 400
-        # from an endpoint the manifest itself types `api`, which wants a query the
-        # probe does not send. That is not the same claim as "does not answer", and
-        # describing it that way would report a working source as dead.
+        # from an endpoint the manifest itself types `query_endpoint`, which answers
+        # only to a query the probe does not send. That is not the same claim as
+        # "does not answer", and describing it that way would report a working
+        # source as dead.
         if "unchecked" in statuses:
             return "not bare-checkable (HTTP 400 to a bare request)", False, False
         return "does not answer", False, False

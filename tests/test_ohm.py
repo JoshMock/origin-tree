@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from genealogy.manifest import api_url
+from genealogy.manifest import query_url
 from genealogy.ohm import (
     element_url,
     elements_to_result,
@@ -62,7 +62,7 @@ def test_the_shipped_manifest_parses_and_names_its_endpoint(manifest):
     assert manifest["id"] == "openhistoricalmap"
     # The first api URL is the interpreter; the capabilities document that used to
     # be a second api entry is gone so this answer is not decided by ordering.
-    assert api_url(manifest) == "https://overpass-api.openhistoricalmap.org/api/interpreter"
+    assert query_url(manifest) == "https://overpass-api.openhistoricalmap.org/api/interpreter"
     assert "nwr" in query_template(manifest)
     assert row_cap(manifest) >= 1
 
@@ -187,7 +187,7 @@ def test_an_empty_payload_is_a_miss_that_says_so(manifest):
     assert found["truncated"] is False
     # The query that found nothing is reported, so a miss is inspectable.
     assert "Wilkesboro" in found["query"]
-    assert found["endpoint"] == api_url(manifest)
+    assert found["endpoint"] == query_url(manifest)
 
 
 def test_a_full_cap_is_reported_as_possibly_truncated(manifest):
@@ -222,7 +222,7 @@ def test_the_endpoint_called_is_the_one_the_manifest_declares(manifest):
 
     resolve_place("Wilkesboro", "1850", BBOX, manifest, fetch_fn=capture)
 
-    assert seen["endpoint"] == api_url(manifest)
+    assert seen["endpoint"] == query_url(manifest)
     assert seen["timeout"] == manifest["acquisition"]["params"]["timeout"]
 
 

@@ -40,7 +40,7 @@ from pathlib import Path
 import yaml
 
 from .ingest import IngestResult, _assertion, _hash, _now
-from .manifest import api_url
+from .manifest import query_url
 
 #: Sent with every request, as the sibling adapters do. A bare urllib agent is
 #: what gets a public service to rate-limit a project into silence.
@@ -275,7 +275,7 @@ def resolve_place(
     the caller can report a maybe-truncated answer as truncated instead of as
     complete. A dispatch that resolves nothing is a miss and says so.
     """
-    endpoint = api_url(manifest)
+    endpoint = query_url(manifest)
     query = render_query(manifest, name, date, bbox, timeout)
     payload = fetch_fn(endpoint, query, query_timeout(manifest) if timeout is None else timeout)
     raw_elements = payload.get("elements")

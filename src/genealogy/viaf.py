@@ -54,7 +54,7 @@ from pathlib import Path
 
 import yaml
 
-from genealogy.manifest import api_url as _api_url
+from genealogy.manifest import query_url as _query_url
 
 from .ingest import IngestResult, _assertion, _hash, _now
 
@@ -91,7 +91,7 @@ def _build_query(manifest: dict, name: str) -> str:
 
 def _build_search_url(manifest: dict, name: str, max_records: int | None = None) -> str:
     """Assemble the SRW search URL from the manifest and the query terms."""
-    base = _api_url(manifest).rstrip("/")
+    base = _query_url(manifest).rstrip("/")
     params = dict(manifest.get("acquisition", {}).get("params") or {})
     params["query"] = _build_query(manifest, name)
     if max_records is not None:

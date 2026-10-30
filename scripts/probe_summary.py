@@ -12,8 +12,8 @@ keeps the three verdicts apart, because they are three different claims:
   unknown  the probe could not test the source: either the manifest declares no
            URLs (manual-only sources, whose records live in a town clerk's
            office), or a declared URL came back ``unchecked`` - a 400 from a URL
-           the manifest itself types `api`, which is an endpoint asking for a
-           query rather than an endpoint that is gone
+           the manifest itself types `query_endpoint`, which is an endpoint
+           asking for a query rather than an endpoint that is gone
 
 `unknown` must never be read as `ok`. A source with no URL has not been shown to
 work; it has been shown to have nothing to probe, and a source whose query
@@ -86,7 +86,8 @@ def render(index: dict) -> str:
         "",
         "`unknown` means the probe could not test the source: it declares no URLs - a "
         "manual-only source whose records are looked up in person - or a declared URL "
-        "came back `unchecked`, a 400 from an endpoint the manifest itself types `api` "
+        "came back `unchecked`, a 400 from an endpoint the manifest itself types "
+        "`query_endpoint` "
         "and a bare request cannot query. Neither has been shown to work, only shown to "
         "be untestable this way.",
     ]

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from genealogy.manifest import URL_TYPES, api_url, problems, urls_of
+from genealogy.manifest import URL_TYPES, problems, query_url, urls_of
 
 
 def manifest(*entries: object, **extra: object) -> dict:
@@ -62,25 +62,47 @@ def test_a_missing_or_non_list_urls_field_is_refused() -> None:
         urls_of({"acquisition": {"urls": "https://example.org/api"}})
 
 
-def test_api_url_returns_the_api_entry_and_not_the_page() -> None:
+def test_query_url_returns_the_api_entry_and_not_the_page() -> None:
     # The order in the manifest is a person's choice and not a signal, so the page being first
     # must not win. A source with both declares both, and the adapter takes the API.
     entries = [
         {"url": "https://example.org/", "type": "landing_page"},
         {"url": "https://example.org/api", "type": "api"},
     ]
-    assert api_url(manifest(*entries)) == "https://example.org/api"
+    assert query_url(manifest(*entries)) == "https://example.org/api"
 
 
-def test_api_url_refuses_a_page_only_manifest_instead_of_falling_back() -> None:
+def test_query_url_refuses_a_page_only_manifest_instead_of_falling_back() -> None:
     # Falling back is how an adapter "works" by fetching HTML and finding nothing.
-    with pytest.raises(ValueError, match="declares no api URL"):
-        api_url(manifest({"url": "https://example.org/", "type": "landing_page"}))
+    with pytest.raises(ValueError, match="declares no queryable URL"):
+        query_url(manifest({"url": "https://example.org/", "type": "landing_page"}))
 
 
-def test_api_url_refuses_an_empty_list() -> None:
+def test_query_url_accepts_a_query_endpoint() -> None:
+    # `api` and `query_endpoint` are both things a program queries; they differ in what a bare
+    # request to them proves, which is the probe's business rather than a caller's.
+    entries = [{"url": "https://example.org/interpreter", "type": "query_endpoint"}]
+    assert query_url(manifest(*entries)) == "https://example.org/interpreter"
+
+
+def test_a_manifest_declaring_two_queryable_urls_is_refused() -> None:
+    # With two, the endpoint an adapter got would depend on list order - which is how the OHM
+    # manifest's second `api` URL slipped past review once already. Refused by the accessor and
+    # reported by the guardrail, from one message.
+    entries = [
+        {"url": "https://example.org/api", "type": "api"},
+        {"url": "https://example.org/interpreter", "type": "query_endpoint"},
+    ]
+    with pytest.raises(ValueError, match="2 queryable URLs"):
+        query_url(manifest(*entries))
+    found = problems(manifest(*entries))
+    assert len(found) == 1
+    assert "queryable URLs" in found[0]
+
+
+def test_query_url_refuses_an_empty_list() -> None:
     with pytest.raises(ValueError, match="no acquisition URLs"):
-        api_url(manifest())
+        query_url(manifest())
 
 
 def test_problems_is_empty_for_a_good_manifest_and_names_the_fault_otherwise() -> None:

@@ -33,7 +33,7 @@ from pathlib import Path
 
 import yaml
 
-from genealogy.manifest import api_url as _api_url
+from genealogy.manifest import query_url as _query_url
 
 from .ingest import IngestResult, _assertion, _hash, _now
 
@@ -65,7 +65,7 @@ def fetch(
         return {"entities": {}}
     params = _request_params(manifest)
     params["ids"] = "|".join(qids)
-    url = _api_url(manifest) + "?" + urllib.parse.urlencode(params)
+    url = _query_url(manifest) + "?" + urllib.parse.urlencode(params)
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         payload = json.loads(response.read().decode("utf-8"))
@@ -138,7 +138,7 @@ def _labels_and_coords_for(
     params = _request_params(manifest)
     params["ids"] = "|".join(sorted(qids)[:50])
     params["props"] = "labels|claims"
-    url = _api_url(manifest) + "?" + urllib.parse.urlencode(params)
+    url = _query_url(manifest) + "?" + urllib.parse.urlencode(params)
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:

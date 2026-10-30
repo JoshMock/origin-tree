@@ -20,12 +20,17 @@ acquisition:
     # probed 2026-10-27: HTTP 200
     - url: https://archive.org/advancedsearch.php
       type: api
-  # The scrape endpoint for large result sets is deliberately NOT listed above:
-  # https://archive.org/services/search/v1/scrape answers HTTP 400 to a bare
-  # request and only works with a query, so declaring it as a URL would make the
-  # fetchability probe mark a working source as dead. The probe's contract is
-  # that every declared URL answers on its own; a parameterised endpoint belongs
-  # in the adapter's call, not in this list.
+  # The scrape endpoint for large result sets is documented here rather than
+  # declared above: https://archive.org/services/search/v1/scrape answers a bare
+  # request with HTTP 400 ("Missing query") and a real query with HTTP 200 JSON
+  # (verified live 2026-10-30: ?q=collection:genealogy&count=100 returned
+  # {"items":[...],"count":1,"total":1}), so `query_endpoint` is the type it would
+  # carry. It is not declared because a manifest declares ONE queryable URL, and
+  # that one is advancedsearch above - which the probe can actually test. This is
+  # a second route to the same items, not the endpoint records are read through.
+  #
+  # Note for an adapter: this endpoint requires count >= 100 - a smaller page
+  # is refused with {"error":"count '1' is too small (min count=100)"}.
   params:
     q: collection:genealogy OR collection:usgenweb
     fl[]: identifier,title,mediatype,year

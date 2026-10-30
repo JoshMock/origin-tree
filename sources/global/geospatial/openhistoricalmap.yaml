@@ -24,13 +24,15 @@ acquisition:
     # www.openhistoricalmap.org. The data is made available under CC0."
     #
     # A *bare* request to this URL answers HTTP 400 - Overpass wants a query - so
-    # the nightly probe records it `unchecked` and this source's freshness as
-    # `unknown` rather than `failed` (verified 2026-10-30, run 15:00Z).
-    # That is the honest verdict: the probe cannot test a query endpoint, and the
-    # endpoint's type here is what says so. `unknown` is not `ok` - nothing has
-    # proved this endpoint serves records except the query above.
+    # the type is `query_endpoint`, not `api`: an api URL promises a program gets
+    # records back from it, and this one refuses to answer out of turn. The probe
+    # records a `query_endpoint` equally in both directions and cannot test it, so
+    # it reads `unchecked` and this source's freshness is `unknown` rather than
+    # `failed` (verified 2026-10-30, run 15:00Z). That is the honest verdict:
+    # `unknown` is not `ok`, and nothing has proved this endpoint serves records
+    # except the query above.
     - url: https://overpass-api.openhistoricalmap.org/api/interpreter
-      type: api
+      type: query_endpoint
     # The website, for a person. The capabilities document that used to sit here
     # is gone on purpose: `api` means a program gets records back, and
     # capabilities answers with a description of the API, so declaring it `api`

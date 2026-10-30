@@ -5,13 +5,13 @@
 # how a claim maps into the canonical tables. The adapter reads this file and
 # does the work; nothing here hardcodes a URL in code.
 #
-# Access choice: the Discovery search interface, which is the catalogue where
-# the record descriptions live. A read API exists and returns XML or JSON, but
-# it answers a bare request with HTTP 400 (it needs query parameters), so the
-# search interface is the URL declared here. API access is granted by emailing
+# Access choice: the read API is where the records are, and it answers only to a
+# query, so it is declared as `query_endpoint` beside the search interface a
+# person uses. Access is documented as granted by emailing
 # webmaster@nationalarchives.gov.uk with the requesting IP address.
-# probed 2026-10-29: HTTP 200 (search interface live); the API path
-# https://discovery.nationalarchives.gov.uk/API/search/records answers 400 bare.
+# probed 2026-10-29: search interface HTTP 200 (live).
+# probed 2026-10-30: API path HTTP 405 to a bare HEAD, HTTP 400 to a bare GET,
+# HTTP 200 application/json to a query - see the note on the URL below.
 id: national_archives_discovery
 title: Discovery (The National Archives catalogue)
 kind: source
@@ -21,10 +21,24 @@ acquisition:
   urls:
     - url: https://discovery.nationalarchives.gov.uk/
       type: landing_page
-  # The API endpoint is .../API/search/records and takes query parameters; it is
-  # deliberately not declared above, because the probe sends a bare request and a
-  # parameterised URL is reported dead. Kept here as the call shape the adapter uses.
-  #   GET https://discovery.nationalarchives.gov.uk/API/search/records?q=<term>
+    # The read API is the machine-readable route and is declared for what it is.
+    # Verified live 2026-10-30: a bare HEAD answers HTTP 405, a bare GET answers
+    # HTTP 400, and a query answers HTTP 200 application/json -
+    #   GET .../API/search/records?sps.searchQuery=waugh&sps.resultsPageSize=1
+    # returned {"records":[{"altName":"","places":[],...}],"count":...}
+    # That shape is the `query_endpoint` type: it answers only when asked a
+    # question, so the probe records it `unchecked` and this source's freshness
+    # `unknown` rather than libelling it as dead. The comment above used to say a
+    # parameterised URL is reported dead; that rule is gone, because the type
+    # now says which URLs are like this.
+    #
+    # Observed while verifying, and worth a human's eye rather than a quiet edit:
+    # that query answered keyless from this machine, with no email to
+    # webmaster@nationalarchives.gov.uk and no IP registration. The `auth:
+    # account` below is what the provider's own documentation says, and the
+    # unregistered answer may be a limited view rather than the full one.
+    - url: https://discovery.nationalarchives.gov.uk/API/search/records
+      type: query_endpoint
   auth: account
   size_estimate: a few KB per search result page; 37 million descriptions in total
   refresh: continuous (archives add and revise descriptions)

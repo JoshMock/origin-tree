@@ -52,7 +52,7 @@ from pathlib import Path
 import duckdb
 import yaml
 
-from genealogy.manifest import api_url as _api_url
+from genealogy.manifest import query_url as _query_url
 
 from .ingest import IngestResult, _assertion, _now
 
@@ -100,7 +100,7 @@ def build_search_url(manifest: dict, name: str, size: int | None = None) -> str:
     default is used. The URL is what the adapter fetches, and tests
     assert on it so the manifest stays the source of truth.
     """
-    base = _api_url(manifest).rstrip("/")
+    base = _query_url(manifest).rstrip("/")
     params = _request_params(manifest)
     params["q"] = name
     params["size"] = str(size if size is not None else _default_size(manifest))

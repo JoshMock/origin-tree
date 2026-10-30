@@ -57,7 +57,7 @@ from pathlib import Path
 import duckdb
 import yaml
 
-from genealogy.manifest import api_url as _api_url
+from genealogy.manifest import query_url as _query_url
 
 from .ingest import IngestResult, _assertion, _hash
 
@@ -161,7 +161,7 @@ def build_search_url(
     Names are uppercased because the API stores them in capitals and SoQL
     equality is case-sensitive.
     """
-    base = _api_url(manifest).rstrip("/")
+    base = _query_url(manifest).rstrip("/")
     params = []
 
     # Build the $where clause. last_name is required; first_name and date range
@@ -369,7 +369,7 @@ def normalise(
     person_id = person["person_id"]
     # The record URL names the dataset so a reader can trace the record. Read
     # from the manifest, not hardcoded.
-    url = _api_url(manifest)
+    url = _query_url(manifest)
 
     result = IngestResult()
     seen_ids: set[str] = set()

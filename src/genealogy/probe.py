@@ -5,10 +5,10 @@ Reads every manifest under ``sources/`` (recursive), takes each URL from
 timeout. A 403/405/501 from HEAD is not a dead URL: fall back to a GET with
 ``Range: bytes=0-0`` (one byte, never the full page). Verdicts come from
 :func:`_classify`: 2xx/3xx are live; 401/403/429 are live but access-controlled
-(the reason is recorded); a 400 from a URL the manifest types ``api`` is
-``unchecked`` - the endpoint wants a query, so the probe learned nothing either
-way; 404/410/5xx and transport errors are failures that demote the source's
-freshness to 'failed'.
+(the reason is recorded); a 400 from a URL the manifest types
+``query_endpoint`` is ``unchecked`` - such an endpoint answers only to a query,
+so the probe learned nothing either way; 404/410/5xx and transport errors are
+failures that demote the source's freshness to 'failed'.
 
 Writes results to ``catalog/index.json`` (generated artifact). One entry per
 source: id, title, licence.status, urls with {url, status, http_status,
@@ -67,7 +67,7 @@ def _load_manifests(root: Path) -> list[tuple[Path, dict | None, str | None]]:
 
 
 def _classify(
-    code: int, gated: bool = False, declared_api: bool = False
+    code: int, gated: bool = False, query_endpoint: bool = False
 ) -> tuple[str, int, str | None]:
     """Map an HTTP status to a probe verdict. Never a plain "4xx is fine".
 
@@ -83,49 +83,62 @@ def _classify(
     still does not excuse 404/410: a gated source whose declared path is wrong
     is wrong.
 
-    ``declared_api`` says the URL's own ``type`` is ``api``, and the manifest's
-    definition of that type is "answers a program with structured records. It
-    may need parameters to return JSON (loc.gov does)". So a bare 400 from an
-    ``api`` URL is not a death and is not evidence of life either: Overpass
-    answers 400 to the bare request the probe sends and 200 to a query, so
-    calling it ``failed`` libels a working source while calling it ``ok`` would
+    ``query_endpoint`` says the URL's own ``type`` is ``query_endpoint``, which
+    the manifest defines as an endpoint that answers only when asked a question.
+    A bare 400 from one is neither a death nor evidence of life: Overpass
+    answers 400 to the bare request the probe sends and 200 to a query, TNA
+    Discovery answers 400 to a bare GET and 200 JSON to a search term, and
+    Internet Archive's scrape API answers 400 "Missing query" - so calling any
+    of them ``failed`` libels a working source while calling them ``ok`` would
     be a badge earned by a request that returned no records. The verdict is
     ``unchecked`` - the probe tried and learned nothing - and 404/410/5xx still
     fail, because a declared type does not excuse a wrong path.
+
+    That test comes FIRST, ahead of ``gated``, for a URL that declares both.
+    The type is the more specific statement - it says the endpoint will not
+    answer without a query - so it is the honest explanation of a bare 400, and
+    letting ``gated`` claim it would hand a green badge to a URL that answered
+    nothing at all. Under-claiming is the right way to be wrong here.
+
+    A 400 from an ``api`` URL is deliberately NOT in that list any more: the
+    forgiving rule belonged to the era before the type existed, and a manifest
+    that declares ``api`` for an endpoint that refuses a bare request has named
+    the wrong type. It demotes, and the fix is one word in the manifest.
 
     This is the whole judgement the probe makes, kept as one function so a test
     can pin it without touching the network.
     """
     if code in (401, 403, 429):
         return "ok", code, f"HTTP {code} (access-controlled)"
-    if gated and code == 400:
-        return "ok", code, "HTTP 400 (access-controlled: manifest declares auth)"
-    if declared_api and code == 400:
+    if query_endpoint and code == 400:
         return (
             "unchecked",
             code,
-            "HTTP 400 (not bare-checkable: the manifest types this url `api`, "
-            "and an api endpoint may need a query to answer)",
+            "HTTP 400 (not bare-checkable: the manifest types this url "
+            "`query_endpoint`, and such an endpoint answers only to a query)",
         )
+    if gated and code == 400:
+        return "ok", code, "HTTP 400 (access-controlled: manifest declares auth)"
     if 200 <= code < 400:
         return "ok", code, None
     return "failed", code, f"HTTP {code}"
 
 
 def _probe_url(
-    url: str, fetch, timeout: int, gated: bool = False, declared_api: bool = False
+    url: str, fetch, timeout: int, gated: bool = False, query_endpoint: bool = False
 ) -> dict:
     """Probe one URL. Returns {url, status, http_status, checked_at, error}.
 
     The fetch function is injected so tests can monkeypatch it without
     hitting the network. ``gated`` is passed through from the manifest's
     ``auth`` field, so a request that fails only for want of a key is not
-    mistaken for a dead endpoint, and ``declared_api`` from the URL entry's own
-    ``type``, so an api endpoint that needs a query is not mistaken for one.
+    mistaken for a dead endpoint, and ``query_endpoint`` comes from the URL
+    entry's own ``type``, so an endpoint that answers only to a query is not
+    mistaken for a dead path.
     """
     checked_at = _utc_now()
     try:
-        status, http_status, error = fetch(url, timeout, gated, declared_api)
+        status, http_status, error = fetch(url, timeout, gated, query_endpoint)
     except Exception as exc:
         return {
             "url": url,
@@ -144,7 +157,7 @@ def _probe_url(
 
 
 def _default_fetch(
-    url: str, timeout: int, gated: bool = False, declared_api: bool = False
+    url: str, timeout: int, gated: bool = False, query_endpoint: bool = False
 ) -> tuple[str, int | None, str | None]:
     """HEAD with a one-byte Range-GET fallback. Returns (status, http_status, error).
 
@@ -154,8 +167,8 @@ def _default_fetch(
     probe still cannot pull a restricted source's data down.
 
     Verdicts come from :func:`_classify`: 404 and 410 are dead, 401/403/429 are
-    live but access-controlled, a 400 on a url the manifest types ``api`` is
-    recorded ``unchecked``, 5xx and transport errors are failures.
+    live but access-controlled, a 400 on a url the manifest types ``query_endpoint``
+    is recorded ``unchecked``, 5xx and transport errors are failures.
     """
     req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": USER_AGENT})
     try:
@@ -173,10 +186,10 @@ def _default_fetch(
                 with urllib.request.urlopen(req2, timeout=timeout) as resp:
                     return "ok", resp.status, None
             except urllib.error.HTTPError as exc2:
-                return _classify(exc2.code, gated, declared_api)
+                return _classify(exc2.code, gated, query_endpoint)
             except (urllib.error.URLError, TimeoutError, OSError) as exc2:
                 return "failed", None, f"{type(exc2).__name__}: {exc2}"
-        return _classify(exc.code, gated, declared_api)
+        return _classify(exc.code, gated, query_endpoint)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         return "failed", None, f"{type(exc).__name__}: {exc}"
 
@@ -247,8 +260,8 @@ def probe_sources(
             continue
 
         # Which URL answered, and what kind of URL it was, are two facts; both ride
-        # along into the index. `api` also tells the classifier that a bare 400 is
-        # the endpoint asking for a query rather than a dead path.
+        # along into the index. `query_endpoint` also tells the classifier that a bare
+        # 400 is the endpoint asking for a query rather than a dead path.
         if dry_run:
             url_results = [
                 {
@@ -266,7 +279,9 @@ def probe_sources(
             fetcher = fetch or _default_fetch
             url_results = [
                 {
-                    **_probe_url(entry["url"], fetcher, timeout, gated, entry["type"] == "api"),
+                    **_probe_url(
+                        entry["url"], fetcher, timeout, gated, entry["type"] == "query_endpoint"
+                    ),
                     "type": entry["type"],
                 }
                 for entry in urls
