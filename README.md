@@ -187,8 +187,8 @@ holdings and vital records are read in a town clerk's office or ordered as a cer
 no search page to probe, so the entry records `unknown` — "nothing to check", which is a different
 claim from `ok`. The overseeing agency's homepage deliberately does not stand in for the endpoint: it
 answers HTTP 200 and holds no records, so declaring it would buy a green badge over an empty source.
-A sixth source is `unknown` for a different reason — an endpoint a bare request cannot query — and a
-seventh joined it the same day, when TNA Discovery's read API was declared instead of described. The
+A fifth source is `unknown` for a different reason — an endpoint a bare request cannot query — and a
+sixth joined it the same day, when TNA Discovery's read API was declared instead of described. The
 probe rules below state both in full.
 
 Every URL in a manifest says what it is. `acquisition.urls` is a list of `{url, type}` entries, and
