@@ -67,11 +67,15 @@ def sources_dir(tmp_path: Path) -> Path:
     return root
 
 
-def _ok_fetch(url: str, timeout: int, gated: bool = False) -> tuple[str, int | None, str | None]:
+def _ok_fetch(
+    url: str, timeout: int, gated: bool = False, declared_api: bool = False
+) -> tuple[str, int | None, str | None]:
     return "ok", 200, None
 
 
-def _fail_fetch(url: str, timeout: int, gated: bool = False) -> tuple[str, int | None, str | None]:
+def _fail_fetch(
+    url: str, timeout: int, gated: bool = False, declared_api: bool = False
+) -> tuple[str, int | None, str | None]:
     if "broken" in url:
         return "failed", None, "URLError: connection refused"
     return "ok", 200, None
@@ -127,7 +131,7 @@ def test_dry_run_makes_no_requests(sources_dir: Path):
     calls: list[str] = []
 
     def recording_fetch(
-        url: str, timeout: int, gated: bool = False
+        url: str, timeout: int, gated: bool = False, declared_api: bool = False
     ) -> tuple[str, int | None, str | None]:
         calls.append(url)
         return "ok", 200, None
@@ -257,16 +261,119 @@ def test_gated_400_is_not_a_dead_endpoint(tmp_path: Path):
         encoding="utf-8",
     )
 
-    def four_hundred(url: str, timeout: int, gated: bool = False):
-        return _classify(400, gated)
+    def four_hundred(url: str, timeout: int, gated: bool = False, declared_api: bool = False):
+        return _classify(400, gated, declared_api)
 
     index = probe_sources(root, fetch=four_hundred)
     by_id = {e["id"]: e for e in index["entries"]}
     assert by_id["gated_source"]["freshness"] == "ok"
-    assert by_id["ungated_source"]["freshness"] == "failed"
+    # An ungated api URL that answers 400 is not dead and is not fresh either: the
+    # probe learned nothing, so the source stays `unknown`. The guard the old
+    # assertion protected is intact - a 400 still cannot buy an `ok` badge.
+    assert by_id["ungated_source"]["freshness"] == "unknown"
+    assert by_id["ungated_source"]["urls"][0]["status"] == "unchecked"
 
 
 def test_gated_404_is_still_dead():
     """A declared key does not excuse a wrong path."""
     assert _classify(404, gated=True)[0] == "failed"
     assert _classify(410, gated=True)[0] == "failed"
+
+
+def test_api_400_is_unchecked_not_dead():
+    """A bare 400 from a URL the manifest types `api` is not a death certificate.
+
+    Overpass answers 400 to the probe's bare request and 200 to a query, so a
+    plain "400 is dead" rule reported a working source as `failed`. The type is
+    the manifest's own declaration, which is what makes the difference - and the
+    verdict cannot be `ok`, because nothing answered with records.
+    """
+    status, code, error = _classify(400, declared_api=True)
+    assert status == "unchecked"
+    assert code == 400
+    assert error is not None, "an unchecked verdict must say why"
+
+
+def test_api_400_on_a_landing_page_still_fails():
+    """The tolerance is for `api` URLs only; a page answering 400 is a wrong URL."""
+    assert _classify(400)[0] == "failed"
+    assert _classify(400, gated=False, declared_api=False)[0] == "failed"
+
+
+def test_api_404_is_still_dead():
+    """A declared type does not excuse a wrong path, for gated or for api URLs."""
+    assert _classify(404, declared_api=True)[0] == "failed"
+    assert _classify(410, declared_api=True)[0] == "failed"
+    assert _classify(500, declared_api=True)[0] == "failed"
+
+
+def test_one_unchecked_url_leaves_the_source_unknown(tmp_path: Path):
+    """A source with a live landing page and an unqueryable api endpoint is `unknown`.
+
+    Not `ok` (nothing proved the endpoint works) and not `failed` (nothing showed
+    it dead): the honest answer is that the probe could not test it.
+    """
+    root = tmp_path / "sources"
+    root.mkdir()
+    (root / "query-api.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "id": "query_api_source",
+                "title": "Query API Source",
+                "licence": {"status": "open"},
+                "acquisition": {
+                    "urls": [
+                        {"url": "https://example.com/api/interpreter", "type": "api"},
+                        {"url": "https://example.com/", "type": "landing_page"},
+                    ],
+                    "auth": "none",
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    def api_says_400(url: str, timeout: int, gated: bool = False, declared_api: bool = False):
+        if declared_api:
+            return _classify(400, gated, declared_api)
+        return "ok", 200, None
+
+    index = probe_sources(root, fetch=api_says_400)
+    entry = index["entries"][0]
+    assert entry["freshness"] == "unknown"
+    by_url = {u["url"]: u["status"] for u in entry["urls"]}
+    assert by_url == {
+        "https://example.com/api/interpreter": "unchecked",
+        "https://example.com/": "ok",
+    }
+
+
+def test_a_failure_outranks_an_unchecked_url(tmp_path: Path):
+    """One dead URL still demotes the source, even beside an untestable one."""
+    root = tmp_path / "sources"
+    root.mkdir()
+    (root / "mixed.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "id": "mixed_source",
+                "title": "Mixed Source",
+                "licence": {"status": "open"},
+                "acquisition": {
+                    "urls": [
+                        {"url": "https://example.com/api", "type": "api"},
+                        {"url": "https://example.com/gone", "type": "download"},
+                    ],
+                    "auth": "none",
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    def mixed(url: str, timeout: int, gated: bool = False, declared_api: bool = False):
+        if "gone" in url:
+            return _classify(404, gated, declared_api)
+        return _classify(400, gated, declared_api)
+
+    index = probe_sources(root, fetch=mixed)
+    assert index["entries"][0]["freshness"] == "failed"

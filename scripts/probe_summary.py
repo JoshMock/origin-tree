@@ -9,11 +9,15 @@ keeps the three verdicts apart, because they are three different claims:
 
   ok       every declared URL answered (a gated 401/403/429 counts as answering)
   failed   a URL is gone or does not answer; the source is not usable today
-  unknown  nothing to check - the manifest declares no URLs (manual-only
-           sources, whose records live in a town clerk's office)
+  unknown  the probe could not test the source: either the manifest declares no
+           URLs (manual-only sources, whose records live in a town clerk's
+           office), or a declared URL came back ``unchecked`` - a 400 from a URL
+           the manifest itself types `api`, which is an endpoint asking for a
+           query rather than an endpoint that is gone
 
 `unknown` must never be read as `ok`. A source with no URL has not been shown to
-work; it has been shown to have nothing to probe.
+work; it has been shown to have nothing to probe, and a source whose query
+endpoint answered the probe with 400 has been shown nothing at all.
 
 Exit status is 0 always: the report is data, and the workflow decides what to do
 about it. Use `--strict` to exit 1 when any source is `failed`.
@@ -80,9 +84,11 @@ def render(index: dict) -> str:
     lines += [
         "---",
         "",
-        "`unknown` means the source declares no URLs - a manual-only source whose "
-        "records are looked up in person - so it has not been shown to work, only "
-        "shown to have nothing to probe.",
+        "`unknown` means the probe could not test the source: it declares no URLs - a "
+        "manual-only source whose records are looked up in person - or a declared URL "
+        "came back `unchecked`, a 400 from an endpoint the manifest itself types `api` "
+        "and a bare request cannot query. Neither has been shown to work, only shown to "
+        "be untestable this way.",
     ]
     return "\n".join(lines) + "\n"
 

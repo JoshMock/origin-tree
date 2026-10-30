@@ -179,6 +179,8 @@ holdings and vital records are read in a town clerk's office or ordered as a cer
 no search page to probe, so the entry records `unknown` — "nothing to check", which is a different
 claim from `ok`. The overseeing agency's homepage deliberately does not stand in for the endpoint: it
 answers HTTP 200 and holds no records, so declaring it would buy a green badge over an empty source.
+A fifth source is `unknown` for a different reason — an endpoint a bare request cannot query — which
+the probe rules below state in full.
 
 Every URL in a manifest says what it is. `acquisition.urls` is a list of `{url, type}` entries, and
 `type` is one of three words: `api` (answers a program with structured records), `download` (serves
@@ -222,7 +224,14 @@ dead endpoint and demotes the entry, while 401/403/429 mean the host answered an
 gated or rate-limited, so those stay live with the reason recorded; and when the manifest itself
 declares `auth:` (a key or login is required by design), a 400 counts as that gate rather than a
 failure — Europeana answers 400, not 401, to an anonymous request, and demoting it would libel a
-working source. Treating every 4xx as "reachable,
+working source. **A 400 from a URL the manifest types `api` is the third case, and it is neither
+live nor dead:** an `api` URL is by definition one that "may need parameters to return JSON", so a
+bare request that comes back 400 tells the probe nothing — Overpass answers 400 to a bare request
+and 200 to a query — and the URL is recorded `unchecked` while the source's freshness stays
+`unknown`. It cannot earn `ok`, because nothing answered with records, and 404/410/5xx still demote,
+because a declared type does not excuse a wrong path. `unknown` therefore means "the probe could not
+test this source", which covers no URLs declared and an endpoint a bare request cannot query alike —
+it is never a synonym for fresh. Treating every 4xx as "reachable,
 therefore fine" is how a 404 landing page ends up wearing a fresh badge. Restricted sources are probed
 like any other URL — the licence restricts redistribution of data, not a HEAD request — and no page
 body is ever downloaded: a 403/405/501 from HEAD falls back to `Range: bytes=0-0`, one byte.

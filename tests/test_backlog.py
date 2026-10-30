@@ -11,7 +11,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from genealogy.backlog import TIERS, adapter_coverage, build, render
+from genealogy.backlog import (
+    TIERS,
+    _probe_verdict,
+    adapter_coverage,
+    build,
+    render,
+)
 
 ADAPTER_MODULE = '''
 """An adapter that names its manifest path, the way every adapter in the repo does."""
@@ -248,3 +254,51 @@ def test_render_limit_says_how_many_it_hid(tmp_path: Path) -> None:
     text = render(rows, counts, limit=1)
     assert "1 backlog entr(ies) not shown" in text
     assert "two" not in text
+
+
+def test_failed_url_outranks_an_unchecked_one():
+    """A source with one failed URL and one untestable URL is reported as dead, not untestable.
+
+    The probe's source-level freshness demotes to `failed` when any URL fails, and the
+    backlog has to agree: a source with one dead endpoint and one endpoint the probe
+    could not test is dead, and describing it as merely untestable hides the failure
+    from the list a person reads.
+    """
+    entry = {
+        "id": "mixed_source",
+        "urls": [
+            {
+                "url": "https://example.com/api",
+                "status": "unchecked",
+                "http_status": 400,
+                "error": "HTTP 400 (not bare-checkable)",
+            },
+            {
+                "url": "https://example.com/gone",
+                "status": "failed",
+                "http_status": 404,
+                "error": "HTTP 404",
+            },
+        ],
+    }
+    verdict, answers, _gated = _probe_verdict(entry)
+    assert not answers, "a source with a failed URL must not be reported as answering"
+    assert "does not answer" in verdict, f"expected 'does not answer', got {verdict!r}"
+
+
+def test_untestable_url_is_not_reported_as_dead():
+    """A source whose only URL came back `unchecked` says so, rather than 'does not answer'."""
+    entry = {
+        "id": "openhistoricalmap",
+        "urls": [
+            {
+                "url": "https://overpass-api.openhistoricalmap.org/api/interpreter",
+                "status": "unchecked",
+                "http_status": 400,
+                "error": "HTTP 400 (not bare-checkable)",
+            }
+        ],
+    }
+    verdict, answers, _gated = _probe_verdict(entry)
+    assert not answers
+    assert "not bare-checkable" in verdict

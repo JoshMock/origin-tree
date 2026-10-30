@@ -15,7 +15,9 @@ measures only what the repo already knows:
 * Whether the endpoint answers a bare request keyless. That comes from the probe index the
   nightly run already writes, not from a new network call, so this command is offline and
   costs nothing per run. A manifest that declares no URL is reported as *nothing to check*
-  rather than as dead - the same distinction the probe itself draws.
+  rather than as dead, and a URL the probe could not test bare (an `api` endpoint that
+  answered 400) as *not bare-checkable* rather than as dead - the same distinctions the
+  probe itself draws.
 * The licence the manifest declares, and the ``auth`` it declares.
 * The manifest's own ``size_estimate``, ``refresh`` and ``coverage`` strings, carried
   through verbatim as claims. They are prose written by whoever catalogued the source, not
@@ -145,6 +147,18 @@ def _probe_verdict(entry: dict | None) -> tuple[str, bool, bool]:
     )
     answers = bool(statuses & {"ok", "gated"})
     if not answers:
+        # A failed URL outranks an unchecked one: a source with one dead endpoint
+        # and one untestable endpoint is dead, not untestable. The probe's source-level
+        # freshness already draws this line (any failure demotes to `failed`), and the
+        # backlog must agree or it reports a failed source as merely untestable.
+        if "failed" in statuses:
+            return "does not answer", False, False
+        # `unchecked` is the probe saying it could not test this URL at all - a 400
+        # from an endpoint the manifest itself types `api`, which wants a query the
+        # probe does not send. That is not the same claim as "does not answer", and
+        # describing it that way would report a working source as dead.
+        if "unchecked" in statuses:
+            return "not bare-checkable (HTTP 400 to a bare request)", False, False
         return "does not answer", False, False
     codes_text = ", ".join(str(code) for code in codes if code) or "no status"
     if gated:
