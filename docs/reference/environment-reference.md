@@ -1,0 +1,230 @@
+# Environment and configuration reference
+
+Runtime requirements, build configuration, and Makefile targets.
+
+## Requirements
+
+- Python 3.11 or later
+- [uv](https://docs.astral.sh/uv/) package manager
+
+## Dependencies
+
+From `pyproject.toml`:
+
+| Package | Version | Purpose |
+|---------|---------|---------|
+| `duckdb` | >=1.0 | Database engine |
+| `pydantic` | >=2.7 | Schema models |
+| `pyyaml` | >=6.0.3 | YAML parsing |
+
+### Development dependencies
+
+| Package | Version | Purpose |
+|---------|---------|---------|
+| `pytest` | >=8.0 | Test runner |
+| `ruff` | >=0.17.2 | Linter and formatter |
+
+## Project metadata
+
+```toml
+[project]
+name = "genealogy"
+version = "0.1.0"
+description = "Origin Tree — a genealogy data layer that keeps provenance on every assertion"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Josh Mock" }]
+```
+
+## Entry point
+
+The CLI entry point is defined in `pyproject.toml`:
+
+```toml
+[project.scripts]
+genealogy = "genealogy.cli:main"
+```
+
+After `uv sync`, run the CLI with `uv run genealogy <command>`.
+
+## Build system
+
+```toml
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/genealogy"]
+```
+
+## Linting configuration
+
+Ruff is configured in `pyproject.toml`:
+
+```toml
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "W",   # pycodestyle warnings
+    "I",   # import order
+    "UP",  # pyupgrade
+    "B",   # bugbear
+    "C4",  # comprehension misuse
+    "SIM", # simplifiable code
+    "PTH", # pathlib over os.path
+    "RET", # return discipline
+    "RUF",
+]
+ignore = [
+    "E501",  # line length (prose is the fix, not truncation)
+]
+```
+
+## Testing configuration
+
+```toml
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+```
+
+## Makefile targets
+
+### demo
+
+Run the full demo pipeline offline and deterministically.
+
+```bash
+make demo
+```
+
+This:
+1. Fetches the demo GEDCOM (if not already present)
+2. Initialises a DuckDB database at `.cache/demo/demo.duckdb`
+3. Ingests the GEDCOM
+4. Renders the report for the person with the most assertions
+5. Writes `demo/report.md` and `demo/report.html`
+
+### demo-online
+
+Run the demo plus networked cross-dataset beats.
+
+```bash
+make demo-online
+```
+
+This runs the offline demo first, then adds:
+- Chronicling America newspaper mentions
+- Wikidata beat against place QIDs
+
+Outputs: `demo/report-online.md` and `demo/report-online.html`. Uses a separate database (`.cache/demo/demo-online.duckdb`) to keep the offline and online reports independent.
+
+### fetch-demo-data
+
+Fetch the demo GEDCOM dataset and verify its checksum.
+
+```bash
+make fetch-demo-data
+```
+
+Downloads the Waugh family GEDCOM (GPL-3.0, from the tidygedcom R package) into `.cache/demo/waugh.ged` and verifies its SHA-256 checksum.
+
+### fetch-geonames
+
+Fetch the GeoNames bulk dump (US) and admin code files.
+
+```bash
+make fetch-geonames
+```
+
+Downloads into `.cache/geonames/`:
+- `US.zip`: GeoNames US dump
+- `admin1CodesASCII.txt`: admin1 codes
+- `admin2Codes.txt`: admin2 codes
+
+### test
+
+Run the test suite.
+
+```bash
+make test
+```
+
+Equivalent to `uv run pytest -q`.
+
+### export
+
+Export the derived dataset as a Frictionless Data Package.
+
+```bash
+make export
+```
+
+Runs the demo first, then exports to `demo/package/`. Reload with:
+
+```bash
+uv run genealogy import-package demo/package --database <fresh.duckdb>
+```
+
+### check
+
+Run all checks including tests and guardrails.
+
+```bash
+make check
+```
+
+Runs `uv run pytest -q` and `uv run python scripts/checks.py --full`.
+
+### clean
+
+Remove generated demo output and data cache.
+
+```bash
+make clean
+```
+
+Removes `.cache/` and `*.duckdb`.
+
+### help
+
+Show available Makefile targets.
+
+```bash
+make help
+```
+
+## Environment variables
+
+The CLI does not require environment variables for basic operation. Some adapters read environment variables for API keys:
+
+- `NARA_API_KEY`: for the NARA Catalog adapter (free registration, 10,000 queries/month)
+
+Other adapters are keyless.
+
+## Database location
+
+The database path is specified with `--database` on every command. Common locations:
+
+- `.cache/demo/demo.duckdb`: the offline demo database
+- `.cache/demo/demo-online.duckdb`: the online demo database
+- `tutorial.duckdb`: a working database for tutorials
+- `genealogy.duckdb`: a production database
+
+## Guardrails
+
+Run `uv run python scripts/checks.py` to enforce the repo's invariants mechanically. The `--full` flag adds ruff, pytest, and three checks that rebuild a database.
+
+The git hooks run the checks automatically:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Fast checks run on commit; the full set runs on push.

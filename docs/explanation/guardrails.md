@@ -1,0 +1,102 @@
+# What the guardrails exist to prevent
+
+`scripts/checks.py` enforces the repo's invariants mechanically. The checks exist
+because the failures they catch are silent rather than loud: a model with no table
+loses its rows without an error, an assertion without a source looks exactly like one
+with a source, a stale README count is the first sign the README describes an older
+repo.
+
+## Silent row loss
+
+A Pydantic model that exists in `src/genealogy/models.py` but is not registered in
+`TABLES` has no table. The insert path iterates `TABLES`, so its rows vanish with no
+error. `check_tables_registered` (`scripts/checks.py:79-114`) imports the schema and
+compares real objects against `TABLES`. It also checks that every table name is the
+snake_case of its class name, so the mapping is never a second thing to remember.
+
+A table with no primary key silently duplicates rows on re-run. `ON CONFLICT DO
+NOTHING` needs the key to exist to conflict with anything. `PRIMARY_KEYS` in
+`src/genealogy/schema.py:54-76` is the one place to look; a table absent from it gets
+no key and stays as it was. The demo idempotency check
+(`scripts/checks.py:918-1003`) rebuilds the demo twice and compares row counts; a
+double ingest that duplicates rows passes every other check because nothing else
+re-runs a pipeline and looks.
+
+## Stale README counts
+
+The README states the catalog's size ("The catalog holds 57 catalogued sources"). A
+weekly discovery run that adds three manifests then updates only the headline number
+leaves the other counts behind ("four of the fifty" next to "fifty-seven"): one
+correct count and one stale one in the same paragraph reads as accurate prose.
+
+`check_readme_source_counts` (`scripts/checks.py:569-660`) computes the total, the
+licence-status split, and the number declaring `urls: []` from `sources/` and matches
+each against the sentence that states it. A sentence that is absent or reworded is a
+warning, not a failure — this check reads authored prose, and a reword is a
+legitimate edit. The warning is the point: a silent skip would mean the check stopped
+working and nobody noticed.
+
+`check_readme_matches_cli` (`scripts/checks.py:687-725`) reads the subcommand names
+out of `cli.py`'s parser construction and asserts every one appears in README.md. A
+subcommand nobody documents is a feature nobody can find.
+
+## Injection
+
+SQL is parameterized; never an f-string or `.format()`. `check_parameterized_sql`
+(`scripts/checks.py:183-309`) walks the AST and refuses any f-string or `.format()`
+that reaches `execute()`, including interpolation into a local variable that later
+reaches execute. A regex that only looks at the call site misses the second case,
+which is how `package.py`'s schema-sourced identifiers (table names, column names)
+reached execute through a variable and defeated the old regex.
+
+Schema-sourced identifiers are safe because they come from the canonical models, not
+user input. But the check cannot tell the difference without a marker, so the marker
+is required: a comment `# SQL_SCHEMA_IDENTIFIERS: <reason>` on the line before the
+f-string or `.format()` call. Without the marker, the check fails and names the file,
+line, and fix.
+
+## Orphan modules
+
+Every module has `tests/test_<module>.py`, or is in `NO_TEST_ALLOWED` with a reason.
+`check_modules_have_tests` (`scripts/checks.py:330-347`) enforces this. Not a
+coverage claim — a discoverability one: the next change to a module knows where its
+tests live.
+
+Every test module asserts something. `check_tests_assert_something`
+(`scripts/checks.py:366-387`) walks the AST and counts `assert` statements and
+`pytest.raises`/`pytest.fail`/`pytest.warns` calls. A test file that imports the
+module and asserts nothing passes forever and hides the thing it was written to
+protect.
+
+## The review protocol
+
+The git hooks enforce the review protocol. `.githooks/pre-commit` runs the fast
+checks (invariants only, seconds, no network). `.githooks/pre-push` adds ruff and
+pytest. `.githooks/commit-msg` refuses a code change without a `Reviewed-by:`
+trailer naming the reviewer.
+
+A fresh clone has to enable the hooks once with `git config core.hooksPath .githooks`.
+Without it, the commit-msg, pre-commit and pre-push hooks do not run, and the review
+protocol is silently bypassed. `check_git_hooks_enabled`
+(`scripts/checks.py:350-363`) warns if the hooks are not enabled.
+
+The dependency audit is hard: a known advisory blocks the push. A failed audit run
+does too, and that includes a flaky network. Retry on a flake; never reach for
+`--no-verify` to get past a failure you have not understood.
+
+## What the checks do not enforce
+
+Some rules no check can enforce. AGENTS.md lists them:
+
+- A provider's terms govern over its observed behaviour. A manifest's `licence`,
+  `licence.note`, `auth` and `acquisition.note` record what the provider documents,
+  never what a request happened to get away with.
+- Never invent a number. Thresholds, confidence values, date windows, sample sizes
+  and anything customer-facing are Josh's decisions.
+- README stays current. Any change that alters what the repo does updates README.md
+  in the same commit.
+- A branch merged into `main` is deleted, locally and remotely, in the session it is
+  noticed.
+
+The checks catch the mechanical half. The judgement half is the review protocol, and
+it runs before the push.

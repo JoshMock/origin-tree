@@ -581,7 +581,7 @@ def check_readme_source_counts() -> None:
     """
     import yaml
 
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme = _documented_text()
     files = sorted((ROOT / "sources").rglob("*.yaml"))
     total = len(files)
     by_status: dict[str, int] = {}
@@ -684,18 +684,29 @@ def _cli_subcommands() -> list[str]:
     return names
 
 
-def check_readme_matches_cli() -> None:
-    """README documents every subcommand, and states the catalog's real size.
+def _documented_text() -> str:
+    """The README plus every markdown file under docs/, whitespace-collapsed.
 
-    The repo's rule is that README reflects repo state in the same commit as the change.
-    A written note cannot enforce that; this can. A subcommand nobody documents is a
-    feature nobody can find, and a stale source count is the first sign the README has
-    started describing an older repo.
+    The README is a landing page; the command and flag reference lives in docs/. A
+    subcommand counts as documented when it appears in either place, so the guardrail
+    still fails when a new subcommand reaches neither.
+    """
+    paths = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
+    return " ".join("\n".join(p.read_text(encoding="utf-8") for p in paths).split())
+
+
+def check_readme_matches_cli() -> None:
+    """The README and docs/ document every subcommand, and the catalog's size is stated.
+
+    The repo's rule is that the documentation reflects repo state in the same commit as
+    the change. A written note cannot enforce that; this can. A subcommand nobody
+    documents is a feature nobody can find, and a stale source count is the first sign
+    the docs have started describing an older repo.
     """
     # Collapse line breaks before searching: README wraps at 100 columns, so a command
     # name straddles a newline and a raw substring search reports a documented command as
     # missing. nyc-burials was the false positive that produced this line.
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    readme = _documented_text()
     # A trailing character class rather than a trailing space: a command often ends a
     # sentence ("... and genealogy report."), and "person" must not be satisfied by the
     # substring inside "persons".
@@ -706,21 +717,21 @@ def check_readme_matches_cli() -> None:
     ]
     if missing:
         raise Failure(
-            "README.md does not document these subcommands: "
+            "README.md and docs/ do not document these subcommands: "
             + ", ".join(missing)
-            + ". Add them to the README in the same commit that adds the command"
+            + ". Document them in the same commit that adds the command"
         )
 
     source_count = len(sorted((ROOT / "sources").rglob("*.yaml")))
     stated = re.search(r"(\d+)\s+catalogued sources", readme)
     if stated is None:
         raise Failure(
-            "README.md states no catalog size. Add a sentence like 'The catalog holds 50 "
-            "catalogued sources.' so a stale count is detectable"
+            "README.md and docs/ state no catalog size. Add a sentence like 'The catalog "
+            "holds 50 catalogued sources.' so a stale count is detectable"
         )
     if int(stated.group(1)) != source_count:
         raise Failure(
-            f"README.md says {stated.group(1)} catalogued sources; sources/ holds {source_count}. "
+            f"The docs say {stated.group(1)} catalogued sources; sources/ holds {source_count}. "
             "Update the sentence in the same commit that adds or removes a manifest"
         )
 

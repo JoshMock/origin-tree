@@ -33,8 +33,8 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
 | Every manifest declares `id`, `title`, `kind`, `provider`, `acquisition.method`, `acquisition.urls`, `licence`, and its `id` is unique | A manifest missing `acquisition.urls` is invisible to the nightly probe, so a dead source keeps a healthy badge. `urls: []` is legal only with an `acquisition.note` explaining why nothing is checkable. Each URL entry is a mapping with `url` and a `type` from the closed set (`api`, `query_endpoint`, `download`, `landing_page`) |
 | A manifest declares at most one queryable URL (`api` or `query_endpoint`) | `query_url()` is what an adapter asks for its endpoint, and with two candidates the answer would be decided by list order — how the OHM manifest's second `api` URL slipped past review once already |
 | A declared URL is a bare endpoint, never a template | The probe sends a bare request and a parameterised URL answers 400. On a `landing_page`, `download` or `api` URL that 400 is a wrong URL and demotes; only a URL typed `query_endpoint` is recorded `unchecked` and its source `unknown` — honest, but never a green badge, so the type has to be earned by a live check (bare 400, real query 200), not guessed |
-| Every subcommand in `genealogy --help` appears in README.md, and README's stated source count equals the manifest count | "README reflects repo state" is a rule only a script can keep; a stale count is the first sign the README describes an older repo |
-| Every count README states about the catalog — the total, the open / needs-check / restricted split, and how many declare `urls: []` — is computed from `sources/` and checked against the sentence that states it | A weekly discovery run updates the headline number and leaves the sentence beside it behind ("four of the fifty" next to "fifty-seven"): one correct count and one stale one in the same paragraph reads as accurate prose |
+| Every subcommand in `genealogy --help` appears in README.md or `docs/`, and the stated source count equals the manifest count | "Docs reflect repo state" is a rule only a script can keep; a stale count is the first sign the docs describe an older repo |
+| Every count the docs state about the catalog — the total, the open / needs-check / restricted split, and how many declare `urls: []` — is computed from `sources/` and checked against the sentence that states it | A weekly discovery run updates the headline number and leaves the sentence beside it behind ("four of the fifty" next to "fifty-seven"): one correct count and one stale one in the same paragraph reads as accurate prose |
 | A manifest with a `search:` block declares `url`, `params`, `results_path`, `record_kind`, `fields` (`record_key`, `title`, and a link), and uses only the placeholders the engine substitutes | A missing key is a `KeyError` after the network request; an unfilled placeholder is sent literally and the API answers zero results, which reads as "no mentions" |
 | Every `sources/…yaml` or `joins/…yaml` path a module or docstring names exists | An adapter's default manifest is a claim about the repo; a rename leaves it false until the first invocation |
 | Ingesting the same GEDCOM twice leaves row counts and person ids unchanged, and the committed `demo/report.md` and `.html` match a fresh render byte for byte | A double ingest that duplicates rows, or an artifact describing an older repo, passes every other check because nothing else re-runs a pipeline and looks |
@@ -73,11 +73,11 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
 - **One decision per source of truth.** The plan and architecture live in the wiki repo
   (`llm-wiki/genealogy/`), not here. Do not restate them here, and do not change
   architecture in this repo without Josh.
-- **README stays current.** Any change that alters what the repo does — a new command,
-  a new source, a new invariant, a completed milestone — updates `README.md` in the same
-  commit. It is the first thing a stranger reads and the only place the state of the repo
-  is stated in one page. A stale README is a wrong README, and it is worse than no README
-  because it is trusted.
+- **The docs stay current.** Any change that alters what the repo does — a new command,
+  a new source, a new invariant, a completed milestone — updates the affected page under
+  `docs/` in the same commit, and `README.md` only where the landing page states it. The
+  README is the first thing a stranger reads; `docs/index.md` is where the detail lives.
+  A stale page is a wrong page, and it is worse than no page because it is trusted.
 - **A branch merged into `main` is deleted, locally and remotely, in the session it is
   noticed.** Not kept "in case": the commits are on `main`, and a branch list where merged
   and live work look alike is a list nobody reads. Two traps, both of which have cost a
@@ -185,6 +185,10 @@ what you changed and why, what you left alone, and what needs a human decision.
   declares its strategy, and only a human decision creates a link
 - `scripts/checks.py` — the deterministic guardrails
 - `tests/` — one file per module, plus `test_golden_path.py` for end-to-end provenance
+- `docs/` — the documentation set: `index.md` as the front door, `tutorials/` and
+  `how-to/` for tasks, `reference/` for commands, schema and formats, `explanation/`
+  for design reasoning, and `CONTRIBUTING.md` for the review workflow. A change that
+  alters what the repo does updates the page it invalidates in the same commit.
 
 ## Who decides what
 

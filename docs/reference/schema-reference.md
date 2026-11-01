@@ -1,0 +1,245 @@
+# Canonical schema reference
+
+The canonical schema is authored as Pydantic models in `src/genealogy/models.py`. SQL DDL is generated from those models by `src/genealogy/schema.py`. A test asserts every model field appears in its table's DDL, so adding a field without regenerating fails the test run.
+
+## Design principles
+
+- **Dates are strings.** GEDCOM dates are fuzzy (`ABT 1820`, `BET 1850 AND 1860`). Parsing them is its own task. Storing the original text keeps the evidence intact.
+- **Person and Event are derived.** Neither carries a `source_id`. Provenance lives on `Assertion`, always. This is what makes multi-source merging possible.
+- **Time windows are part of the key.** `person_name` and `relationship` carry `valid_from` / `valid_to` and both columns sit in their primary keys, so the same name or edge recorded for two different periods stays two rows.
+- **Empty string means unknown.** A non-nullable text field with a default of `""` means "unknown or unbounded". An empty string is a value the key can hold, where NULL could not be part of a key at all.
+
+## Tables
+
+Run `uv run genealogy schema` to see the current DDL. The schema has 14 tables.
+
+### person
+
+A person as a whole, independent of any single record's spelling.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `person_id` | TEXT | NOT NULL | Stable identifier; content-hashed |
+| `canonical_name` | TEXT | NOT NULL | Display name; per-record spellings live in `person_name` |
+| `sex` | TEXT | nullable | GEDCOM-style sex code: M, F, U |
+| `birth_date` | TEXT | nullable | Original text as recorded, e.g. `23 FEB 1886` |
+| `death_date` | TEXT | nullable | Original text as recorded |
+
+Primary key: `person_id`
+
+### person_identifier
+
+An external identifier hanging off a local person.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `person_id` | TEXT | NOT NULL | The local person |
+| `scheme` | TEXT | NOT NULL | Identifier system: `wikidata`, `familysearch`, `loc`, `viaf` |
+| `value` | TEXT | NOT NULL | The identifier itself, e.g. `Q42` |
+| `source_id` | TEXT | NOT NULL | Which source asserted this identifier |
+| `created_at` | TEXT | NOT NULL | When the identifier was recorded |
+
+Primary key: `(person_id, scheme, value, source_id)`
+
+### person_link
+
+An explicit claim that two person ids denote the same individual.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `link_id` | TEXT | NOT NULL | Content hash over `(person_a, person_b, source)` |
+| `person_a_id` | TEXT | NOT NULL | First person |
+| `person_b_id` | TEXT | NOT NULL | Second person |
+| `method` | TEXT | NOT NULL | How the equivalence was established, e.g. `manual_curated` |
+| `confidence` | TEXT | NOT NULL | `asserted`, `inferred`, or `conflicting` |
+| `source_id` | TEXT | NOT NULL | Who asserts the link: a curator or a dataset |
+| `source_record_id` | TEXT | nullable | Optional pointer into the asserting source |
+| `created_at` | TEXT | NOT NULL | When the link was recorded |
+
+Primary key: `link_id`
+
+Pairs are stored in ascending id order so one link cannot be recorded twice in mirror image.
+
+### match_candidate
+
+A proposed equivalence between two person ids, awaiting a human decision.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `candidate_id` | TEXT | NOT NULL | Content hash over `(left, right, recipe)` |
+| `left_person_id` | TEXT | NOT NULL | First person |
+| `right_person_id` | TEXT | NOT NULL | Second person |
+| `score` | DOUBLE | NOT NULL | 1.0 for an exact identifier match; scored recipes land lower |
+| `method` | TEXT | NOT NULL | How the candidate was produced, e.g. `exact_identifier` |
+| `evidence` | TEXT | NOT NULL | Why these two look like one person. Required: no silent candidates |
+| `recipe_id` | TEXT | NOT NULL | Which join recipe produced this, so it can be re-run |
+| `decision` | TEXT | NOT NULL | `pending`, `accepted`, or `rejected` |
+| `created_at` | TEXT | NOT NULL | When the candidate was proposed |
+
+Primary key: `candidate_id`
+
+A candidate is never a link. The machine proposes; a person decides.
+
+### person_name
+
+One recorded spelling of a person's name, with the window it was used.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `person_id` | TEXT | NOT NULL | The person |
+| `name` | TEXT | NOT NULL | The full name as recorded |
+| `given` | TEXT | nullable | Given name |
+| `surname` | TEXT | nullable | Surname |
+| `prefix` | TEXT | nullable | Name prefix |
+| `suffix` | TEXT | nullable | Name suffix |
+| `valid_from` | TEXT | NOT NULL | Start of the window; `""` means unknown or unbounded |
+| `valid_to` | TEXT | NOT NULL | End of the window; `""` means unknown or unbounded |
+| `source_id` | TEXT | NOT NULL | Which source recorded this name |
+
+Primary key: `(person_id, name, valid_from, valid_to, source_id)`
+
+### place
+
+A place that can change name and administrative parent over time.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `place_id` | TEXT | NOT NULL | Stable identifier |
+| `name` | TEXT | NOT NULL | Place name |
+| `latitude` | DOUBLE | nullable | Latitude |
+| `longitude` | DOUBLE | nullable | Longitude |
+| `parent_place_id` | TEXT | nullable | Parent place |
+| `valid_from` | TEXT | nullable | Start of validity window |
+| `valid_to` | TEXT | nullable | End of validity window |
+
+Primary key: `place_id`
+
+### record
+
+A source artifact that can hold a mention.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `record_id` | TEXT | NOT NULL | Content hash over `(source_id, record_key)` |
+| `source_id` | TEXT | NOT NULL | Which source the record came from |
+| `record_kind` | TEXT | NOT NULL | `newspaper_page`, `book`, `archival_description`, etc. |
+| `record_url` | TEXT | NOT NULL | URL to the record; clickable citation target |
+| `title` | TEXT | NOT NULL | Title as the source records it |
+| `record_date` | TEXT | nullable | ISO date when known; for a newspaper page it is the issue date |
+| `snippet` | TEXT | nullable | OCR snippet or description excerpt with `[[tag]]` markers |
+| `image_url` | TEXT | nullable | URL to an image of the record |
+| `record_key` | TEXT | NOT NULL | The source's own identifier; stable join key |
+
+Primary key: `record_id`
+
+### place_identifier
+
+An external identifier hanging off a local place.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `place_id` | TEXT | NOT NULL | The local place |
+| `scheme` | TEXT | NOT NULL | Identifier system: `wikidata`, `openhistoricalmap` |
+| `value` | TEXT | NOT NULL | The identifier itself, e.g. `Q108438`, `node/2124708242` |
+| `source_id` | TEXT | NOT NULL | Which source asserted this identifier |
+| `created_at` | TEXT | NOT NULL | When the identifier was recorded |
+
+Primary key: `(place_id, scheme, value, source_id)`
+
+### place_link
+
+An explicit claim that two place ids denote the same place.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `link_id` | TEXT | NOT NULL | Content hash over `(place_a, place_b, source)` |
+| `place_a_id` | TEXT | NOT NULL | First place |
+| `place_b_id` | TEXT | NOT NULL | Second place |
+| `method` | TEXT | NOT NULL | How the equivalence was established |
+| `confidence` | TEXT | NOT NULL | `asserted`, `inferred`, or `conflicting` |
+| `source_id` | TEXT | NOT NULL | Who asserts the link |
+| `source_record_id` | TEXT | nullable | Optional pointer into the asserting source |
+| `created_at` | TEXT | NOT NULL | When the link was recorded |
+
+Primary key: `link_id`
+
+### place_candidate
+
+A proposed equivalence between two place ids, awaiting a human decision.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `candidate_id` | TEXT | NOT NULL | Content hash over `(left, right, recipe)` |
+| `left_place_id` | TEXT | NOT NULL | First place |
+| `right_place_id` | TEXT | NOT NULL | Second place |
+| `score` | DOUBLE | NOT NULL | 1.0 for an exact identifier match; scored recipes land lower |
+| `method` | TEXT | NOT NULL | How the candidate was produced |
+| `evidence` | TEXT | NOT NULL | Why these two look like one place. Required |
+| `recipe_id` | TEXT | NOT NULL | Which join recipe produced this |
+| `decision` | TEXT | NOT NULL | `pending`, `accepted`, or `rejected` |
+| `created_at` | TEXT | NOT NULL | When the candidate was proposed |
+
+Primary key: `candidate_id`
+
+### event
+
+Something that happened.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `event_id` | TEXT | NOT NULL | Stable identifier |
+| `type` | TEXT | NOT NULL | GEDCOM tag or custom type text, e.g. `BIRT`, `MARR`, `Enslavement Article` |
+| `date_start` | TEXT | nullable | Start of the date window |
+| `date_end` | TEXT | nullable | End of the date window |
+| `place_id` | TEXT | nullable | Where the event happened |
+
+Primary key: `event_id`
+
+### participation
+
+A person's role in an event.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `event_id` | TEXT | NOT NULL | The event |
+| `person_id` | TEXT | NOT NULL | The person |
+| `role` | TEXT | NOT NULL | GEDCOM role, e.g. `principal`, `witness`, `officiant` |
+
+Primary key: `(event_id, person_id, role)`
+
+### relationship
+
+The working graph edge, derived from assertions.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `subject_id` | TEXT | NOT NULL | The subject |
+| `predicate` | TEXT | NOT NULL | The relationship type |
+| `object_id` | TEXT | NOT NULL | The object |
+| `valid_from` | TEXT | NOT NULL | Start of the window; `""` means unknown or unbounded |
+| `valid_to` | TEXT | NOT NULL | End of the window; `""` means unknown or unbounded |
+| `source_id` | TEXT | NOT NULL | Which source asserted this relationship |
+
+Primary key: `(subject_id, predicate, object_id, valid_from, valid_to, source_id)`
+
+### assertion
+
+An evidence-backed claim. The unit the report cites.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `assertion_id` | TEXT | NOT NULL | Content hash over `(subject, predicate, object, source)` as first written |
+| `subject_id` | TEXT | NOT NULL | The subject of the claim |
+| `predicate` | TEXT | NOT NULL | The claim type |
+| `object_id` | TEXT | NOT NULL | The object of the claim |
+| `source_id` | TEXT | NOT NULL | Which source made the claim |
+| `source_record_id` | TEXT | nullable | Pointer into the source: GEDCOM record id, page number, API id |
+| `confidence` | TEXT | NOT NULL | `asserted`, `inferred`, or `conflicting` |
+| `method` | TEXT | NOT NULL | How the claim was produced, e.g. `gedcom_import` |
+| `created_at` | TEXT | NOT NULL | When the claim was recorded |
+
+Primary key: `assertion_id`
+
+## Full DDL
+
+Run `uv run genealogy schema` to see the current DDL. The output is the verbatim SQL that `genealogy init` executes.
