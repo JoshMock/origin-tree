@@ -1,0 +1,76 @@
+# Scored place matching: fuzzy names, overlapping validity windows, nearby coordinates.
+#
+# **Every number below is the person rule's number, by Josh's decision (D7,
+# 2026-10-30): "start with using the same as person rules, we can adjust later."**
+# They are place-meaningful in the ways noted below, not copied blindly, and the one
+# thing to adjust first is the name gate - see the measured limitation at the bottom.
+#
+# Signals and their gates:
+#   - name similarity >= 0.85 (SequenceMatcher on normalized names)
+#     The same gate as people: it tolerates "Wilkesboro" vs "Wilkesborough" and
+#     rejects unrelated names.
+#   - validity windows within 2 years of each other, 0 when they overlap
+#     The date analogue for a place. A place has a window (valid_from, valid_to)
+#     rather than one date, so the signal is the distance between the two windows:
+#     0 when they overlap, otherwise the gap between the nearest ends. An open end
+#     (a place with no end date) stretches to infinity rather than counting as
+#     missing, because "this place has existed since 1778" is a real claim.
+#     A 2-year gap absorbs the fuzziness of "ca. 1850" without collapsing a town
+#     that moved, which is what a wider window would do.
+#   - coordinates within 25 km
+#     The same distance as people, and it means the same thing here: roughly the
+#     distance between a village and its market town. Skipped, and noted in the
+#     evidence, when either row has no coordinates.
+#
+# Scoring:
+#   Weights: name=0.5, date=0.3, place=0.2 (sum=1.0), renormalized over whichever
+#   signals are present. Every present signal must pass its own gate, and the
+#   combined score must clear the emit threshold (0.7). Signal scores fall linearly
+#   to 0 at the gate, so a pair that only just clears a gate contributes almost
+#   nothing - precision first, the same posture as the person rule.
+#
+# Measured limitation, on the real names in the demo database (not estimated):
+# "Wilkesboro" vs "Wilkesboro, Wilkes County, North Carolina" = 0.408, and
+# "Wilkesboro" vs "Wilkesboro, North Carolina" = 0.571 - both well under the 0.85
+# gate, so this recipe does NOT propose them and cannot join a record's free-text
+# place to a gazetteer entry. The same measurement shows the gate doing exactly what
+# claims: "Wilkesboro" vs "Wilkesborough" = 0.870, which passes. That is the expected
+# consequence of reusing the person gate unchanged: it compares whole strings, and a
+# person's name has no county appended to it.
+#
+# The same reuse fails in the other direction, and this one is a false positive rather
+# than a miss. Run on the demo database, the first candidate this recipe proposes is
+# "Wilkesboro, Wilkes, North Carolina, USA" against "North Wilkesboro, Wilkes, North
+# Carolina, USA" - name similarity 0.923, above the gate - which are two different towns.
+# The GEDCOM rows carry no dates and no coordinates, so the name signal is the only one
+# available and it is renormalized to the full weight, clearing the emit threshold on its
+# own. A directional or ordinal prefix (North/South/East/West, Upper/Lower) is exactly the
+# thing a whole-string ratio cannot see. So the place-specific name work has two jobs the
+# person rule's gate does not: compare the leading component rather than the whole string,
+# and decide whether one signal should ever be enough to propose a merge. Both are
+# threshold decisions, and both are Josh's. Until they are made, this recipe's output on a
+# corpus of record place texts is worth reviewing rather than trusting.
+#
+# The fix
+# is a place-specific name rule (strip an administrative hierarchy, or compare the
+# leading component), which is a threshold/normalization decision for Josh rather
+# than a default to invent here. Until then, the honest statement about place
+# identity is: exact identifiers join rows whose sources already agree, and this
+# recipe joins near-identical names with compatible windows and coordinates.
+#
+# Output is candidates, not links. Accepting one is a human decision.
+id: place-scored
+kind: join
+title: Scored place matching on names, validity windows, and coordinates
+strategy: scored
+score: 0.7
+thresholds:
+  name_similarity: 0.85
+  valid_window_years: 2
+  coordinate_km: 25
+weights:
+  name: 0.5
+  date: 0.3
+  place: 0.2
+emit_threshold: 0.7
+output: candidate

@@ -1,0 +1,25 @@
+# Deterministic place matching: two place rows carrying the same identifier value
+# under the same scheme are the same place. No scoring, no thresholds.
+#
+# `schemes` is the part worth reading twice, exactly as in the person recipe. It
+# lists only identifier systems whose values are unique across every dataset in the
+# world:
+#   - wikidata: Q-items are globally unique by construction.
+#   - openhistoricalmap: element ids are unique within OHM, and the value written by
+#     the adapter carries its element type (`node/2124708242`, `way/198765432`),
+#     because node 42 and way 42 are different places. Without the type in the value
+#     this scheme would not be safe to match on.
+# A scheme whose values are only unique inside one file (a GEDCOM xref, a row id)
+# never belongs here: two sources both holding `@I1@` are strangers.
+#
+# This is the floor of place identity, not the ceiling. It can only join rows whose
+# sources already agreed on an external id, which is why the scored recipe exists.
+id: place-exact-identifier
+kind: join
+title: Deterministic place matching on external identifiers
+strategy: exact_identifier
+score: 1.0
+schemes:
+  - wikidata
+  - openhistoricalmap
+output: candidate

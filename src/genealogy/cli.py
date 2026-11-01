@@ -243,12 +243,39 @@ def place(place_id: str | None, database: Path) -> int:
     return 0
 
 
-def place_candidates(propose: bool, decision: str | None, database: Path) -> int:
-    """List place candidates, optionally proposing the exact-identifier ones first.
+def resolve_place(recipe: Path, database: Path) -> int:
+    """Run one place recipe and propose candidates. Never links anything.
 
-    The proposal pass is deterministic and offline: two place rows carrying the same
-    identifier under one scheme are the same place, so there is no score to invent and
-    no threshold to tune. It proposes; it never links.
+    The mirror of ``resolve`` for people, and the same warning applies: matching code
+    proposes, and only ``decide-place`` accepts.
+    """
+    from . import places as places_module
+
+    if not recipe.exists():
+        print(f"error: no recipe at {recipe}", file=sys.stderr)
+        return 1
+    conn = _open_query(database)
+    if conn is None:
+        return 1
+    try:
+        proposed = places_module.resolve(conn, recipe)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+    print(f"proposed {len(proposed)} new candidate(s) from {recipe}")
+    for row in proposed:
+        print(f"  {row['candidate_id']}  score {row['score']}  {row['evidence']}")
+    return 0
+
+
+def place_candidates(propose: bool, decision: str | None, database: Path) -> int:
+    """List place candidates, optionally proposing first.
+
+    ``--propose`` runs every recipe under ``joins/place/`` (deterministic first, then
+    scored) and then lists. Both passes are offline: no network, no model. Neither writes
+    a link, and neither resurrects a pair a person has already decided.
     """
     from . import places as places_module
 
@@ -257,7 +284,7 @@ def place_candidates(propose: bool, decision: str | None, database: Path) -> int
         return 1
     try:
         if propose:
-            proposed = places_module.propose_shared_identifier_candidates(conn)
+            proposed = places_module.resolve_defaults(conn)
             print(f"proposed {len(proposed)} new candidate(s)")
         rows = places_module.list_candidates(conn, decision)
         if not rows:
@@ -1358,6 +1385,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_place.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_resolve_place = sub.add_parser(
+        "resolve-place",
+        help="run a place join recipe and propose candidates (never links them)",
+    )
+    p_resolve_place.add_argument(
+        "--recipe",
+        type=Path,
+        default=Path("joins/place/scored.yaml"),
+    )
+    p_resolve_place.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     p_place_candidates = sub.add_parser(
         "place-candidates",
         help="list place equivalences awaiting a decision",
@@ -1521,6 +1559,8 @@ def _dispatch(args, parser) -> int:
         return gnd(args.person_id, args.manifest, args.database, args.timeout, args.size)
     if args.command == "place":
         return place(args.place_id, args.database)
+    if args.command == "resolve-place":
+        return resolve_place(args.recipe, args.database)
     if args.command == "place-candidates":
         return place_candidates(args.propose, args.decision, args.database)
     if args.command == "decide-place":

@@ -181,7 +181,8 @@ what you changed and why, what you left alone, and what needs a human decision.
 - `src/genealogy/` — `models.py` (canonical schema), `schema.py` (DDL), `gedcom.py`,
   `ingest.py`, `wikidata.py` (adapters), `identity.py`, `links.py`, `query.py`, `cli.py`
 - `sources/` — one manifest per source: endpoint, licence, property map
-- `joins/` — join recipes (identity resolution, and later place matching)
+- `joins/` — join recipes, one directory per entity kind (`identity/`, `place/`); each recipe
+  declares its strategy, and only a human decision creates a link
 - `scripts/checks.py` — the deterministic guardrails
 - `tests/` — one file per module, plus `test_golden_path.py` for end-to-end provenance
 

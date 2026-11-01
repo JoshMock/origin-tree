@@ -118,13 +118,32 @@ has no sensible global default and no geography lives in the code. It proposes n
 place and a GEDCOM place string: how a historical place and a record's place text become one place is
 decision 16, and it is answered in the same direction as the person flow. Each OHM row states the
 element it is known by (`place_identifier`: `openhistoricalmap` = `node/2124708242`, the type included
-because an OHM id means nothing without it), and two place rows carrying the same identifier under one
-scheme become a `place_candidate` proposed at score 1.0 by `genealogy place-candidates --propose` — a
-proposal, never a link. A person decides with `genealogy decide-place <id> accept --source-id <who>`,
-which is the only thing that writes a `place_link`. Proposing is deterministic and offline (exact
-identifier equality, so there is no similarity threshold to tune and no number anyone had to invent);
-name, date and distance based place matching is deliberately NOT here, because those thresholds are a
-decision, not an implementation detail, and it is scoped in the plan instead.
+because an OHM id means nothing without it).
+
+Place matching is a recipe, exactly as person matching is: the rules live in `joins/place/*.yaml` and
+the code reads them, so tuning a threshold is a data change rather than a code change.
+
+* `joins/place/exact_identifier.yaml` — two rows carrying the same identifier under a declared scheme
+  are the same place, proposed at score 1.0. Only globally unique systems are listed (a GEDCOM xref is
+  unique inside one file, so two sources both holding `@I1@` are strangers, not one place).
+* `joins/place/scored.yaml` — fuzzy names, overlapping validity windows, nearby coordinates. Its
+  numbers are **the person rule's numbers**, by decision D7 ("start with using the same as person
+  rules"): name similarity ≥ 0.85, validity windows within 2 years, coordinates within 25 km, weights
+  0.5/0.3/0.2, emit at 0.7. Every present signal must pass its own gate; absent signals are skipped
+  and named in the evidence rather than counted against the pair. The recipe file records the measured
+  limit of that reuse, in both directions: a record's free-text place and a gazetteer name can differ by
+  an administrative hierarchy ("Wilkesboro" vs "Wilkesboro, Wilkes County, North Carolina" = 0.408),
+  which the person gate cannot see at all; and the gate is loose enough to propose two different towns
+  whose names differ only by a directional prefix (on the demo database the first candidate it proposes
+  is "Wilkesboro" vs "North Wilkesboro" at 0.923, with no dates or coordinates to constrain it). A
+  place-specific name rule - compare the leading component, and decide whether one signal may ever be
+  enough - is a threshold decision, so it is recorded rather than invented here.
+
+`genealogy place-candidates --propose` runs both recipes, deterministic first, and `genealogy
+resolve-place --recipe joins/place/scored.yaml` runs one. Both are offline (no network, no model), both
+only write `place_candidate` rows, and both leave a pair alone once a person has decided it — a
+rejection sticks. A person decides with `genealogy decide-place <id> accept --source-id <who>`, which is
+the only thing that writes a `place_link`.
 
 `genealogy freebmd <person_id>` queries FreeBMD's 1990s-style CGI search form for England and Wales
 civil registration index entries (keyless, 2s between requests, 50-row cap). A hit is an *index
@@ -360,7 +379,8 @@ uv run genealogy candidates                        # review them
 uv run genealogy decide <candidate_id> accept --source-id curator:you
 uv run genealogy place                            # list places, with the identifiers each is known by
 uv run genealogy place <place_id>                  # one place: identifiers, links, pending candidates
-uv run genealogy place-candidates --propose        # propose place equivalences from shared identifiers
+uv run genealogy resolve-place                     # propose place equivalences (scored recipe)
+uv run genealogy place-candidates --propose        # propose from every shipped place recipe, then list
 uv run genealogy decide-place <candidate_id> accept --source-id curator:you
 uv run genealogy leads                              # name matches that are not evidence yet
 uv run genealogy leads --person <id> --source wikipedia   # scope the queue
