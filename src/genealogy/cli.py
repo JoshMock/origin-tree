@@ -676,7 +676,9 @@ def export_package_cmd(directory: Path, database: Path) -> int:
     counts = (
         ", ".join(f"{n} {table}" for table, n in result["row_counts"].items() if n) or "no rows"
     )
-    print(f"wrote {directory} ({len(result['resources'])} resource(s); {counts})")
+    version = result.get("version", "")
+    version_suffix = f"; version {version}" if version else ""
+    print(f"wrote {directory} ({len(result['resources'])} resource(s); {counts}{version_suffix})")
     return 0
 
 

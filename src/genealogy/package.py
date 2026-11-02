@@ -28,6 +28,7 @@ canonical tables already hold, which are derived claims with their provenance.
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 from pathlib import Path
 
@@ -116,6 +117,17 @@ def _order_by_clause(table_name: str) -> str:
     return "1"
 
 
+def _digests(path: Path) -> tuple[str, str, int]:
+    """Return ``(md5, sha256, size)`` for one written resource file."""
+    md5 = hashlib.md5()
+    sha256 = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            md5.update(chunk)
+            sha256.update(chunk)
+    return md5.hexdigest(), sha256.hexdigest(), path.stat().st_size
+
+
 def export_package(database: Path, out_dir: Path) -> dict:
     """Write a Frictionless Data Package into ``out_dir``.
 
@@ -143,12 +155,19 @@ def export_package(database: Path, out_dir: Path) -> dict:
                 # in the package so a downstream reader sees the gap.
                 csv_path = f"{table_name}.csv"
                 (out_dir / csv_path).write_text("", encoding="utf-8")
+                md5, sha256, size = _digests(out_dir / csv_path)
                 resources.append(
                     {
                         "name": table_name,
                         "path": csv_path,
                         "format": "csv",
                         "mediatype": "text/csv",
+                        # `hash` is the Frictionless standard field (MD5 by default).
+                        # `sha256` and `bytes` are extension fields for stronger
+                        # verification and size metadata.
+                        "hash": md5,
+                        "sha256": sha256,
+                        "bytes": size,
                         "schema": _resource_schema(model),
                     }
                 )
@@ -165,18 +184,31 @@ def export_package(database: Path, out_dir: Path) -> dict:
                 writer.writerow(columns)
                 for row in rows:
                     writer.writerow(["" if v is None else v for v in row])
+            md5, sha256, size = _digests(out_dir / csv_path)
             resources.append(
                 {
                     "name": table_name,
                     "path": csv_path,
                     "format": "csv",
                     "mediatype": "text/csv",
+                    # `hash` is the Frictionless standard field (MD5 by default).
+                    # `sha256` and `bytes` are extension fields for stronger
+                    # verification and size metadata.
+                    "hash": md5,
+                    "sha256": sha256,
+                    "bytes": size,
                     "schema": _resource_schema(model),
                 }
             )
             row_counts[table_name] = len(rows)
     finally:
         conn.close()
+
+    # Content-addressed version: a digest over the payload files only. Hashing
+    # datapackage.json itself would be circular, and a timestamp would break
+    # the determinism invariant. Two exports of the same database share this.
+    payload = "".join(f"{r['name']}:{r['sha256']}\n" for r in resources)
+    version = "sha256:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     datapackage = {
         "name": "origin-tree-derived",
@@ -186,6 +218,7 @@ def export_package(database: Path, out_dir: Path) -> dict:
             "source records stay where their licences live."
         ),
         "profile": "tabular-data-package",
+        "version": version,
         "resources": resources,
     }
     (out_dir / "datapackage.json").write_text(
@@ -193,7 +226,7 @@ def export_package(database: Path, out_dir: Path) -> dict:
         encoding="utf-8",
     )
     (out_dir / "README.md").write_text(_PACKAGE_README, encoding="utf-8")
-    return {"resources": resources, "row_counts": row_counts}
+    return {"resources": resources, "row_counts": row_counts, "version": version}
 
 
 class PackageError(Exception):

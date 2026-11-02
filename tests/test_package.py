@@ -238,3 +238,31 @@ def test_import_is_idempotent_via_re_export(database, tmp_path):
         if name.name == "datapackage.json":
             continue
         assert name.read_bytes() == (out2 / name.name).read_bytes()
+
+
+def test_resources_carry_matching_checksums(database, tmp_path):
+    """Every declared checksum is the checksum of the file it names."""
+    out = tmp_path / "pkg"
+    result = export_package(database, out)
+    for resource in result["resources"]:
+        payload = (out / resource["path"]).read_bytes()
+        assert resource["hash"] == hashlib.md5(payload).hexdigest()
+        assert resource["sha256"] == hashlib.sha256(payload).hexdigest()
+        assert resource["bytes"] == len(payload)
+    datapackage = json.loads((out / "datapackage.json").read_text(encoding="utf-8"))
+    assert datapackage["version"].startswith("sha256:")
+
+
+def test_version_changes_when_data_changes(database, tmp_path):
+    """The content-addressed version follows the payload in both directions."""
+    first = tmp_path / "first"
+    version_a = export_package(database, first)["version"]
+
+    conn = duckdb.connect(str(database))
+    conn.execute("DELETE FROM event WHERE rowid = (SELECT min(rowid) FROM event)")
+    conn.close()
+
+    second = tmp_path / "second"
+    version_b = export_package(database, second)["version"]
+
+    assert version_a != version_b

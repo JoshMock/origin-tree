@@ -305,6 +305,12 @@ genealogy export [--database DATABASE] directory
 | `directory` | where to write the package (positional, required) |
 | `--database DATABASE` | path to the DuckDB database |
 
+`datapackage.json` carries a `version` of the form `sha256:<hex>`, a digest over the
+exported CSV payload, so the same database always produces the same version and a
+different dataset produces a different one. Each resource also declares its `hash`
+(MD5, the Frictionless field), `sha256`, and `bytes`, so a consumer can verify a
+downloaded file without trusting the transport.
+
 ### import-package
 
 Load a Frictionless Data Package into a fresh DuckDB.
