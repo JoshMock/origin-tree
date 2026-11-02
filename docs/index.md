@@ -4,8 +4,9 @@ Origin Tree is a genealogy data layer that keeps provenance on every assertion. 
 
 ## Catalog status
 
-Fifty-seven source descriptors exist. Eighteen are open, thirty carry terms nobody has read yet,
-and nine are viewable only through a subscription. Four of the fifty-seven declare `urls: []`,
+Fifty-seven source descriptors exist. Thirteen are open, thirty carry terms nobody has read yet,
+and fourteen are restricted — subscription-only, keyed, or otherwise not redistributable. Four
+of the fifty-seven declare `urls: []`,
 each with an `acquisition.note` saying why nothing is checkable. The guardrail in
 `scripts/checks.py` recomputes every one of these counts from `sources/`, so a sentence here cannot
 drift from the manifests.

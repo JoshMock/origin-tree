@@ -32,9 +32,15 @@ coverage:
   places: United States
   entities: [naturalization_record]
 licence:
-  status: open
+  status: restricted
   url: https://www.archives.gov/open
   note: >-
+    ACCESS RESTRICTED, RIGHTS OPEN (decision 26, 2026-11-01): the records are US
+    Government work and public domain, but the NARA Catalog API this manifest
+    points at is not keyless — an unauthenticated request gets an HTML
+    application shell, not JSON (verified 2026-10-30). Catalogued as restricted
+    until an API key is registered and `auth` is declared `api_key`. The rights
+    note follows. ---
     US Government work, public domain. The naturalization indexes and the NARA
     Catalog metadata are public-domain; the adapter records the NARA
     identifier so the citation points at the archival description.

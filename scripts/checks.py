@@ -628,7 +628,7 @@ def check_readme_source_counts() -> None:
             by_status.get("needs-check", 0),
         ),
         (
-            r"nobody\s+has\s+read\s+yet,\s+and\s+([A-Za-z]+(?:-[a-z]+)?)\s+are\s+viewable",
+            r"nobody\s+has\s+read\s+yet,\s+and\s+([A-Za-z]+(?:-[a-z]+)?)\s+are\s+(?:viewable|restricted)",
             "restricted count",
             by_status.get("restricted", 0),
         ),
