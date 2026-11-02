@@ -24,6 +24,7 @@ This documentation has two tracks. The **user track** covers using the `genealog
 | [How-to: propose and decide a person match](how-to/user-propose-person-match.md) | Run identity resolution and accept or reject candidates |
 | [How-to: propose and decide a place match](how-to/user-propose-place-match.md) | Run place resolution and accept or reject candidates |
 | [How-to: run a report](how-to/user-run-report.md) | Render an evidence-linked timeline in Markdown or HTML |
+| [How-to: publish a derived dataset](how-to/user-publish-a-dataset.md) | Export a Data Package and index it so others can pin a version |
 | [How-to: add a source from the catalog](how-to/user-add-source.md) | Use a catalogued source in your workflow |
 | [Reference: CLI commands](reference/cli-reference.md) | Every subcommand and flag, generated from `--help` |
 | [Reference: canonical schema](reference/schema-reference.md) | Tables, columns, and primary keys |

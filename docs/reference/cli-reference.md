@@ -324,6 +324,33 @@ genealogy import-package [--database DATABASE] directory
 | `directory` | the package directory to read (positional, required) |
 | `--database DATABASE` | path to the DuckDB database |
 
+### registry
+
+Write an index of exported packages, so a hub directory can be read as a list of
+published datasets rather than as a pile of folders.
+
+```
+genealogy registry [--out OUT] directory
+```
+
+| Argument/Flag | Description |
+|---------------|-------------|
+| `directory` | directory holding exported packages (positional, required) |
+| `--out OUT` | where to write the index (default: `DIRECTORY/index.json`) |
+
+Each entry names a package at an exact version: `name`, `title`, `version`,
+`path` (the package's directory, relative to `directory`), and `resources` (how
+many tables it carries). `licenses` and `derived_from` appear only when the
+package declares them - the index records, it does not invent. Packages are
+ordered by name and version and no timestamp is written, so re-indexing an
+unchanged directory produces identical bytes.
+
+A directory that holds a `datapackage.json` is indexed as a single package;
+otherwise each child directory that holds one is indexed. Child directories
+without a manifest are skipped, but a package that exists and cannot be pinned -
+one with no `version`, or a `datapackage.json` that is not valid JSON - is an
+error, not a silent omission.
+
 ### viaf
 
 Search VIAF for authority clusters matching a name.

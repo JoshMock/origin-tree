@@ -682,6 +682,23 @@ def export_package_cmd(directory: Path, database: Path) -> int:
     return 0
 
 
+def registry_cmd(directory: Path, out: Path | None = None) -> int:
+    """Index the exported packages under ``directory`` into one index file."""
+    from .registry import RegistryError, write_index
+
+    target = out if out is not None else directory / "index.json"
+    try:
+        index = write_index(directory, target)
+    except RegistryError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"wrote {target} ({index['count']} package(s))")
+    return 0
+
+
 def import_package_cmd(directory: Path, database: Path) -> int:
     """Load a Frictionless Data Package into a fresh DuckDB."""
     from .package import PackageError
@@ -1339,6 +1356,18 @@ def main(argv: list[str] | None = None) -> int:
     p_import.add_argument("directory", type=Path, help="the package directory to read")
     p_import.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_registry = sub.add_parser(
+        "registry",
+        help="index exported packages into one index file",
+    )
+    p_registry.add_argument("directory", type=Path, help="directory holding exported packages")
+    p_registry.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="where to write the index (default: DIRECTORY/index.json)",
+    )
+
     p_viaf = sub.add_parser("viaf", help="search VIAF for authority clusters matching a name")
     p_viaf.add_argument("name", help="the name to search for, e.g. 'William Waugh'")
     p_viaf.add_argument(
@@ -1555,6 +1584,8 @@ def _dispatch(args, parser) -> int:
         return export_package_cmd(args.directory, args.database)
     if args.command == "import-package":
         return import_package_cmd(args.directory, args.database)
+    if args.command == "registry":
+        return registry_cmd(args.directory, args.out)
     if args.command == "viaf":
         return viaf(args.name, args.manifest, args.database, args.timeout)
     if args.command == "gnd":
