@@ -63,13 +63,19 @@ def add_identifier(
     value: str,
     source_id: str,
 ) -> None:
-    """Attach an external identifier to a person. Idempotent on (person, scheme, value)."""
+    """Attach an external identifier to a person. Idempotent on (person, scheme, value, source).
+
+    The table's primary key includes ``source_id``, so two sources attesting the same
+    identifier are two rows, not a conflict. Checking three columns here would drop the
+    second attestation and lose the record of who else said it (decision 27, 2026-11-01).
+    """
     exists = conn.execute("SELECT 1 FROM person WHERE person_id = ?", [person_id]).fetchone()
     if exists is None:
         raise ValueError(f"no person with id {person_id}")
     already = conn.execute(
-        "SELECT 1 FROM person_identifier WHERE person_id = ? AND scheme = ? AND value = ?",
-        [person_id, scheme, value],
+        "SELECT 1 FROM person_identifier "
+        "WHERE person_id = ? AND scheme = ? AND value = ? AND source_id = ?",
+        [person_id, scheme, value, source_id],
     ).fetchone()
     if already is not None:
         return

@@ -67,25 +67,23 @@ def attach_identifier(
     value: str,
     source_id: str,
 ) -> None:
-    """Attach an external identifier to a place. Idempotent on (place, scheme, value).
+    """Attach an external identifier to a place. Idempotent on (place, scheme, value, source).
 
     Refuses an empty scheme or value: an identifier row that says nothing is worse
     than a missing one, because it looks like the row is identified.
 
-    The check is on three columns while the primary key is four, mirroring
-    ``identity.attach_identifier`` for people exactly — so a second source asserting the
-    same identifier is **dropped, not recorded as a second attestation**, and the row
-    keeps whichever source got there first. That is the shipped behaviour, not an
-    accident of this function: whether an identifier should carry every attesting source
-    or only the first is a question for Josh (see the backlog), and changing it in one
-    path while the other keeps the old rule would be worse than the divergence itself.
+    The table's primary key includes ``source_id``, so two sources attesting the same
+    identifier are two rows: both attestations are kept and ``identifiers_for`` returns
+    both. Josh ruled this way on 2026-11-01 (decision 27) and the person path changed in
+    the same commit so the two kinds do not diverge.
     """
     if not scheme or not value:
         raise ValueError("a place identifier needs both a scheme and a value")
     _require_place(conn, place_id)
     already = conn.execute(
-        "SELECT 1 FROM place_identifier WHERE place_id = ? AND scheme = ? AND value = ?",
-        [place_id, scheme, value],
+        "SELECT 1 FROM place_identifier "
+        "WHERE place_id = ? AND scheme = ? AND value = ? AND source_id = ?",
+        [place_id, scheme, value, source_id],
     ).fetchone()
     if already is not None:
         return

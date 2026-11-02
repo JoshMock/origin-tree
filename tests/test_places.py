@@ -131,18 +131,19 @@ def test_attaching_the_same_identifier_twice_is_a_no_op(db):
     assert db.execute("SELECT count(*) FROM place_identifier").fetchone()[0] == 1
 
 
-def test_a_second_source_asserting_the_same_identifier_does_not_add_a_row(db):
-    """Pins the real behaviour, so nobody reads the PK and assumes both are kept.
+def test_a_second_source_asserting_the_same_identifier_keeps_both_attestations(db):
+    """Decision 27: an identifier carries every source that attested it.
 
-    The write is idempotent on (place, scheme, value) - three columns - while the primary
-    key is four, so the first source keeps the row and a later source asserting the very
-    same identifier is dropped. Whether that is right is open (see the plan backlog); what
-    the test fixes is that it is deliberate and visible rather than a silent surprise.
+    Idempotent on (place, scheme, value, source), matching the four-column primary key, so
+    the second source is a second row rather than a dropped duplicate.
     """
     places.attach_identifier(db, WILKESBORO, OHM_SCHEME, OHM_VALUE, "openhistoricalmap")
     places.attach_identifier(db, WILKESBORO, OHM_SCHEME, OHM_VALUE, "manual_triage")
 
-    assert places.identifiers_for(db, WILKESBORO) == [(OHM_SCHEME, OHM_VALUE, "openhistoricalmap")]
+    assert places.identifiers_for(db, WILKESBORO) == [
+        (OHM_SCHEME, OHM_VALUE, "openhistoricalmap"),
+        (OHM_SCHEME, OHM_VALUE, "manual_triage"),
+    ]
 
 
 def test_an_identifier_for_an_unknown_place_is_refused(db):

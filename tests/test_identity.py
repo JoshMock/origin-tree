@@ -80,6 +80,22 @@ def test_add_identifier_is_idempotent(db):
     assert identifiers_for(db, a) == [("wikidata", "Q42", "curator:josh")]
 
 
+def test_a_second_source_asserting_the_same_identifier_keeps_both_attestations(db):
+    """Decision 27: an identifier carries every source that attested it.
+
+    The primary key includes source_id, so the second source is a second row, not a
+    duplicate. Losing it would lose the record of who else said the identifier was right.
+    """
+    a, _b = _people(db)
+    add_identifier(db, a, "wikidata", "Q42", "curator:josh")
+    add_identifier(db, a, "wikidata", "Q42", "wikidata_api")
+
+    assert identifiers_for(db, a) == [
+        ("wikidata", "Q42", "curator:josh"),
+        ("wikidata", "Q42", "wikidata_api"),
+    ]
+
+
 def test_identifier_on_unknown_person_is_refused(db):
     with pytest.raises(ValueError, match="no person with id"):
         add_identifier(db, "nobody", "wikidata", "Q42", "curator:josh")
