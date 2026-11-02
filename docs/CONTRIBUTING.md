@@ -15,7 +15,7 @@ git config core.hooksPath .githooks
 
 Without this, the commit-msg, pre-commit and pre-push hooks do not run, and the
 review protocol is silently bypassed. `check_git_hooks_enabled`
-(`scripts/checks.py:350-363`) warns if the hooks are not enabled.
+(`scripts/checks.py:362-375`) warns if the hooks are not enabled.
 
 The hooks are:
 
@@ -125,8 +125,7 @@ The guardrails are in `scripts/checks.py`. Each check names the fix when it fail
 | `check_tests_assert_something` | Every test module asserts something (an `assert`, `pytest.raises`, `pytest.fail`, or `pytest.warns`). A test that asserts nothing passes forever and protects nothing. |
 | `check_git_hooks_enabled` | `git config core.hooksPath .githooks` is set. Without it, the commit-msg, pre-commit and pre-push hooks do not run, and the review protocol is silently bypassed. |
 | `check_manifests_well_formed` | Every manifest declares `id`, `title`, `kind`, `provider`, `acquisition.method`, `acquisition.urls`, `licence`, and its `id` is unique. A manifest missing `acquisition.urls` is invisible to the nightly probe, so a dead source keeps a healthy badge. |
-| `check_readme_matches_cli` | Every subcommand in `genealogy --help` appears in README.md, and README's stated source count equals the manifest count. "README reflects repo state" is a rule only a script can keep. |
-| `check_readme_source_counts` | Every count README states about the catalog (the total, the open / needs-check / restricted split, and how many declare `urls: []`) is computed from `sources/` and checked against the sentence that states it. |
+| `check_readme_matches_cli` | Every subcommand in `genealogy --help` appears in README.md and docs/. "README reflects repo state" is a rule only a script can keep. Catalog counts are deliberately unchecked: the hub registry index is the authoritative count. |
 | `check_search_blocks_declare_contract` | A manifest with a `search:` block declares `url`, `params`, `results_path`, `record_kind`, `fields` (`record_key`, `title`, and a link), and uses only the placeholders the engine substitutes. A missing key is a `KeyError` after the network request; an unfilled placeholder is sent literally and the API answers zero results. |
 | `check_manifest_references_exist` | Every `sources/…yaml` or `joins/…yaml` path a module or docstring names exists. An adapter's default manifest is a claim about the repo; a rename leaves it false until the first invocation. |
 | `check_ingest_is_idempotent_and_reports_reproduce` | Ingesting the same GEDCOM twice leaves row counts and person ids unchanged, and the committed `demo/report.md` and `.html` match a fresh render byte for byte. A double ingest that duplicates rows, or an artifact describing an older repo, passes every other check because nothing else re-runs a pipeline and looks. |

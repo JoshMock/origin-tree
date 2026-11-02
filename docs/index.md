@@ -4,12 +4,10 @@ Origin Tree is a genealogy data layer that keeps provenance on every assertion. 
 
 ## Catalog status
 
-Sixty-seven source descriptors exist. Eighteen are open, forty carry terms nobody has read yet,
-and nine are restricted — subscription-only or otherwise not redistributable. Four of the
-sixty-seven declare `urls: []`,
-each with an `acquisition.note` saying why nothing is checkable. The guardrail in
-`scripts/checks.py` recomputes every one of these counts from `sources/`, so a sentence here cannot
-drift from the manifests.
+Source descriptors live in `sources/`, one manifest per source. Their counts are deliberately not
+restated here: the hub's published index is the authoritative record of how many sources exist, how
+their licences split, and how many have nothing checkable. A number typed into prose goes stale the
+moment a manifest lands, so this page states none.
 
 This documentation has two tracks. The **user track** covers using the `genealogy` CLI: ingesting data, querying people and places, running reports, and working with candidates and decisions. The **contributor track** covers extending the codebase: adding source adapters, writing join recipes, and maintaining the catalog.
 

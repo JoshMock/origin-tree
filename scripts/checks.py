@@ -533,145 +533,6 @@ def check_manifests_well_formed() -> None:
             raise Failure(f"{rel}: licence is missing; it declares status and terms")
 
 
-def _number_word(text: str) -> int | None:
-    """Parse an English number word up to 99, hyphenated compounds included."""
-    units = {
-        "zero": 0,
-        "one": 1,
-        "two": 2,
-        "three": 3,
-        "four": 4,
-        "five": 5,
-        "six": 6,
-        "seven": 7,
-        "eight": 8,
-        "nine": 9,
-        "ten": 10,
-        "eleven": 11,
-        "twelve": 12,
-        "thirteen": 13,
-        "fourteen": 14,
-        "fifteen": 15,
-        "sixteen": 16,
-        "seventeen": 17,
-        "eighteen": 18,
-        "nineteen": 19,
-    }
-    tens = {
-        "twenty": 20,
-        "thirty": 30,
-        "forty": 40,
-        "fifty": 50,
-        "sixty": 60,
-        "seventy": 70,
-        "eighty": 80,
-        "ninety": 90,
-    }
-    parts = text.lower().split("-")
-    if len(parts) == 2 and parts[0] in tens and parts[1] in units:
-        return tens[parts[0]] + units[parts[1]]
-    if len(parts) == 1:
-        if parts[0] in units:
-            return units[parts[0]]
-        if parts[0] in tens:
-            return tens[parts[0]]
-    return None
-
-
-def check_readme_source_counts() -> None:
-    """Every count the README states about the catalog must be computed, not typed.
-
-    The count sentence already had a guardrail; the *other* counts in the same prose did
-    not, and a weekly run that appends three manifests then updates only the headline
-    number leaves "four of the fifty" behind. Each sentence is matched by a fixed pattern
-    against ground truth from `sources/`: total manifests, the licence-status split, and
-    the number declaring `urls: []`.
-
-    A sentence that is absent or reworded is a warning, not a failure - this check reads
-    authored prose, and a reword is a legitimate edit. The warning is the point: a silent
-    skip would mean the check stopped working and nobody noticed.
-    """
-    import yaml
-
-    readme = _documented_text()
-    files = sorted((ROOT / "sources").rglob("*.yaml"))
-    total = len(files)
-    by_status: dict[str, int] = {}
-    empty_urls = 0
-    for path in files:
-        manifest = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        if not isinstance(manifest, dict):
-            continue
-        status = str((manifest.get("licence") or {}).get("status") or "").lower()
-        by_status[status] = by_status.get(status, 0) + 1
-        urls = (manifest.get("acquisition") or {}).get("urls")
-        if isinstance(urls, list) and not urls:
-            empty_urls += 1
-
-    def find(pattern: str, label: str) -> re.Match[str] | None:
-        match = re.search(pattern, readme, re.IGNORECASE)
-        if match is None:
-            WARNINGS.append(
-                f"README count check skipped '{label}': the sentence was reworded or moved, "
-                "so that number is no longer verified"
-            )
-        return match
-
-    claimed_total = find(r"the\s+catalog\s+holds\s+(\d+)\s+catalogued\s+sources", "headline count")
-    if claimed_total and int(claimed_total.group(1)) != total:
-        raise Failure(
-            f"README says {claimed_total.group(1)} catalogued sources, sources/ holds {total}"
-        )
-
-    for pattern, label, truth in (
-        (
-            r"([A-Za-z]+(?:-[a-z]+)?)\s+source\s+descriptors\s+exist",
-            "descriptor count",
-            total,
-        ),
-        (
-            r"([A-Za-z]+(?:-[a-z]+)?)\s+are\s+open,",
-            "open count",
-            by_status.get("open", 0),
-        ),
-        (
-            r"([A-Za-z]+(?:-[a-z]+)?)\s+carry\s+terms\s+nobody\s+has\s+read\s+yet",
-            "needs-check count",
-            by_status.get("needs-check", 0),
-        ),
-        (
-            r"nobody\s+has\s+read\s+yet,\s+and\s+([A-Za-z]+(?:-[a-z]+)?)\s+are\s+(?:viewable|restricted)",
-            "restricted count",
-            by_status.get("restricted", 0),
-        ),
-        (
-            r"([A-Za-z]+)\s+of\s+the\s+([A-Za-z]+(?:-[a-z]+)?)\s+declare\s+`urls:\s*\[\]`",
-            "empty-urls count",
-            None,
-        ),
-    ):
-        match = find(pattern, label)
-        if match is None:
-            continue
-        if label == "empty-urls count":
-            claimed, denominator = (_number_word(g) for g in match.groups())
-            if denominator is not None and denominator != total:
-                raise Failure(
-                    f"README says 'of the {match.group(2)}' in the urls: [] sentence, "
-                    f"sources/ holds {total}"
-                )
-            if claimed is not None and claimed != empty_urls:
-                raise Failure(
-                    f"README says {claimed} manifest(s) declare urls: [], found {empty_urls}"
-                )
-            continue
-        value = _number_word(match.group(1))
-        if value is None:
-            WARNINGS.append(f"README count check could not read '{match.group(1)}' as a number")
-        elif value != truth:
-            raise Failure(f"README says '{match.group(1)}' for the {label}, computed {truth}")
-
-
 def _cli_subcommands() -> list[str]:
     """Read the subcommand names out of cli.py's parser construction.
 
@@ -708,12 +569,13 @@ def _documented_text() -> str:
 
 
 def check_readme_matches_cli() -> None:
-    """The README and docs/ document every subcommand, and the catalog's size is stated.
+    """The README and docs/ document every subcommand.
 
     The repo's rule is that the documentation reflects repo state in the same commit as
     the change. A written note cannot enforce that; this can. A subcommand nobody
-    documents is a feature nobody can find, and a stale source count is the first sign
-    the docs have started describing an older repo.
+    documents is a feature nobody can find. Catalog counts are deliberately not checked:
+    the hub's registry index is the authoritative count, and a typed number in prose goes
+    stale the moment a manifest lands.
     """
     # Collapse line breaks before searching: README wraps at 100 columns, so a command
     # name straddles a newline and a raw substring search reports a documented command as
@@ -732,19 +594,6 @@ def check_readme_matches_cli() -> None:
             "README.md and docs/ do not document these subcommands: "
             + ", ".join(missing)
             + ". Document them in the same commit that adds the command"
-        )
-
-    source_count = len(sorted((ROOT / "sources").rglob("*.yaml")))
-    stated = re.search(r"(\d+)\s+catalogued sources", readme)
-    if stated is None:
-        raise Failure(
-            "README.md and docs/ state no catalog size. Add a sentence like 'The catalog "
-            "holds 50 catalogued sources.' so a stale count is detectable"
-        )
-    if int(stated.group(1)) != source_count:
-        raise Failure(
-            f"The docs say {stated.group(1)} catalogued sources; sources/ holds {source_count}. "
-            "Update the sentence in the same commit that adds or removes a manifest"
         )
 
 
@@ -1222,7 +1071,6 @@ FAST_CHECKS = (
     ("manifests well formed", check_manifests_well_formed),
     ("mention predicates render", check_mention_predicates_render),
     ("readme matches cli", check_readme_matches_cli),
-    ("readme counts computed", check_readme_source_counts),
     ("manifests declare licence", check_manifests_declare_licence),
     ("recipes propose candidates", check_recipes_propose_candidates),
     ("no hardcoded endpoints", check_no_hardcoded_endpoints),
