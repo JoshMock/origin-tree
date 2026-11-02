@@ -1,0 +1,60 @@
+# Missouri Digital Heritage - digitised Missouri primary sources from the
+# Secretary of State's office and state institutions.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup through the portal. It aggregates many
+# collections, most hosted on separate systems, and there is no single
+# machine-readable endpoint; each collection has its own interface, so a
+# per-record URL is reached through the portal's search. Declared as a landing
+# page rather than dressed up as an API.
+#
+# Observed 2026-11-02: the probe's 10 s read times out on this host while a curl GET
+# of the same URL returned the full page (32 KB) inside 25 s. Slow to first byte,
+# not dead - the failed verdict is the probe's budget.
+id: missouri_digital_heritage
+title: Missouri Digital Heritage
+kind: source
+provider: Missouri Secretary of State
+acquisition:
+  method: manual
+  urls:
+    - url: https://www.sos.mo.gov/mdh/
+      type: landing_page
+  auth: none
+  size_estimate: unknown (many aggregated collections); a few KB per record
+  refresh: continuous
+coverage:
+  dates: all (strongest 1800s-1950s Missouri records)
+  places: Missouri, United States
+  entities: [vital_record, court_record, land_record, photograph, manuscript]
+licence:
+  status: needs-check
+  url: https://www.sos.mo.gov/mdh/copyright
+  note: >-
+    The portal's copyright page states materials are "provided for educational
+    and research purposes only", that use "should be properly attributed", and
+    that "in some cases, materials may not be redistributed in print or
+    electronic form without prior written permission from the copyright owner
+    and owning institution". A non-redistribution clause on at least part of
+    the corpus bears directly on a catalog that ships derived data, so the
+    status is needs-check until a human reads the per-collection terms.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: collection, type: string}
+    - {name: holding_institution, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the collection name and the record's landing_url, carried as
+    the assertion's source_record_id so the citation names the item it came from

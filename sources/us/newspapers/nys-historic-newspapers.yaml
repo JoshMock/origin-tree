@@ -1,0 +1,64 @@
+# The NYS Historic Newspapers - digitised New York State newspapers from every
+# county, run by the Northern New York Library Network.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the collection is read through a search interface, and only
+# the landing page is declared. The platform (Veridian) documents an API, but
+# a bare request to it answered HTTP 403 behind a bot challenge on 2026-11-02,
+# from this container and with a browser user agent - so the machine route is
+# unverified and is deliberately not declared. Search results and individual
+# pages are addressable (a query string on the root), which is what a report
+# cites.
+#
+# Observed 2026-11-02: the probe records this landing page 403
+# (access-controlled). Read as gated-but-alive, not dead.
+id: nys_historic_newspapers
+title: The NYS Historic Newspapers
+kind: source
+provider: Northern New York Library Network
+acquisition:
+  method: manual
+  urls:
+    - url: https://www.nyshistoricnewspapers.org/
+      type: landing_page
+  auth: none
+  size_estimate: 1.54M issues / 15.9M pages as of 2026-11-02; a few KB per hit
+  refresh: continuous
+coverage:
+  dates: 1725-2020s (strongest 1800s-1920s)
+  places: New York State, United States
+  entities: [newspaper_article, newspaper_page]
+licence:
+  status: needs-check
+  url: https://www.nyshistoricnewspapers.org/?a=p&p=about
+  note: >-
+    The site's about page states the newspapers "are either in the public
+    domain (any papers published before January 1, 1924) or has been cleared
+    for usage by the original copyright holder for members of the public for
+    noncommercial, educational, and research purposes", and that written
+    permission is required for reproduction beyond that. A split corpus -
+    part public domain, part cleared only for noncommercial educational use -
+    cannot be recorded as open, so it is needs-check until a human decides how
+    the two halves are handled.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: newspaper, type: string}
+    - {name: county, type: string}
+    - {name: page, type: string}
+    - {name: ocr_text, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the issue's page URL and page number, carried as the
+    assertion's source_record_id so the citation names the page it came from

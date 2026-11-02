@@ -17,7 +17,7 @@ formats, runnable on your own machine.
 
 ## Status
 
-The catalog holds 57 catalogued sources. **A guardrail check fails the build if that number and
+The catalog holds 67 catalogued sources. **A guardrail check fails the build if that number and
 `sources/` disagree**, so the sentence cannot go stale.
 
 Walking skeleton: the canonical tables are authored as Pydantic models and emitted as SQL DDL;

@@ -1,0 +1,57 @@
+# Arolsen Archives (International Tracing Service) - the world's largest
+# collection of documents on victims of Nazi persecution and displaced persons.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup through the Online Archive. The archive is
+# searchable and browsable without an account, and individual documents are
+# addressable under /en/search/. No machine endpoint is documented for reuse,
+# so none is declared and none is invented.
+id: arolsen_archives
+title: Arolsen Archives Online Archive
+kind: source
+provider: Arolsen Archives - International Center on Nazi Persecution
+acquisition:
+  method: manual
+  urls:
+    - url: https://collections.arolsen-archives.org/en/search/
+      type: landing_page
+  auth: none
+  size_estimate: ~30M documents; a few KB per record page
+  refresh: continuous
+coverage:
+  dates: 1939-1950s (some later)
+  places: Europe (Germany, Poland, Austria, and displaced-persons centres worldwide)
+  entities: [holocaust_record, displaced_person_record, prisoner_record, name_list]
+licence:
+  status: needs-check
+  url: https://arolsen-archives.org/en/materials/terms-of-use/
+  note: >-
+    The Online Archive states: "Some of the documents held by the Arolsen
+    Archives are copies. Other archives hold the originals and the rights of
+    use. Before publishing documents from our archives, please always take
+    note of our Terms of Use and, if necessary, obtain the rights from third
+    parties." The 2022 General Terms of Use cover access, reading rooms, fees
+    and a required citation format; they do not grant a reuse licence, and
+    third-party rights attach to part of the corpus. Needs-check, and a human
+    reads the terms before any recipe names this source.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: name, type: string}
+    - {name: document_type, type: string}
+    - {name: collection, type: string}
+    - {name: event_date, type: string}
+    - {name: place, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the document's archive signature and landing_url, carried as
+    the assertion's source_record_id so the citation names the document it came from

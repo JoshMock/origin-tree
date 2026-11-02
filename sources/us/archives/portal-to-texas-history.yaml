@@ -1,0 +1,66 @@
+# The Portal to Texas History - digitised Texas newspapers, manuscripts, maps,
+# photographs and archival records, run by UNT Libraries.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the OAI-PMH endpoint, verified 2026-11-02 (HTTP 200,
+# content-type text/xml). A bare GET to the OAI root returns a valid OAI-PMH
+# error document rather than records - that is what a bare request from this
+# protocol looks like, and a program that sends a verb gets XML records back.
+# Per-item pages are addressable at /ark:/67531/<id>/ and are what a report
+# should cite. The portal's own search is a form for people; do not declare it.
+id: portal_to_texas_history
+title: The Portal to Texas History
+kind: source
+provider: University of North Texas Libraries
+acquisition:
+  method: api
+  urls:
+    - url: https://texashistory.unt.edu/oai/
+      type: api
+    # Landing page for a person. Declared so the probe has a page to read as
+    # well as the protocol endpoint.
+    - url: https://texashistory.unt.edu/
+      type: landing_page
+  params:
+    verb: ListRecords
+    metadataPrefix: oai_dc
+  auth: none
+  size_estimate: a few KB per OAI record page; the corpus is millions of items
+  refresh: continuous
+coverage:
+  dates: all (strongest 1820s-1960s Texas newspapers)
+  places: Texas, United States (with some Mexican and national material)
+  entities: [newspaper_article, archival_record, manuscript, photograph, map]
+licence:
+  status: needs-check
+  url: https://texashistory.unt.edu/about/portal/policies/
+  note: >-
+    The Portal's Terms of Use say the contents are "made publicly available by
+    the collection-holding partners for use in research, teaching, and private
+    study", and that the copyright status of an item often cannot be
+    determined. Research-and-study wording is narrower than the interface
+    suggests, and the digital content is not offered under a reuse licence, so
+    the status is needs-check until a human reads it against this repo's
+    redistribution model. The metadata that OAI-PMH serves is a separate
+    question from the digitised item underneath it.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: creator, type: string}
+    - {name: subject, type: string}
+    - {name: collection, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the item's ARK identifier and landing_url, carried as the
+    assertion's source_record_id so the citation names the item it came from

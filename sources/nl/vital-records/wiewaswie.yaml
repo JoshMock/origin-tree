@@ -1,0 +1,58 @@
+# WieWasWie - the Dutch national index of civil-registration and church-book
+# records, run by the CBG Centre for Family History.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup through the search interface. The site answered
+# HTTP 200 on 2026-11-02 and individual records are addressable under /nl/...;
+# the site also sits behind bot protection that refused this container's
+# requests on some paths, so nothing machine-readable is declared.
+#
+# Observed 2026-11-02: the probe's 10 s read times out on this host while a curl GET
+# of the same URL returned the full page (461 KB) inside 25 s. Slow to first byte,
+# not dead - the failed verdict is the probe's budget.
+id: wiewaswie
+title: WieWasWie
+kind: source
+provider: CBG Centrum voor familiegeschiedenis (Centre for Family History)
+acquisition:
+  method: manual
+  urls:
+    - url: https://www.wiewaswie.nl/en/
+      type: landing_page
+  auth: none
+  size_estimate: unknown (tens of millions of indexed records); a few KB per record
+  refresh: continuous
+coverage:
+  dates: 1500s-1970s (strongest 1811-1950 Dutch civil registration)
+  places: Netherlands (including colonial records of the Dutch East Indies)
+  entities: [vital_record, marriage_record, death_record, church_record]
+licence:
+  status: needs-check
+  url: https://www.wiewaswie.nl/en/content/terms-and-conditions
+  note: >-
+    The site publishes a "Terms and conditions" page, but the text is rendered
+    by the client and did not come back readable when fetched on 2026-11-02 -
+    only the page's own heading was legible, so there is no quoted clause to
+    record here. The terms page exists and has not been read; the status is
+    needs-check and a human opens it in a browser before any recipe names this
+    source.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: name, type: string}
+    - {name: event_type, type: string}
+    - {name: event_date, type: string}
+    - {name: place, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the record's landing_url, carried as the assertion's
+    source_record_id so the citation names the record it came from

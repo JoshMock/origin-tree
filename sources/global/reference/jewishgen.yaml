@@ -1,0 +1,55 @@
+# JewishGen - a volunteer-run portal of Jewish genealogical databases:
+# Holocaust names lists, shtetl registers, census and vital indexes.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup through the portal's databases. Each database is
+# a separate volunteer-contributed index on its own interface, so there is no
+# single machine endpoint; a per-record URL is reached through a database's
+# own search. Declared as a landing page rather than dressed up as an API.
+id: jewishgen
+title: JewishGen
+kind: source
+provider: JewishGen (Museum of Jewish Heritage)
+acquisition:
+  method: manual
+  urls:
+    - url: https://www.jewishgen.org/
+      type: landing_page
+  auth: none
+  size_estimate: unknown (hundreds of contributed databases); a few KB per hit
+  refresh: continuous
+coverage:
+  dates: all (strongest 1800s-1940s central and eastern Europe)
+  places: worldwide (strongest Poland, Ukraine, Lithuania, Germany, United States)
+  entities: [vital_record, holocaust_record, cemetery_record, census_record, directory]
+licence:
+  status: needs-check
+  url: https://www.jewishgen.org/JewishGen/terms.html
+  note: >-
+    The terms page fetched on 2026-11-02 carries no terms: it says "We are
+    updating the JewishGen Terms of Use. The new version is not ready yet, and
+    this page will be replaced when it is." There is therefore no published
+    reuse statement to quote. Individual databases are contributed by
+    volunteers and may carry their own restrictions, so the status is
+    needs-check and a human reads the database-level terms before any recipe
+    names this source.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: name, type: string}
+    - {name: database, type: string}
+    - {name: event_date, type: string}
+    - {name: place, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the database name and the record's landing_url, carried as
+    the assertion's source_record_id so the citation names the record it came from
