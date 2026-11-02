@@ -167,17 +167,29 @@ def check_no_hardcoded_endpoints() -> None:
 
     This is the whole point of the manifest layer: adding a source is a YAML file, not
     a code change, and a URL in a module is where that quietly stops being true.
+
+    A URL in code is not always an endpoint. XML namespace identifiers are fixed by the
+    standard they belong to and are never fetched, so a source manifest cannot hold them.
+    Those lines carry an ``ENDPOINT_EXEMPT: <reason>`` marker. The reason is required
+    because the marker is the one way past this check, and an unexplained one is how the
+    check stops being true.
     """
     pattern = re.compile(r"https?://")
     for path in _source_files():
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if line.lstrip().startswith("#"):
+            stripped = line.lstrip()
+            if stripped.startswith("#"):
                 continue
-            if pattern.search(line):
-                raise Failure(
-                    f"{path.relative_to(ROOT)}:{lineno}: URL in source code. "
-                    "Endpoints belong in the source manifest under sources/."
-                )
+            if not pattern.search(line):
+                continue
+            marker = "ENDPOINT_EXEMPT:"
+            if marker in line and line.split(marker, 1)[1].strip():
+                continue
+            raise Failure(
+                f"{path.relative_to(ROOT)}:{lineno}: URL in source code. "
+                "Endpoints belong in the source manifest under sources/. A fixed "
+                "namespace URI is exempt with a trailing ``ENDPOINT_EXEMPT: <reason>``."
+            )
 
 
 def check_parameterized_sql() -> None:
@@ -813,6 +825,17 @@ def check_search_blocks_declare_contract() -> None:
                         f"not substitute. Allowed: {', '.join(SEARCH_PLACEHOLDERS)}. An unfilled "
                         "placeholder is sent literally and the API answers zero results"
                     )
+        # response_format is optional (defaults to json) but if declared must be one the
+        # engine reads; a typo survives into the request and raises at run time.
+        response_format = block.get("response_format")
+        if response_format is not None and str(response_format).strip().lower() not in (
+            "json",
+            "sru",
+        ):
+            raise Failure(
+                f"{rel}: search.response_format is {response_format!r}; the engine reads "
+                "'json' or 'sru'. A value the engine does not recognise raises at run time"
+            )
 
 
 def _is_pattern_not_path(line: str, match: re.Match[str]) -> bool:

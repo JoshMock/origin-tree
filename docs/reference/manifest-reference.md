@@ -102,6 +102,7 @@ Sources with a `search:` block work through the generic search engine. The block
 | `url` | string | Search endpoint URL |
 | `params` | mapping | Query parameters with placeholders (`{name}`, `{row_cap}`, etc.) |
 | `auth` | mapping | Authentication type |
+| `response_format` | string | `json` (default) or `sru`. An `sru` block points `url` at a Search/Retrieve endpoint and the engine parses the XML envelope into the same `{results_path, total_path}` shape |
 | `results_path` | string | JSON path to the results array |
 | `total_path` | string | JSON path to the total count (optional) |
 | `row_cap` | integer | Maximum results per query |

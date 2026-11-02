@@ -19,9 +19,17 @@ acquisition:
   urls:
     # Delpher landing page; the SRU endpoint and IIIF image server sit behind
     # this.
-    # endpoint not probed yet; verify before adapter work
     - url: https://www.delpher.nl/
       type: landing_page
+    # KB's SRU 1.1 endpoint. Probed 2026-11-01: HTTP 200, application/xml, and a
+    # real query answers records (query=jansen returned numberOfRecords 27782).
+    # A bare GET also returns 200, but as a diagnostic envelope rather than
+    # records, so the manifest types it `query_endpoint`: only a question gets
+    # an answer. The collections Delpher once documented under x-collection
+    # (DTS, krant, boek) now answer "does not exist"; only the ANP collection and
+    # the bare KB-wide index still work. Verified 2026-11-01.
+    - url: https://jsru.kb.nl/sru/sru
+      type: query_endpoint
   auth: none
   size_estimate: several TB of page images across the full corpus; SRU queries return a few KB each
   refresh: continuous
@@ -49,6 +57,11 @@ schema:
     - {name: snippet, type: string}
   # Publication dates are often day-precision but occasionally month-only; the
   # field stays a string so the adapter does not have to invent a day.
+  # The SRU search matches the name in an index it does not return text from, so a
+  # hit is a lead to open and read, never evidence. Declared rather than defaulted:
+  # a reader of this file should not have to know the engine's default to know what
+  # the source asserts.
+  mention_predicate: name_lead
 joins:
   - target: gedcom
     via: >-
@@ -58,3 +71,40 @@ provenance:
   required: true
   record_pointer: Delpher document URL, carried as the assertion's
     source_record_id so the citation is clickable
+search:
+  # SRU 1.1, answered as XML. The engine's generic search block reads JSON by
+  # default; `response_format: sru` tells it to parse the searchRetrieveResponse
+  # envelope instead. Nothing about Delpher lives in Python: the endpoint, the
+  # query, and the field names are all here.
+  url: https://jsru.kb.nl/sru/sru
+  response_format: sru
+  params:
+    operation: searchRetrieve
+    version: "1.1"
+    query: "{name}"
+    maximumRecords: "{row_cap}"
+  auth:
+    type: none
+  results_path: records
+  total_path: numberOfRecords
+  row_cap: 20
+  date_window_years: 2
+  timeout_seconds: 60
+  retries: 1
+  record_kind: newspaper_page
+  fields:
+    # SRU recordData carries Dublin Core elements; the engine's dotted-path
+    # reader addresses them by their local name after the namespace is stripped.
+    record_key: identifier
+    title: title
+    url: identifier
+    date: date
+  # No post_filter. Delpher's SRU answers the name query against a full-text
+  # index and returns only metadata (title, identifier, date, rights, language),
+  # never the passage that matched. There is no returned field to test the name
+  # against, and declaring one would drop every hit. The engine's weaker
+  # `name_lead` predicate is the right claim for that: a hit says only that a
+  # document whose indexed text contains the name exists at that URL, and a
+  # human opens the resolver link to read it. Verified 2026-11-01: query=jansen
+  # returned 27782 records whose titles are ANP news bulletin labels, e.g.
+  # "ANP Nieuwsbericht - 15-07-1971 - 10", so a title filter would keep none.

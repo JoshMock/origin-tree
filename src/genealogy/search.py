@@ -80,6 +80,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import duckdb
@@ -247,8 +248,8 @@ def _apply_auth(search_block: dict, params: dict, headers: dict) -> None:
     raise ValueError(f"unknown auth type: {auth_type}")
 
 
-def _fetch_json(url: str, headers: dict, timeout: int, retries: int) -> dict:
-    """Fetch JSON, retrying transport failures and giving up on the rest."""
+def _fetch_body(url: str, headers: dict, timeout: int, retries: int) -> str:
+    """Fetch a response body as text, retrying transport failures and giving up on the rest."""
     last_exc: Exception | None = None
     for attempt in range(1 + retries):
         if attempt:
@@ -256,7 +257,7 @@ def _fetch_json(url: str, headers: dict, timeout: int, retries: int) -> dict:
         try:
             request = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(request, timeout=timeout) as response:
-                body = response.read().decode("utf-8")
+                return response.read().decode("utf-8")
         except urllib.error.HTTPError as exc:
             if exc.code < 500:
                 raise OSError(f"{url} returned HTTP {exc.code}") from exc
@@ -265,8 +266,76 @@ def _fetch_json(url: str, headers: dict, timeout: int, retries: int) -> dict:
         except (OSError, http.client.HTTPException) as exc:
             last_exc = exc
             continue
-        return json.loads(body)
     raise OSError(f"failed to fetch {url} after {retries + 1} attempt(s): {last_exc}")
+
+
+def _fetch_json(url: str, headers: dict, timeout: int, retries: int) -> dict:
+    """Fetch and parse a JSON response."""
+    return json.loads(_fetch_body(url, headers, timeout, retries))
+
+
+#: SRU 1.1 envelopes and Dublin Core records. A manifest that declares
+#: ``search.response_format: sru`` gets these namespaces rather than a per-source parser.
+SRU_NAMESPACES = {
+    "srw": "http://www.loc.gov/zing/srw/",  # ENDPOINT_EXEMPT: fixed SRU 1.1 namespace URI, never fetched
+    "diag": "http://www.loc.gov/zing/srw/diagnostic/",  # ENDPOINT_EXEMPT: same, diagnostic namespace
+    "dc": "http://purl.org/dc/elements/1.1/",  # ENDPOINT_EXEMPT: fixed Dublin Core namespace URI
+}
+
+
+def _parse_sru(body: str) -> dict:
+    """Collapse an SRU ``searchRetrieveResponse`` into the engine's payload shape.
+
+    SRU is XML, the rest of the engine is dicts. Returning
+    ``{numberOfRecords, records}`` means a manifest still declares ``results_path``
+    and ``total_path`` as it would for JSON, and the adapter code stays source-agnostic.
+
+    A diagnostic with no records raises: SRU answers a dead collection or a broken
+    query with HTTP 200 and ``numberOfRecords`` 0, which reads exactly like "the
+    person is not in the collection" unless the diagnostic is surfaced.
+    """
+    try:
+        root = ET.fromstring(body)
+    except ET.ParseError as exc:
+        raise ValueError(f"SRU response is not well-formed XML: {exc}") from exc
+
+    total_text = root.findtext("srw:numberOfRecords", default="", namespaces=SRU_NAMESPACES)
+    total = int(total_text.strip()) if total_text and total_text.strip().isdigit() else 0
+
+    records: list[dict] = []
+    for record in root.findall("srw:records/srw:record", SRU_NAMESPACES):
+        record_data = record.find("srw:recordData", SRU_NAMESPACES)
+        if record_data is None:
+            continue
+        row: dict = {}
+        for child in record_data:
+            tag = child.tag.rsplit("}", 1)[-1]
+            text = (child.text or "").strip()
+            if not text:
+                continue
+            if tag in row:
+                # Dublin Core allows repeated elements; keep every value rather than the last.
+                previous = row[tag]
+                row[tag] = [*previous, text] if isinstance(previous, list) else [previous, text]
+            else:
+                row[tag] = text
+        if row:
+            records.append(row)
+
+    diagnostics: list[str] = []
+    for diagnostic in root.findall("srw:diagnostics/diag:diagnostic", SRU_NAMESPACES):
+        message = diagnostic.findtext("diag:message", default="", namespaces=SRU_NAMESPACES)
+        details = diagnostic.findtext("diag:details", default="", namespaces=SRU_NAMESPACES)
+        text = ": ".join(part.strip() for part in (message, details) if part and part.strip())
+        if text:
+            diagnostics.append(text)
+
+    if diagnostics and not records:
+        raise ValueError(
+            "SRU endpoint reported a diagnostic instead of records: " + "; ".join(diagnostics)
+        )
+
+    return {"numberOfRecords": total, "records": records}
 
 
 def _text_contains_name(text: str | None, name: str | None) -> bool:
@@ -564,6 +633,11 @@ def ingest_person(
         timeout if timeout is not None else int(search_block.get("timeout_seconds", 60))
     )
     retries = int(search_block.get("retries", 1))
+    response_format = str(search_block.get("response_format", "json")).strip().lower()
+    if response_format not in ("json", "sru"):
+        raise ValueError(
+            f"search.response_format is {response_format!r}; the engine reads 'json' or 'sru'"
+        )
 
     hits: list[dict] = []
     for name in search_names(person, conn):
@@ -571,10 +645,16 @@ def ingest_person(
         headers = {"User-Agent": USER_AGENT}
         _apply_auth(search_block, params, headers)
         url = _build_url(search_block, params)
-        payload = _fetch_json(url, headers, effective_timeout, retries)
+        if response_format == "sru":
+            # SRU answers XML. Collapse it to the same payload shape a JSON source
+            # returns, so results_path/total_path and everything downstream are shared.
+            payload = _parse_sru(_fetch_body(url, headers, effective_timeout, retries))
+        else:
+            payload = _fetch_json(url, headers, effective_timeout, retries)
+        # The contract check requires results_path; the default is defensive.
+        results_path = search_block.get("results_path", "")
         if not isinstance(payload, dict):
             raise ValueError(f"response is not a dict: {type(payload)}")
-        results_path = search_block.get("results_path", "")
         results = _resolve_dotted_path(payload, results_path)
         if results is None:
             raise ValueError(f"response lacks declared results_path: {results_path}")

@@ -6,8 +6,12 @@
 # does the work; nothing here hardcodes a URL in code.
 #
 # Access choice: the NARA Catalog API v1, which returns JSON for archival
-# descriptions, digitised objects and their metadata. The API is keyless and
-# the records themselves are US Government work; the adapter uses it for
+# descriptions, digitised objects and their metadata. The records themselves
+# are US Government work and public domain, but the API is not keyless: an
+# unauthenticated request gets an HTML application shell. A free key is
+# requested at https://catalog.archives.gov/api-key-request (10,000 queries a
+# month). Under D13's rights-only answer the licence stays `open` and the key
+# gate is declared in `acquisition.auth`. The adapter uses the API for
 # provenance lookups (finding the archival description that a census image or
 # military record points at) rather than as a primary data source.
 id: nara_catalog
@@ -21,7 +25,7 @@ acquisition:
       type: api
   params:
     format: json
-  auth: none
+  auth: api_key
   size_estimate: a few KB per description; digitised object metadata is larger
   refresh: continuous
 coverage:

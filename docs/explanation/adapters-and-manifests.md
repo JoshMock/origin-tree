@@ -46,6 +46,10 @@ field names, envelope) lives in Python. The manifest's `search:` block declares:
   is refused at commit time because an unfilled placeholder is sent literally and the
   API answers zero results, which reads as "no mentions"
   (`scripts/checks.py:745-804`).
+- `response_format` — `json` by default. Set it to `sru` when the endpoint answers
+  XML instead of JSON: the engine parses the SRU `searchRetrieveResponse` envelope
+  and hands the manifest the same `results_path` / `total_path` shape, so an XML
+  source stays a data change rather than a module. Delpher is the first one.
 - `results_path` — the dotted path to the results list inside the response.
 - `record_kind` — what the artifact is (`newspaper_page`, `book`,
   `archival_description`, ...).

@@ -414,3 +414,109 @@ def test_list_values_collapse_to_one_value(ia_manifest):
     assert record["title"] == "A Book"
     assert record["record_date"] == "1899"
     assert record["record_url"] == "https://archive.org/details/item1"
+
+
+# An SRU searchRetrieveResponse as Delpher's KB endpoint answers it. Trimmed to two
+# records; verified against https://jsru.kb.nl/sru/sru?operation=searchRetrieve&query=jansen
+# on 2026-11-01. Delpher returns Dublin Core only: title, identifier, date, rights,
+# language. It never returns the passage that matched, so a hit cannot be text-checked.
+SRU_RESPONSE = """<?xml version="1.0" encoding="UTF-8"?>
+<srw:searchRetrieveResponse xmlns:srw="http://www.loc.gov/zing/srw/"
+    xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <srw:version>1.1</srw:version>
+  <srw:numberOfRecords>2</srw:numberOfRecords>
+  <srw:records>
+    <srw:record>
+      <srw:recordSchema>info:srw/schema/1/dc-v1.1</srw:recordSchema>
+      <srw:recordData>
+        <dc:date>1966/04/10 00:00:00</dc:date>
+        <dc:identifier>http://resolver.kb.nl/resolve?urn=anp:1966:04:10:15:mpeg21</dc:identifier>
+        <dc:title>ANP Nieuwsbericht - 10-04-1966 - 15</dc:title>
+        <dc:creator>Waugh, William</dc:creator>
+        <dc:creator>Smith, John</dc:creator>
+      </srw:recordData>
+    </srw:record>
+    <srw:record>
+      <srw:recordSchema>info:srw/schema/1/dc-v1.1</srw:recordSchema>
+      <srw:recordData>
+        <dc:date>1953/07/18 00:00:00</dc:date>
+        <dc:identifier>http://resolver.kb.nl/resolve?urn=anp:1953:07:18:68:mpeg21</dc:identifier>
+        <dc:title>ANP Nieuwsbericht - 18-07-1953 - 68</dc:title>
+      </srw:recordData>
+    </srw:record>
+  </srw:records>
+</srw:searchRetrieveResponse>
+"""
+
+SRU_DIAGNOSTIC_RESPONSE = """<?xml version="1.0" encoding="UTF-8"?>
+<srw:searchRetrieveResponse xmlns:srw="http://www.loc.gov/zing/srw/"
+    xmlns:diag="http://www.loc.gov/zing/srw/diagnostic/">
+  <srw:version>1.1</srw:version>
+  <srw:numberOfRecords>0</srw:numberOfRecords>
+  <srw:diagnostics>
+    <diag:diagnostic>
+      <diag:uri>info:srw/diagnostic/1/1</diag:uri>
+      <diag:details>Collection DTS does not exist.</diag:details>
+      <diag:message>General system error</diag:message>
+    </diag:diagnostic>
+  </srw:diagnostics>
+</srw:searchRetrieveResponse>
+"""
+
+
+def test_parse_sru_collapses_envelope_to_the_engine_payload():
+    """The SRU envelope arrives as {numberOfRecords, records} so results_path still works."""
+    payload = search_module._parse_sru(SRU_RESPONSE)
+    assert payload["numberOfRecords"] == 2
+    assert len(payload["records"]) == 2
+    first = payload["records"][0]
+    assert first["title"] == "ANP Nieuwsbericht - 10-04-1966 - 15"
+    assert first["identifier"].startswith("http://resolver.kb.nl/resolve?urn=anp:1966")
+    assert first["date"].startswith("1966/04/10")
+    # Dublin Core allows repeated elements; the second creator must survive as a list.
+    assert first["creator"] == ["Waugh, William", "Smith, John"]
+
+
+def test_parse_sru_raises_when_a_diagnostic_replaces_records():
+    """A dead collection answers HTTP 200 with a diagnostic; it must not read as 'no matches'."""
+    with pytest.raises(ValueError, match="Collection DTS does not exist"):
+        search_module._parse_sru(SRU_DIAGNOSTIC_RESPONSE)
+
+
+def test_ingest_person_sru_emits_name_leads(tmp_path, monkeypatch):
+    """The Delpher manifest drives the generic engine end to end, without a bespoke module."""
+    path = tmp_path / "delpher.duckdb"
+    conn = duckdb.connect(str(path))
+    try:
+        conn.execute(ddl())
+        person_id = search_module._hash("person", "test", "@I1@")
+        conn.execute(
+            'INSERT INTO "person" (person_id, canonical_name, sex, birth_date, death_date) '
+            "VALUES (?, ?, ?, ?, ?)",
+            [person_id, "William Waugh", "M", "1775", "1852"],
+        )
+
+        seen: list[str] = []
+
+        def fake_fetch(url, headers, timeout, retries):
+            seen.append(url)
+            return SRU_RESPONSE
+
+        monkeypatch.setattr(search_module, "_fetch_body", fake_fetch)
+        manifest_path = (
+            Path(__file__).parent.parent / "sources" / "nl" / "newspapers" / "delpher.yaml"
+        )
+        result = search_module.ingest_person(conn, person_id, manifest_path)
+
+        # The request carries the name and the manifest's row cap, not placeholders.
+        assert seen, "the engine made no request"
+        assert "query=William+Waugh" in seen[0]
+        assert "maximumRecords=20" in seen[0]
+        # No post_filter on this manifest: every returned record is a lead to review.
+        assert len(result.records) == 2
+        assert all(record["record_kind"] == "newspaper_page" for record in result.records)
+        assert all(assertion["predicate"] == "name_lead" for assertion in result.assertions)
+        # The identifier is the clickable citation.
+        assert result.records[0]["record_url"].startswith("http://resolver.kb.nl/resolve?urn=anp")
+    finally:
+        conn.close()

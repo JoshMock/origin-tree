@@ -24,7 +24,7 @@ acquisition:
     # probed 2026-10-27: HTTP 200
     - url: https://catalog.archives.gov/api/v1
       type: api
-  auth: none
+  auth: api_key
   size_estimate: a few KB per description; digitised images are larger
   refresh: one-off (historical records, 1917-1918)
 coverage:
@@ -32,15 +32,16 @@ coverage:
   places: United States
   entities: [draft_registration]
 licence:
-  status: restricted
+  status: open
   url: https://www.archives.gov/open
   note: >-
-    ACCESS RESTRICTED, RIGHTS OPEN (decision 26, 2026-11-01): the records are US
-    Government work and public domain, but the NARA Catalog API this manifest
-    points at is not keyless — an unauthenticated request gets an HTML
-    application shell, not JSON (verified 2026-10-30). Catalogued as restricted
-    until an API key is registered and `auth` is declared `api_key`. The rights
-    note follows. ---
+    RIGHTS OPEN, ACCESS KEYED (decision 28, 2026-11-02): the records are US
+    Government work and public domain, so `licence.status` is `open` — under
+    D13's rights-only answer the field states redistribution rights and nothing
+    else. The NARA Catalog API this manifest points at is not keyless, though:
+    an unauthenticated request gets an HTML application shell, not JSON
+    (verified 2026-10-30), so the access gate is declared here as
+    `acquisition.auth: api_key`. The rights note follows. ---
     US Government work, public domain. The draft registration cards and the
     NARA Catalog metadata are public-domain; the adapter records the NARA
     identifier so the citation points at the archival description.
