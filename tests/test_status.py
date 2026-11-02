@@ -33,11 +33,32 @@ status = _load_status()
 
 
 def git(repo: Path, *args: str) -> None:
-    subprocess.run(
-        ["git", "-c", "user.email=t@t", "-c", "user.name=t", "-C", str(repo), *args],
-        check=True,
+    result = subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.email=t@t",
+            "-c",
+            "user.name=t",
+            # A throwaway repo has no secret key. If the developer's global
+            # config sets commit.gpgsign=true, the commit dies with exit 128
+            # and a bare CalledProcessError hides the gpg message.
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "tag.gpgsign=false",
+            "-C",
+            str(repo),
+            *args,
+        ],
         capture_output=True,
+        text=True,
     )
+    if result.returncode:
+        output = (result.stdout + result.stderr).strip()
+        raise AssertionError(
+            f"git {' '.join(args)} failed ({result.returncode}) in {repo}:\n{output}"
+        )
 
 
 def make_repo(tmp_path: Path, name: str = "work") -> Path:
