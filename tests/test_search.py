@@ -483,6 +483,24 @@ def test_parse_sru_raises_when_a_diagnostic_replaces_records():
         search_module._parse_sru(SRU_DIAGNOSTIC_RESPONSE)
 
 
+def test_parse_sru_raises_on_malformed_xml():
+    """A non-XML response must not parse silently into an empty result set."""
+    with pytest.raises(ValueError, match="not well-formed XML"):
+        search_module._parse_sru("<not xml at all")
+
+
+def test_parse_sru_treats_missing_total_as_zero():
+    """A response without numberOfRecords reads as zero, not as a crash."""
+    payload = search_module._parse_sru(
+        '<?xml version="1.0"?>'
+        '<srw:searchRetrieveResponse xmlns:srw="http://www.loc.gov/zing/srw/">'
+        "<srw:records/>"
+        "</srw:searchRetrieveResponse>"
+    )
+    assert payload["numberOfRecords"] == 0
+    assert payload["records"] == []
+
+
 def test_ingest_person_sru_emits_name_leads(tmp_path, monkeypatch):
     """The Delpher manifest drives the generic engine end to end, without a bespoke module."""
     path = tmp_path / "delpher.duckdb"
