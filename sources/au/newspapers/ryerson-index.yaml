@@ -1,0 +1,57 @@
+# The Ryerson Index - an index to death, funeral, probate and other notices in
+# Australian newspapers, maintained by volunteers.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup through the index's search. It is a hand-built
+# HTML site with a search form, and each result names the newspaper, the date
+# and the page - the citation a report needs. No machine endpoint exists and
+# none is invented. Verified 2026-11-02: the site answers 200 with a
+# browser user agent; a text-extraction client was served a bot challenge on
+# the same day, so the access route is browser work.
+id: ryerson_index
+title: The Ryerson Index
+kind: source
+provider: The Ryerson Index Inc. (volunteer group)
+acquisition:
+  method: manual
+  urls:
+    - url: https://www.ryersonindex.org/
+      type: landing_page
+  auth: none
+  size_estimate: millions of notice entries; a few KB per search
+  refresh: continuous
+coverage:
+  dates: 1803-present (strongest 1900-1990s New South Wales and national papers)
+  places: Australia
+  entities: [death_notice, funeral_notice, probate_notice, obituary]
+licence:
+  status: needs-check
+  url: https://www.ryersonindex.org/
+  note: >-
+    No licence or copyright statement was found on the pages fetched on
+    2026-11-02: the home page and the about page describe the index and credit
+    the volunteers who compiled it, and state nothing about reuse,
+    redistribution or commercial use. A compiled index of newspaper notices
+    carries both the compiler's and the newspapers' rights, and neither is
+    stated here, so the status is needs-check.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: name, type: string}
+    - {name: notice_type, type: string}
+    - {name: event_date, type: string}
+    - {name: newspaper, type: string}
+    - {name: place, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + notice date + place. Never automatic identity: a record fact, not
+      a link. A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the newspaper, date and page the notice was indexed from,
+    carried as the assertion's source_record_id so the citation names the notice

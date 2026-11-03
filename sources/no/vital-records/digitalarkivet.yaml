@@ -1,0 +1,56 @@
+# Digitalarkivet - the Norwegian National Archives' platform for digitised
+# church books, censuses, probate and emigration records.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup through the site. A host answering on
+# api.digitalarkivet.no was found on 2026-11-02, but every path tried there
+# returned HTTP 404 - the host exists and no documented endpoint was reached,
+# so no API is declared. Declaring one would be a machine endpoint nobody has
+# seen answer. Individual records are addressable under /en/ and that URL is
+# what a report cites.
+id: digitalarkivet
+title: Digitalarkivet (The Digital Archives)
+kind: source
+provider: National Archives of Norway (Arkivverket)
+acquisition:
+  method: manual
+  urls:
+    - url: https://www.digitalarkivet.no/en/
+      type: landing_page
+  auth: none
+  size_estimate: unknown (millions of transcribed and scanned records); a few KB per record
+  refresh: continuous
+coverage:
+  dates: 1500s-1900s (strongest 1750-1920 Norwegian church books and censuses)
+  places: Norway (including material from Norwegian settlers abroad)
+  entities: [vital_record, census_record, emigration_record, probate_record]
+licence:
+  status: needs-check
+  url: https://www.digitalarkivet.no/en/content/about-da
+  note: >-
+    The Digital Archives' own about page states "The Digital Archives are free
+    to use, and open to all", and the site also carries a page on "Restricted
+    images", covering material that is not freely available because of
+    legislative restrictions. Free access to read is not a reuse licence, and
+    no such licence is stated on the pages fetched on 2026-11-02. Needs-check
+    until a human confirms the reuse terms for transcribed text and for scans.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: name, type: string}
+    - {name: source_type, type: string}
+    - {name: event_date, type: string}
+    - {name: parish, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + parish. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the record's source type, parish and landing_url, carried as
+    the assertion's source_record_id so the citation names the record it came from

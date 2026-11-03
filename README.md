@@ -17,8 +17,9 @@ formats, runnable on your own machine.
 
 ## Status
 
-The catalog holds 57 catalogued sources. **A guardrail check fails the build if that number and
-`sources/` disagree**, so the sentence cannot go stale.
+The catalog is described by the manifests in `sources/`, and the published index at the hub is the
+authoritative count. Numbers are deliberately not restated here: they change with every weekly
+discovery run, and a typed count goes stale the moment a manifest lands.
 
 Walking skeleton: the canonical tables are authored as Pydantic models and emitted as SQL DDL;
 `genealogy init` creates a local DuckDB database and applies them; `genealogy ingest` loads a GEDCOM

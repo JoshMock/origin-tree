@@ -12,7 +12,7 @@ git config core.hooksPath .githooks
 
 Without this, the commit-msg, pre-commit and pre-push hooks do not run, and the
 review protocol is silently bypassed. `check_git_hooks_enabled`
-(`scripts/checks.py:350-363`) warns if the hooks are not enabled.
+(`scripts/checks.py:362-375`) warns if the hooks are not enabled.
 
 ## Run the fast checks
 
@@ -29,7 +29,6 @@ The fast checks run in seconds. They cover:
 - Manifests well formed (`check_manifests_well_formed`)
 - Mention predicates render (`check_mention_predicates_render`)
 - README matches CLI (`check_readme_matches_cli`)
-- README counts computed (`check_readme_source_counts`)
 - Manifests declare licence (`check_manifests_declare_licence`)
 - Recipes propose candidates (`check_recipes_propose_candidates`)
 - No hardcoded endpoints (`check_no_hardcoded_endpoints`)
@@ -99,9 +98,8 @@ Each failure names the file, line, and fix. Common failures:
   `NO_TEST_ALLOWED` in `scripts/checks.py:40` with a reason.
 - **Tests assert something**: add at least one `assert`, `pytest.raises`,
   `pytest.fail`, or `pytest.warns`.
-- **README matches CLI**: add the subcommand to README.md.
-- **README counts computed**: update the count sentence in README.md to match the
-  number of manifests in `sources/`.
+- **README matches CLI**: add the subcommand to README.md and `docs/`. Catalog counts
+  are deliberately not stated in prose; the hub's registry index is the authority.
 - **Recipes propose candidates**: add `output: candidate` to the recipe YAML.
 - **Manifests well formed**: declare `id`, `title`, `kind`, `provider`,
   `acquisition.method`, `acquisition.urls`, `licence`, and ensure the `id` is unique.

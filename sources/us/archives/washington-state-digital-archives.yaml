@@ -1,0 +1,55 @@
+# Washington State Archives Digital Archives - the state's online holdings of
+# birth, marriage, death, census, naturalisation and court records.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup through the search interface. The site offers
+# people, keyword and detailed searches, and individual records are
+# addressable at /Record/View/<id>, which is what a report cites. No public
+# machine endpoint was found and none is invented here.
+id: washington_state_digital_archives
+title: Washington State Archives Digital Archives
+kind: source
+provider: Washington State Archives (Office of the Secretary of State)
+acquisition:
+  method: manual
+  urls:
+    - url: https://digitalarchives.wa.gov/
+      type: landing_page
+  auth: none
+  size_estimate: unknown (millions of indexed records); a few KB per record
+  refresh: continuous
+coverage:
+  dates: all (strongest 1850s-present Washington records)
+  places: Washington State, United States
+  entities: [vital_record, census_record, naturalization_record, court_record, photograph]
+licence:
+  status: needs-check
+  url: https://digitalarchives.wa.gov/
+  note: >-
+    No reuse or rights statement was found on the pages fetched on 2026-11-02.
+    The landing page describes the holdings and the Federal Way branch's
+    public-records role and states no licence; the site's help page documents
+    how to search and says nothing about reuse, redistribution or
+    commercial use. The records are Washington State public records, but
+    whether a specific series is open for redistribution is not stated here,
+    so the status is needs-check and a human reads the per-series terms.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: record_series, type: string}
+    - {name: name, type: string}
+    - {name: event_date, type: string}
+    - {name: county, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + event date + county. Never automatic identity: a record fact, not
+      a link. A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the record series and the record's landing_url, carried as
+    the assertion's source_record_id so the citation names the record it came from

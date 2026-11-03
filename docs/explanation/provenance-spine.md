@@ -63,11 +63,11 @@ lines and asserts every claim has a source line under it.
   compares real Pydantic models against `TABLES`. A model that exists but is not
   registered has no table, and the insert path iterates `TABLES`, so its rows vanish
   with no error. The check catches that.
-- `check_parameterized_sql` (`scripts/checks.py:183-309`) walks the AST and refuses
+- `check_parameterized_sql` (`scripts/checks.py:195-321`) walks the AST and refuses
   any f-string or `.format()` that reaches `execute()` unless marked with
   `# SQL_SCHEMA_IDENTIFIERS:`. Injection and hidden queries fail the build.
 - `check_ingest_is_idempotent_and_reports_reproduce`
-  (`scripts/checks.py:918-1003`) rebuilds the demo twice and compares row counts,
+  (`scripts/checks.py:801-886`) rebuilds the demo twice and compares row counts,
   person ids, and the committed report byte-for-byte. A double ingest that duplicates
   rows passes every other check because nothing else re-runs a pipeline and looks.
 

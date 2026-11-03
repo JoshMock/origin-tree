@@ -1,0 +1,58 @@
+# Papers Past - digitised New Zealand and Pacific newspapers, periodicals and
+# letters, published by the National Library of New Zealand.
+#
+# This manifest is the source descriptor. It declares where the data lives and
+# how a claim maps into the canonical tables. The adapter reads this file and
+# does the work; nothing here hardcodes a URL in code.
+#
+# Access choice: the landing page only. Papers Past metadata is published for
+# machine use through the DigitalNZ API, which is already catalogued as its own
+# source (sources/nz/archives/digitalnz.yaml) - so the queryable route belongs
+# there, and a second declared API here would put the same endpoint on two
+# entries. What is distinct about Papers Past is the full-text newspaper corpus
+# itself, reached through its own addressable article URLs, which is what a
+# report cites. Verified 2026-11-02: the landing page answers 200.
+id: papers_past
+title: Papers Past
+kind: source
+provider: National Library of New Zealand (Te Puna Matauranga o Aotearoa)
+acquisition:
+  method: manual
+  urls:
+    - url: https://paperspast.natlib.govt.nz/
+      type: landing_page
+  auth: none
+  size_estimate: millions of digitised pages; a few KB per article
+  refresh: continuous
+coverage:
+  dates: 1839-1989 (strongest 1860-1920 New Zealand newspapers)
+  places: New Zealand and the Pacific
+  entities: [newspaper_article, newspaper_page, periodical, manuscript]
+licence:
+  status: needs-check
+  url: https://paperspast.natlib.govt.nz/copyright
+  note: >-
+    The Papers Past copyright guide states: "We do not own the copyright in the
+    digitised content on Papers Past. The copyright of content created by third
+    parties is owned by them", and that copyright status has to be checked per
+    publication before reuse. It also states that the website's own non-content
+    material is Crown copyright and that "permission must be sought before
+    copying any images, programs, and so on". A per-publication status with no
+    blanket licence is needs-check.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: publication, type: string}
+    - {name: ocr_text, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the article's landing_url and publication, carried as the
+    assertion's source_record_id so the citation names the page it came from
