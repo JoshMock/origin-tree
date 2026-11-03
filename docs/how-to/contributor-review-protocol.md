@@ -81,6 +81,10 @@ The `commit-msg` hook refuses a code change without it. The hook only fires on c
 paths (`src/`, `tests/`, `scripts/`, `sources/`, `joins/`, `pyproject.toml`,
 `uv.lock`). Docs-only commits do not carry the trailer.
 
+`Reviewed-by: none` and `Reviewed-by: pending` are refused outright. A `discovery/*`
+branch may carry `Review-owed: Gate 2` instead when no review has run yet; the chained
+reviewer job later replaces that with a real `Reviewed-by:` trailer.
+
 Example:
 
 ```

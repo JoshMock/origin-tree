@@ -89,6 +89,11 @@ Reviewed-by: qwen3.7-plus (delegated subagent review)
 The hook only fires on code paths (`src/`, `tests/`, `scripts/`, `sources/`,
 `joins/`, `pyproject.toml`, `uv.lock`). Docs-only commits do not carry the trailer.
 
+`Reviewed-by: none` and `Reviewed-by: pending` are refused: they name no reviewer while
+attesting that one looked. A `discovery/*` branch, where an automated run cannot delegate a
+review, may instead carry `Review-owed: Gate 2`; the chained reviewer job replaces it with a
+real `Reviewed-by:` when the review runs.
+
 Do not add the trailer without running the review — the point of writing it by hand
 is that someone can ask who reviewed this and why.
 
