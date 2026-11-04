@@ -93,6 +93,42 @@ def test_adapter_module_naming_its_manifest_is_coverage(tmp_path: Path) -> None:
     assert list(coverage.values()) == ["blm"]
 
 
+def test_cli_default_path_does_not_claim_an_adapter_manifest(tmp_path: Path) -> None:
+    """The CLI carries manifest paths as argparse defaults; it does not ingest them.
+
+    ``cli.py`` sorts last, so without a precedence rule it overwrote the real adapter's
+    claim and ``genealogy backlog`` credited the command surface for the adapter's work.
+    """
+    manifests, src = _repo(tmp_path)
+    manifest = manifests / "us" / "land" / "blm-general-land-office.yaml"
+    (src / "cli.py").write_text(
+        "import argparse\nfrom pathlib import Path\n\n"
+        "p = argparse.ArgumentParser()\n"
+        'p.add_argument("--manifest", type=Path, default=Path("sources/us/land/blm-general-land-office.yaml"))\n',
+        encoding="utf-8",
+    )
+    coverage = adapter_coverage(manifests, src)
+    assert coverage[str(manifest.resolve())] == "blm"
+
+
+def test_manifest_named_only_in_the_cli_keeps_its_coverage(tmp_path: Path) -> None:
+    """The CLI fills the gap when no adapter names the path, so counts do not move.
+
+    The defect is misattribution, not coverage: a manifest the CLI alone mentions would
+    silently become a backlog candidate if the CLI's claim were dropped outright.
+    """
+    manifests, src = _repo(tmp_path)
+    manifest = manifests / "us" / "land" / "blm-general-land-office.yaml"
+    (src / "blm.py").unlink()
+    (src / "cli.py").write_text(
+        "import argparse\nfrom pathlib import Path\n\n"
+        "p = argparse.ArgumentParser()\n"
+        'p.add_argument("--manifest", type=Path, default=Path("sources/us/land/blm-general-land-office.yaml"))\n',
+        encoding="utf-8",
+    )
+    assert adapter_coverage(manifests, src) == {str(manifest.resolve()): "cli"}
+
+
 def test_a_manifest_served_by_a_named_adapter_never_appears(tmp_path: Path) -> None:
     manifests, src = _repo(tmp_path)
     (manifests / "us" / "land" / "extra.yaml").write_text(_manifest("extra"), encoding="utf-8")

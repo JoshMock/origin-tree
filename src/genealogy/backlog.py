@@ -91,16 +91,37 @@ def adapter_coverage(manifests_root: Path, src_root: Path) -> dict[str, str]:
     registry would be a second place to forget, and the guardrail already requires every
     path a module names to exist. Paths are resolved against the repo root, inferred from
     the module's own location, so a relative ``--root`` cannot silently match nothing.
+
+    ``cli.py`` is the one module that is not an adapter: it carries manifest paths as
+    argparse defaults so a subcommand knows what to load. It mentions those paths without
+    ingesting them, and because it sorts last it would overwrite the real adapter's claim -
+    crediting the CLI for coverage a module does own. So an adapter's claim wins over the
+    CLI's. The CLI is still credited when nothing else names the path: that case means no
+    adapter follows the naming convention, and dropping the manifest from coverage would
+    change the count rather than correct its attribution.
     """
     repo_root = src_root.resolve().parent.parent
     manifests_root = manifests_root.resolve()
-    coverage: dict[str, str] = {}
-    for module in sorted(src_root.glob("*.py")):
+
+    def mentions(module: Path) -> set[str]:
         text = module.read_text(encoding="utf-8")
+        found: set[str] = set()
         for reference in _MANIFEST_REFERENCE.findall(text):
             candidate = (repo_root / reference).resolve()
             if candidate.exists() and manifests_root in candidate.parents:
-                coverage[str(candidate)] = module.stem
+                found.add(str(candidate))
+        return found
+
+    modules = sorted(src_root.glob("*.py"))
+    # Adapters first, so a real adapter's claim can never be overwritten by the CLI's.
+    coverage: dict[str, str] = {
+        key: module.stem for module in modules if module.stem != "cli" for key in mentions(module)
+    }
+    # The CLI fills the gaps only: dropping its unique mentions would change counts, and
+    # the defect being fixed is misattribution, not coverage.
+    cli_module = src_root / "cli.py"
+    if cli_module.exists():
+        coverage |= dict.fromkeys(mentions(cli_module) - coverage.keys(), "cli")
     return coverage
 
 
