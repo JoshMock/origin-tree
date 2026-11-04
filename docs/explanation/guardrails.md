@@ -63,7 +63,9 @@ protect.
 The git hooks enforce the review protocol. `.githooks/pre-commit` runs the fast
 checks (invariants only, seconds, no network). `.githooks/pre-push` adds ruff and
 pytest. `.githooks/commit-msg` refuses a code change without a `Reviewed-by:`
-trailer naming the reviewer.
+trailer naming the reviewer, and refuses `none`/`pending` as a reviewer name: a trailer
+that names nobody attests to nothing. A `discovery/*` branch may carry
+`Review-owed: Gate 2` until the chained reviewer job performs that review.
 
 A fresh clone has to enable the hooks once with `git config core.hooksPath .githooks`.
 Without it, the commit-msg, pre-commit and pre-push hooks do not run, and the review

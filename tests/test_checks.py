@@ -92,3 +92,91 @@ def test_the_signals_are_a_raw_prefix_or_a_backslash(fake_module) -> None:
 def test_this_repo_passes_the_guardrail_it_ships() -> None:
     """Integration, unpatched: the real module set, including the new manifest-path scanner."""
     checks.check_manifest_references_exist()
+
+
+@pytest.fixture
+def fake_sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Point the manifest guardrails at a scratch sources/ directory."""
+
+    def build(*manifests: tuple[str, str]) -> list[Path]:
+        written = []
+        for relative, text in manifests:
+            target = tmp_path / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+            written.append(target)
+        monkeypatch.setattr(checks, "ROOT", tmp_path)
+        return written
+
+    return build
+
+
+def test_an_id_matching_its_filename_passes(fake_sources) -> None:
+    fake_sources(("sources/us/land/roll-book.yaml", "id: roll_book\n"))
+    checks.check_manifest_ids_match_filenames()
+
+
+def test_an_id_that_does_not_match_its_filename_is_reported(fake_sources) -> None:
+    fake_sources(("sources/us/land/roll-book.yaml", "id: land_roll\n"))
+    with pytest.raises(checks.Failure) as excinfo:
+        checks.check_manifest_ids_match_filenames()
+    assert "land_roll" in str(excinfo.value)
+    assert "roll_book" in str(excinfo.value)
+    assert "hyphens replaced by underscores" in str(excinfo.value)
+
+
+def test_a_new_needs_check_manifest_with_a_quoted_licence_passes(fake_sources, monkeypatch) -> None:
+    paths = fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            "id: new\nlicence:\n  status: needs-check\n  note: '\"Records may be copied for research.\"'\n",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: paths)
+    checks.check_new_licences_cite_evidence()
+
+
+def test_a_new_needs_check_manifest_stating_no_licence_passes(fake_sources, monkeypatch) -> None:
+    paths = fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            "id: new\nlicence:\n  status: needs-check\n  note: No explicit licence is published.\n",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: paths)
+    checks.check_new_licences_cite_evidence()
+
+
+def test_a_new_needs_check_manifest_with_a_bare_paraphrase_fails(fake_sources, monkeypatch) -> None:
+    paths = fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            "id: new\nlicence:\n  status: needs-check\n  note: Research use appears to be allowed.\n",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: paths)
+    with pytest.raises(checks.Failure) as excinfo:
+        checks.check_new_licences_cite_evidence()
+    assert "neither quotes the licence nor says it is absent" in str(excinfo.value)
+
+
+def test_an_existing_manifest_is_not_held_to_the_evidence_rule(fake_sources, monkeypatch) -> None:
+    """Only manifests this branch adds are checked; the settled catalog is not rewritten."""
+    fake_sources(
+        (
+            "sources/us/land/old.yaml",
+            "id: old\nlicence:\n  status: needs-check\n  note: Research use appears to be allowed.\n",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: [])
+    checks.check_new_licences_cite_evidence()
+
+
+def test_an_unanswerable_git_diff_fails_open(monkeypatch) -> None:
+    """A checkout without origin/main cannot tell new from settled, so the rule does not fire."""
+
+    def explode(*args, **kwargs):
+        raise checks.subprocess.CalledProcessError(128, "git")
+
+    monkeypatch.setattr(checks.subprocess, "run", explode)
+    assert checks._manifests_added_since_main() == []

@@ -31,8 +31,43 @@ if [ -z "$code_paths" ]; then
     exit 0
 fi
 
-if ! grep -qE '^Reviewed-by: [^ ].{4,}$' "$msg_file"; then
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
+
+# "none" and "pending" are not reviewers. The weekly discovery run used to write
+# "Reviewed-by: none (cron discovery run - no delegation tool)", which passed the pattern
+# below while attesting that nothing was reviewed. A trailer that names no reviewer is a
+# false attestation, so refuse it outright and send the author to the honest trailer for
+# its branch (see the discovery/* case further down).
+if grep -qiE '^Reviewed-by:[[:space:]]*(none|pending)\b' "$msg_file"; then
     cat >&2 <<'MSG'
+commit-msg: "Reviewed-by: none" (or "pending") attests to a review that did not happen.
+
+Name the agent or person that reviewed the change and how. If no review has run yet and
+this is a discovery/* branch, replace the trailer with:
+
+    Review-owed: Gate 2
+
+so the review is visibly owed rather than falsely attested. Any other branch needs a real
+reviewer before it commits.
+MSG
+    exit 1
+fi
+
+if grep -qE '^Reviewed-by: [^ ].{4,}$' "$msg_file"; then
+    exit 0
+fi
+
+# A discovery run catalogues sources but cannot delegate a review, so its branch may carry
+# the debt openly. The chained reviewer job replaces this with a real Reviewed-by trailer.
+case "$branch" in
+    discovery/*)
+        if grep -qE '^Review-owed: Gate 2$' "$msg_file"; then
+            exit 0
+        fi
+        ;;
+esac
+
+cat >&2 <<'MSG'
 commit-msg: this commit changes code but carries no review attestation.
 
 Run the review first (see AGENTS.md, "Review before you push"), then add a trailer
@@ -44,8 +79,12 @@ For example:
 
     Reviewed-by: qwen3.7-plus (delegated subagent review)
 
-Do not add the trailer without running the review — the point of writing it by hand is
-that someone can ask who reviewed this and why.
+On a discovery/* branch, where the run cannot delegate a review, the honest trailer is
+instead:
+
+    Review-owed: Gate 2
+
+Do not add either trailer without the review it describes — the point of writing it by
+hand is that someone can ask who reviewed this and why.
 MSG
-    exit 1
-fi
+exit 1

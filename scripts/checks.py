@@ -139,6 +139,82 @@ def check_manifests_declare_licence() -> None:
             )
 
 
+def _manifests_added_since_main() -> list[Path]:
+    """Manifests this branch adds relative to ``origin/main``.
+
+    Empty when git cannot answer (no ``origin/main`` ref, not a checkout): the stricter
+    licence rule below guards what a discovery run adds, and a tree without history cannot
+    tell a new manifest from a catalogued one. Failing open here is deliberate - the check
+    exists to stop a new entry arriving without evidence, not to block every commit in a
+    checkout that never fetched the base ref.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "diff", "--name-only", "--diff-filter=A", "origin/main", "--", "sources"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    return [ROOT / name for name in result.stdout.splitlines() if name.endswith(".yaml")]
+
+
+def check_manifest_ids_match_filenames() -> None:
+    """A manifest's ``id`` is its filename: hyphens in the file, underscores in the id.
+
+    The CLI addresses a source by id and a reader finds the file by name; when the two
+    disagree, searching for the id does not find the manifest that carries it.
+    """
+    import yaml
+
+    for path in sorted((ROOT / "sources").rglob("*.yaml")):
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        expected = path.stem.replace("-", "_")
+        actual = str(data.get("id") or "")
+        if actual != expected:
+            raise Failure(
+                f"{path.relative_to(ROOT)}: id is {actual!r} but the filename implies "
+                f"{expected!r}. The id must match the filename with hyphens replaced by "
+                "underscores so a lookup by id finds the manifest"
+            )
+
+
+#: Ways a note can say the provider publishes no licence, as opposed to paraphrasing one.
+_NO_LICENCE = re.compile(
+    r"\b(?:no (?:explicit )?licen[cs]e|not (?:stated|published)|none (?:stated|published)"
+    r"|unpublished|unstated|absent|missing)\b",
+    re.I,
+)
+
+
+def check_new_licences_cite_evidence() -> None:
+    """A newly added ``needs-check`` manifest quotes its licence or says there is none.
+
+    ``needs-check`` means a person must look before the source is trusted; a note that only
+    paraphrases gives that person nothing to check against. The rule applies to manifests this
+    branch *adds*, not the forty already catalogued: rewriting settled entries is a separate,
+    reviewed change. A quoted excerpt starts with a quotation mark.
+    """
+    import yaml
+
+    for path in _manifests_added_since_main():
+        rel = path.relative_to(ROOT)
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        licence = data.get("licence") or {}
+        if licence.get("status") != "needs-check":
+            continue
+        note = " ".join(str(licence.get("note") or "").split())
+        if note.startswith(('"', "'", "\u201c")) or _NO_LICENCE.search(note):
+            continue
+        raise Failure(
+            f"{rel}: licence.status is needs-check but licence.note neither quotes the "
+            "licence nor says it is absent. Quote a short excerpt of the terms you fetched, "
+            "or state in words that the provider publishes none"
+        )
+
+
 def check_recipes_propose_candidates() -> None:
     """Every join recipe names its strategy and outputs a candidate.
 
@@ -1072,6 +1148,8 @@ FAST_CHECKS = (
     ("mention predicates render", check_mention_predicates_render),
     ("readme matches cli", check_readme_matches_cli),
     ("manifests declare licence", check_manifests_declare_licence),
+    ("new licences cite evidence", check_new_licences_cite_evidence),
+    ("manifest ids match filenames", check_manifest_ids_match_filenames),
     ("recipes propose candidates", check_recipes_propose_candidates),
     ("no hardcoded endpoints", check_no_hardcoded_endpoints),
     ("parameterized SQL", check_parameterized_sql),
