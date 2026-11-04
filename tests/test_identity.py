@@ -409,6 +409,52 @@ def test_scored_evidence_names_matched_and_missing_signals(scored_db):
     assert "skipped signals: place" in evidence
 
 
+def test_pair_is_not_queued_twice_by_two_recipes(db, tmp_path):
+    """One question, one row: a second recipe must not re-queue a pair already proposed.
+
+    The candidate id includes the recipe, so id-only dedup lets the same two people sit in
+    the review queue twice with different evidence. The place path already dedupes at the
+    pair level; this pins the person path to the same behaviour.
+    """
+    a, b = _people(db)
+    add_identifier(db, a, "wikidata", "Q42", "curator:josh")
+    add_identifier(db, b, "wikidata", "Q42", "curator:josh")
+
+    second = tmp_path / "deterministic-copy.yaml"
+    second.write_text(
+        RECIPE.read_text(encoding="utf-8").replace(
+            "id: exact-identifier", "id: exact-identifier-copy"
+        ),
+        encoding="utf-8",
+    )
+
+    first = resolve(db, RECIPE)
+    assert len(first) == 1
+    again = resolve(db, second)
+    assert again == []
+    assert len(list_candidates(db, "pending")) == 1
+
+
+def test_rejected_pair_is_not_reproposed_by_another_recipe(db, tmp_path):
+    """A human's rejection outlives the recipe that surfaced it."""
+    a, b = _people(db)
+    add_identifier(db, a, "wikidata", "Q42", "curator:josh")
+    add_identifier(db, b, "wikidata", "Q42", "curator:josh")
+
+    second = tmp_path / "deterministic-copy.yaml"
+    second.write_text(
+        RECIPE.read_text(encoding="utf-8").replace(
+            "id: exact-identifier", "id: exact-identifier-copy"
+        ),
+        encoding="utf-8",
+    )
+
+    candidate_id = resolve(db, RECIPE)[0]["candidate_id"]
+    decide(db, candidate_id, "rejected")
+    assert resolve(db, second) == []
+    assert len(list_candidates(db, "rejected")) == 1
+
+
 def test_unsupported_strategy_is_refused(tmp_path):
     bad = tmp_path / "bad.yaml"
     bad.write_text("id: nope\nstrategy: magic\noutput: candidate\n", encoding="utf-8")

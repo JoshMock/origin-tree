@@ -164,8 +164,8 @@ def _pair_already_proposed(conn: duckdb.DuckDBPyConnection, left: str, right: st
     a second recipe would queue the same pair again - one row per recipe, for one question.
     There is a second reason, and it is the more important one: because this ignores the
     decision too, a pair a person REJECTED cannot come back through a different recipe. The
-    person path solves only the id half of this; places solve both, and the difference is
-    noted in the plan rather than left for someone to trip over.
+    person path (``identity._pair_already_proposed``) mirrors this, so the two paths behave
+    the same way rather than one solving only the id half.
     """
     row = conn.execute(
         "SELECT 1 FROM place_candidate WHERE (left_place_id = ? AND right_place_id = ?) "

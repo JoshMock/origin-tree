@@ -95,15 +95,6 @@ def identifiers_for(conn: duckdb.DuckDBPyConnection, person_id: str) -> list[tup
     ).fetchall()
 
 
-def _candidate_exists(conn: duckdb.DuckDBPyConnection, candidate_id: str) -> bool:
-    return (
-        conn.execute(
-            "SELECT 1 FROM match_candidate WHERE candidate_id = ?", [candidate_id]
-        ).fetchone()
-        is not None
-    )
-
-
 def _already_linked(conn: duckdb.DuckDBPyConnection, left: str, right: str) -> bool:
     return (
         conn.execute(
@@ -112,6 +103,22 @@ def _already_linked(conn: duckdb.DuckDBPyConnection, left: str, right: str) -> b
         ).fetchone()
         is not None
     )
+
+
+def _pair_already_proposed(conn: duckdb.DuckDBPyConnection, left: str, right: str) -> bool:
+    """True when this pair already carries a candidate, whatever recipe proposed it.
+
+    Stricter than the candidate id in two ways: the id includes the recipe, so without
+    this a second recipe would queue the same pair again; and it ignores the decision,
+    so a rejected pair cannot come back through a different recipe. Mirrors
+    ``places._pair_already_proposed`` so the two paths behave the same way.
+    """
+    row = conn.execute(
+        "SELECT 1 FROM match_candidate WHERE (left_person_id = ? AND right_person_id = ?) "
+        "OR (left_person_id = ? AND right_person_id = ?) LIMIT 1",
+        [left, right, right, left],
+    ).fetchone()
+    return row is not None
 
 
 def resolve(conn: duckdb.DuckDBPyConnection, recipe_path: str | Path) -> list[dict]:
@@ -150,9 +157,9 @@ def _resolve_exact(conn: duckdb.DuckDBPyConnection, recipe: dict, recipe_id: str
             for left, right in itertools.combinations(people, 2):
                 if _already_linked(conn, left, right):
                     continue
-                candidate_id = _hash("candidate", left, right, recipe_id)
-                if _candidate_exists(conn, candidate_id):
+                if _pair_already_proposed(conn, left, right):
                     continue
+                candidate_id = _hash("candidate", left, right, recipe_id)
                 evidence = f"both carry {scheme} {value}"
                 conn.execute(
                     'INSERT INTO "match_candidate" (candidate_id, left_person_id, right_person_id, '
@@ -373,9 +380,9 @@ def _resolve_scored(conn: duckdb.DuckDBPyConnection, recipe: dict, recipe_id: st
         a, b = sorted([left, right], key=lambda r: r["person_id"])
         if _already_linked(conn, a["person_id"], b["person_id"]):
             continue
-        candidate_id = _hash("candidate", a["person_id"], b["person_id"], recipe_id)
-        if _candidate_exists(conn, candidate_id):
+        if _pair_already_proposed(conn, a["person_id"], b["person_id"]):
             continue
+        candidate_id = _hash("candidate", a["person_id"], b["person_id"], recipe_id)
         result = _score_pair(conn, a, b, weights, thresholds)
         if result is None:
             continue
