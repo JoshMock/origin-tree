@@ -9,11 +9,18 @@ style question a reviewer might miss.
 
 A fact in the database sits in one of three layers:
 
-- **Source record.** The artifact that carries the evidence. A GEDCOM `INDI` record,
-  a Chronicling America newspaper page, a Find a Grave memorial, a Wikidata claim.
-  Stored in `record` (one row per artifact, keyed by `record_id`, which is a content
-  hash over `source_id` and `record_key`) or identified inline by `source_record_id`
-  on an assertion when the artifact is a line inside a larger file.
+- **Source record.** The artifact that carries the evidence. A Chronicling America
+  newspaper page, a Find a Grave memorial, a Wikidata claim. Stored in `record`
+  (one row per artifact, keyed by `record_id`, which is a content hash over
+  `source_id` and `record_key`), and its URL is the clickable citation.
+- **Source block.** A raw unit *inside* a source file: one GEDCOM level-0 `INDI`
+  or `FAM` block. Stored in `source_record` (one row per block, keyed by a
+  content hash over `source_id` and the block's own pointer) with the block's raw
+  text. Its `record_url` is nullable, because a block on disk has no address. An
+  assertion's `source_record_id` points at one of these rows when the evidence is
+  a unit inside a file rather than an openable artifact. The two tables stay
+  separate so a GEDCOM block never invents a URL and a newspaper page never loses
+  one.
 - **Assertion.** A claim backed by a source record. One row per fact: subject,
   predicate, object, the source that asserted it, the record pointer inside that
   source, the confidence (`asserted`, `inferred`, `conflicting`), the method that

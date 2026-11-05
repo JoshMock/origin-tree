@@ -132,6 +132,33 @@ A source artifact that can hold a mention.
 
 Primary key: `record_id`
 
+### source_record
+
+A raw unit *inside* a source file that an assertion points at — for GEDCOM, one
+level-0 `INDI` or `FAM` block. Deliberately separate from `record`: a `record`
+is an external artifact a reader can open and whose URL is the clickable
+citation, while a `source_record` is the unit a local file asserts from. Keeping
+them apart means a GEDCOM block never has to invent a URL, and a newspaper page
+never loses one. `FAM` blocks get rows even though no relationship assertions
+are derived from them yet; the row exists so a citation has something to join to.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `source_record_id` | TEXT | NOT NULL | Content hash over `(source_id, record_key)` |
+| `source_id` | TEXT | NOT NULL | The source file this block belongs to |
+| `record_kind` | TEXT | NOT NULL | `gedcom_individual` or `gedcom_family` |
+| `record_key` | TEXT | NOT NULL | The file's own pointer, e.g. `@I1@` |
+| `title` | TEXT | NOT NULL | Label as the source states it; defaults to empty |
+| `record_url` | TEXT | nullable | Nullable on purpose: a block inside a file on disk has no address |
+| `record_text` | TEXT | nullable | The block's raw lines, so its content survives without re-parsing |
+
+Primary key: `source_record_id`
+
+`record_url` is nullable because a synthetic `gedcom://` URL would resolve to
+nothing. A source type with a genuine per-unit URL can fill it. The `record`
+table's URL stays NOT NULL: an external artifact without an address is not
+citable.
+
 ### place_identifier
 
 An external identifier hanging off a local place.

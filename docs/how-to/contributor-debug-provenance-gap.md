@@ -59,13 +59,24 @@ the assertion and check whether it sets `source_id` and `source_record_id`.
 ## 4. Fix the adapter
 
 The adapter must set `source_id` (the source manifest's id) and `source_record_id`
-(the pointer into the source: GEDCOM record id, page number, API id) on every
-assertion it writes. The `IngestResult` dataclass
-(`src/genealogy/ingest.py:70-102`) carries the rows; the adapter populates them.
+(the pointer into the source) on every assertion it writes. The `IngestResult`
+dataclass (`src/genealogy/ingest.py:70-102`) carries the rows; the adapter
+populates them.
 
 If the adapter reads from a manifest, the `source_id` is the manifest's `id` field.
-The `source_record_id` is the source's own identifier for the record (a GEDCOM xref,
-a LOC page URL, a Wikidata claim reference URL).
+What `source_record_id` should hold depends on the source kind:
+
+- **A unit inside a local file** (a GEDCOM `INDI`/`FAM` block): the
+  `source_record_id` of the row the adapter wrote to `source_record`, which is a
+  content hash over `(source_id, record_key)`. Do not put the raw xref (`@I1@`) in
+  the column — that string does not resolve to a row.
+- **An external artifact** (a LOC page URL, a Wikidata claim reference URL): the
+  artifact's own identifier, as before.
+
+To confirm a GEDCOM pointer resolves, join it:
+`SELECT a.assertion_id, s.record_key FROM assertion a LEFT JOIN source_record s
+USING (source_record_id) WHERE s.source_record_id IS NULL;` — any row returned is a
+pointer with no source record behind it.
 
 ## 5. Check the insert path
 
