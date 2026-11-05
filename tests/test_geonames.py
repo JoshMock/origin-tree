@@ -25,6 +25,7 @@ from genealogy.geonames import (
     load_manifest,
     resolve_place,
     resolve_places,
+    summarise_skips,
 )
 from genealogy.ingest import insert
 from genealogy.schema import ddl
@@ -59,10 +60,10 @@ def test_normalize_state_handles_abbreviations():
 
 
 def test_parse_place_string_three_parts():
-    """A three-part place string parses into name, admin2, admin1."""
+    """A three-part place string parses into name, admin2_parts, admin1."""
     parsed = _parse_place_string("Wilkesboro, Wilkes, North Carolina, USA")
     assert parsed["name"] == "Wilkesboro"
-    assert parsed["admin2"] == "Wilkes"
+    assert parsed["admin2_parts"] == ["Wilkes"]
     assert parsed["admin1"] == "North Carolina"
     assert parsed["country"] == "USA"
 
@@ -71,7 +72,7 @@ def test_parse_place_string_two_parts():
     """A two-part place string parses into name and admin1."""
     parsed = _parse_place_string("Wilkesboro, North Carolina")
     assert parsed["name"] == "Wilkesboro"
-    assert parsed["admin2"] is None
+    assert parsed["admin2_parts"] == []
     assert parsed["admin1"] == "North Carolina"
 
 
@@ -600,3 +601,87 @@ provenance:
     manifest = load_manifest(manifest_path)
     with pytest.raises(FileNotFoundError, match="cache directory"):
         load_dump(manifest)
+
+
+def test_parse_place_string_recognizes_long_form_country():
+    """'United States of America' is a country tail, not a state name."""
+    parsed = _parse_place_string("Wilkesboro, Wilkes, North Carolina, United States of America")
+    assert parsed["name"] == "Wilkesboro"
+    assert parsed["admin2_parts"] == ["Wilkes"]
+    assert parsed["admin1"] == "North Carolina"
+    assert parsed["country"] == "United States of America"
+    assert parsed["country_code"] == "US"
+
+
+def test_parse_place_string_dedupes_repeated_middle_parts():
+    """GEDCOM repeats the place name as its own county; keep one copy."""
+    parsed = _parse_place_string("Montgomery, Montgomery, Montgomery, Alabama, USA")
+    assert parsed["name"] == "Montgomery"
+    assert parsed["admin2_parts"] == ["Montgomery"]
+    assert parsed["admin1"] == "Alabama"
+
+
+def test_parse_place_string_keeps_distinct_middle_parts():
+    """Distinct middle parts are kept as a list, not glued into one string."""
+    parsed = _parse_place_string("Everett, Everett, Snohomish, Washington, USA")
+    assert parsed["admin2_parts"] == ["Everett", "Snohomish"]
+    assert parsed["admin1"] == "Washington"
+
+
+def test_resolve_any_middle_part_matches_county(fixture_manifest):
+    """When the string names several middle parts, any of them may match the county."""
+    manifest = load_manifest(fixture_manifest)
+    index = load_dump(manifest)
+    row, reason = resolve_place("Wilkesboro, Wilkesboro, Wilkes, North Carolina, USA", index)
+    assert row is not None
+    assert reason is None
+    assert row.name == "Wilkesboro"
+    assert row.geonameid == "4841662"
+
+
+def test_resolve_long_form_country_tail(fixture_manifest):
+    """A long-form country tail resolves the same as 'USA'."""
+    manifest = load_manifest(fixture_manifest)
+    index = load_dump(manifest)
+    row, reason = resolve_place(
+        "Wilkesboro, Wilkes, North Carolina, United States of America", index
+    )
+    assert row is not None
+    assert reason is None
+    assert row.geonameid == "4841662"
+
+
+def test_resolve_non_us_place_says_which_country(fixture_manifest):
+    """A place in a country whose dump is not loaded fails with that reason."""
+    manifest = load_manifest(fixture_manifest)
+    index = load_dump(manifest)
+    row, reason = resolve_place("Amsterdam, Noord-Holland, Nederland", index)
+    assert row is None
+    assert "NL" in reason
+    assert "not found" not in reason
+
+
+def test_summarise_skips_groups_by_cause():
+    """Skipped places are counted by failure category, not printed one by one."""
+    skipped = [
+        {
+            "place_id": "1",
+            "name": "Everett, Washington",
+            "reason": "place 'Everett, Washington' not found in GeoNames",
+        },
+        {
+            "place_id": "2",
+            "name": "Springfield",
+            "reason": "ambiguous place 'Springfield': 2 matches (Springfield (id=1), Springfield (id=2))",
+        },
+        {
+            "place_id": "3",
+            "name": "Amsterdam, Noord-Holland, Nederland",
+            "reason": "place 'Amsterdam, Noord-Holland, Nederland' is in NL, but only the US dump is loaded",
+        },
+        {"place_id": "4", "name": "Nowhere", "reason": "place 'Nowhere' not found in GeoNames"},
+    ]
+    summary = summarise_skips(skipped)
+    assert summary[0] == ("name not found in GeoNames", 2)
+    assert ("ambiguous: more than one candidate", 1) in summary
+    assert ("place is outside the loaded country dump", 1) in summary

@@ -28,6 +28,7 @@ from __future__ import annotations
 import csv
 import io
 import zipfile
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -305,40 +306,77 @@ def _normalize_state(state: str) -> str | None:
     return None
 
 
+#: Country tail -> ISO 3166-1 alpha-2. GEDCOM writes the country in prose while
+#: the bulk dumps are keyed by ISO code, so the tail has to be translated before
+#: it can be used. Long forms matter: "United States of America" is as common as
+#: "USA" in real files and used to be mistaken for a state name.
+_COUNTRY_CODES = {
+    "USA": "US",
+    "US": "US",
+    "UNITED STATES": "US",
+    "UNITED STATES OF AMERICA": "US",
+    "NETHERLANDS": "NL",
+    "NEDERLAND": "NL",
+    "THE NETHERLANDS": "NL",
+}
+
+
 def _parse_place_string(place: str) -> dict:
     """Parse a place string into components.
 
-    Returns a dict with keys: name, admin2, admin1, country.
-    Any component may be None if not present.
+    Returns a dict with keys: name, admin2_parts, admin1, country,
+    country_code. Any component may be None if not present.
 
     Examples:
-    - "Wilkesboro, Wilkes, North Carolina, USA" -> name=Wilkesboro, admin2=Wilkes, admin1=North Carolina
+    - "Wilkesboro, Wilkes, North Carolina, USA" -> name=Wilkesboro, admin2_parts=[Wilkes], admin1=North Carolina
     - "Wilkes County, North Carolina, USA" -> name=Wilkes County, admin1=North Carolina
     - "North Carolina, USA" -> admin1=North Carolina
+    - "Montgomery, Montgomery, Alabama, United States of America" -> name=Montgomery, admin2_parts=[Montgomery], admin1=Alabama
     """
-    parts = [p.strip() for p in place.split(",")]
+    parts = [p.strip() for p in place.split(",") if p.strip()]
     # Remove country if present
     country = None
-    if parts and parts[-1].upper() in ("USA", "UNITED STATES", "US"):
+    country_code = None
+    if parts and parts[-1].upper() in _COUNTRY_CODES:
         country = parts.pop()
+        country_code = _COUNTRY_CODES[country.upper()]
+
+    empty = {
+        "name": None,
+        "admin2_parts": [],
+        "admin1": None,
+        "country": country,
+        "country_code": country_code,
+    }
 
     if not parts:
-        return {"name": None, "admin2": None, "admin1": None, "country": country}
+        return empty
 
     if len(parts) == 1:
         # Just a state or country
-        return {"name": None, "admin2": None, "admin1": parts[0], "country": country}
+        return {**empty, "admin1": parts[0]}
 
     if len(parts) == 2:
         # [name, state] or [county, state]
-        return {"name": parts[0], "admin2": None, "admin1": parts[1], "country": country}
+        return {**empty, "name": parts[0], "admin1": parts[1]}
 
     # 3+ parts: [name, middle..., state]
-    # The last part is the state, the first is the name, middle parts are admin2
+    # The last part is the state, the first is the name. The middle parts are
+    # admin2 names, but GEDCOM routinely repeats the place name as its own
+    # county ("Montgomery, Montgomery, Alabama"), so keep them as a list and
+    # match against any of them instead of gluing them into one string.
     name = parts[0]
     admin1 = parts[-1]
-    admin2 = ", ".join(parts[1:-1]) if len(parts) > 2 else None
-    return {"name": name, "admin2": admin2, "admin1": admin1, "country": country}
+    middle: list[str] = []
+    for part in parts[1:-1]:
+        if not middle or part.lower() != middle[-1].lower():
+            middle.append(part)
+    return {
+        **empty,
+        "name": name,
+        "admin2_parts": middle,
+        "admin1": admin1,
+    }
 
 
 def _is_county_name(name: str) -> bool:
@@ -382,7 +420,17 @@ def resolve_place(
     parsed = _parse_place_string(place_string)
     name = parsed["name"]
     admin1_name = parsed["admin1"]
-    admin2_name = parsed["admin2"]
+    admin2_parts = parsed["admin2_parts"]
+
+    # A place outside the loaded dump cannot be resolved no matter how well it
+    # parses. Say so, rather than reporting "not found" and implying a data gap.
+    parsed_country = parsed["country_code"] or country_code
+    if parsed_country != country_code:
+        return (
+            None,
+            f"place {place_string!r} is in {parsed_country}, but only the "
+            f"{country_code} dump is loaded",
+        )
 
     # Normalize state
     admin1_code = None
@@ -445,10 +493,14 @@ def resolve_place(
             continue
         if admin1_code and row.admin1_code != admin1_code:
             continue
-        # If we have admin2_name, check it
-        if admin2_name:
+        # If the string names a county, at least one of its middle parts must
+        # match the row's county. Any part matching is enough: "Everett,
+        # Everett, Snohomish" repeats the city before naming the county.
+        if admin2_parts:
             admin2_full = index.admin2_names.get((country_code, row.admin1_code, row.admin2_code))
-            if admin2_full and admin2_name.lower() not in admin2_full.lower():
+            if admin2_full and not any(
+                part.lower() in admin2_full.lower() for part in admin2_parts
+            ):
                 continue
         matches.append(row)
 
@@ -461,6 +513,33 @@ def resolve_place(
             f"ambiguous place {place_string!r}: {len(matches)} matches ({', '.join(names)})",
         )
     return None, f"place {place_string!r} not found in GeoNames"
+
+
+def summarise_skips(skipped: list[dict]) -> list[tuple[str, int]]:
+    """Count skipped places by failure category, most frequent first.
+
+    The reason strings name the offending place, so a run over a real file can
+    print hundreds of near-identical lines. Folding each reason into a category
+    makes the failure mix readable: "not found" and "outside the loaded country"
+    call for completely different work.
+    """
+    counts: Counter[str] = Counter()
+    for entry in skipped:
+        reason = entry.get("reason") or ""
+        if "dump is loaded" in reason:
+            category = "place is outside the loaded country dump"
+        elif reason.startswith("ambiguous"):
+            category = "ambiguous: more than one candidate"
+        elif reason.startswith("state "):
+            category = "state name not in GeoNames"
+        elif "not found" in reason:
+            category = "name not found in GeoNames"
+        elif "no name" in reason or "empty" in reason:
+            category = "place string has no usable name"
+        else:
+            category = reason or "unknown"
+        counts[category] += 1
+    return counts.most_common()
 
 
 def places_from_db(conn: duckdb.DuckDBPyConnection) -> list[dict]:

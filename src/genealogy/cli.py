@@ -1002,7 +1002,13 @@ def geonames_cmd(manifest: Path, database: Path, person_id: str | None) -> int:
     When ``person_id`` is given, resolve only the places that person's events name.
     Otherwise, resolve every place in the database.
     """
-    from .geonames import load_dump, load_manifest, places_from_db, resolve_places
+    from .geonames import (
+        load_dump,
+        load_manifest,
+        places_from_db,
+        resolve_places,
+        summarise_skips,
+    )
     from .ingest import insert
 
     if not manifest.exists():
@@ -1047,6 +1053,9 @@ def geonames_cmd(manifest: Path, database: Path, person_id: str | None) -> int:
     scope = f" for person {person_id}" if person_id else ""
     print(f"geonames: resolved {resolved} place(s), skipped {skipped}{scope}")
     if result.skipped:
+        print("  skipped by reason:")
+        for category, count in summarise_skips(result.skipped):
+            print(f"    {count:4d}  {category}")
         for entry in result.skipped:
             print(f"  skipped: {entry['name']!r} - {entry['reason']}")
     return 0
