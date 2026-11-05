@@ -328,37 +328,71 @@ def _load_yaml(path: Path):
         return f"{type(exc).__name__}: {exc}"
 
 
-def collect_sources() -> dict:
-    """Every source manifest, counted by licence status and country."""
+STATE_LICENCE = "licence"
+STATE_ADAPTER = "adapter"
+STATE_ZERO = "zero-config"
+STATE_NEEDS = "needs-adapter"
+STATE_BROKEN = "unreadable"
+
+
+def collect_sources(adapter_manifests: dict[str, str] | None = None) -> dict:
+    """Every source manifest with its working state, counted by licence and country.
+
+    The state answers "what would it take to ingest this source", which is the question a
+    spin-off session starts from: ``adapter`` and ``zero-config`` sources are ingestable
+    today, ``needs-adapter`` sources need code, ``licence`` sources cannot be touched until
+    the terms are settled, and ``unreadable`` manifests are broken.
+    """
+    adapter_manifests = adapter_manifests or {}
     manifests = sorted((ROOT / "sources").rglob("*.yaml"))
     by_licence: dict[str, int] = {}
     by_country: dict[str, int] = {}
-    searchable = []
+    by_state: dict[str, int] = {}
     broken = []
+    catalog = []
     for path in manifests:
+        rel = path.relative_to(ROOT).as_posix()
         data = _load_yaml(path)
         if not isinstance(data, dict) or "id" not in data:
             reason = data if isinstance(data, str) else "no id field"
-            broken.append(f"{path.relative_to(ROOT)} - {reason}")
+            broken.append(f"{rel} - {reason}")
+            by_state[STATE_BROKEN] = by_state.get(STATE_BROKEN, 0) + 1
+            catalog.append(
+                {"id": path.stem, "title": path.stem, "path": rel, "state": STATE_BROKEN}
+            )
             continue
         status = (data.get("licence") or {}).get("status") or "missing"
         by_licence[status] = by_licence.get(status, 0) + 1
         country = path.relative_to(ROOT).parts[1]
         by_country[country] = by_country.get(country, 0) + 1
-        if "search" in data:
-            searchable.append(
-                {
-                    "id": data["id"],
-                    "title": _strip_links(str(data.get("title", ""))),
-                    "licence": status,
-                    "kind": str(data.get("kind", "")),
-                }
-            )
+        search = "search" in data
+        adapter = adapter_manifests.get(rel)
+        if status in {"restricted", "unknown", "missing"}:
+            state = STATE_LICENCE
+        elif adapter:
+            state = STATE_ADAPTER
+        elif search:
+            state = STATE_ZERO
+        else:
+            state = STATE_NEEDS
+        by_state[state] = by_state.get(state, 0) + 1
+        title = _strip_links(str(data.get("title", "")))
+        row = {
+            "id": data["id"],
+            "title": title,
+            "path": rel,
+            "licence": status,
+            "kind": str(data.get("kind", "")),
+            "state": state,
+            "adapter": adapter,
+        }
+        catalog.append(row)
     return {
         "total": len(manifests),
         "by_licence": by_licence,
         "by_country": dict(sorted(by_country.items(), key=lambda kv: -kv[1])),
-        "searchable": searchable,
+        "by_state": by_state,
+        "catalog": catalog,
         "broken": broken,
     }
 
@@ -381,7 +415,12 @@ def collect_adapters() -> list[dict]:
         doc = (ast.get_docstring(tree) or "").strip().split("\n")[0]
         if "adapter:" not in doc.lower():
             continue
-        adapters.append({"module": path.stem, "doc": doc[:120]})
+        # The module's own source names the manifest it is driven by. Reading it here keeps
+        # the adapter-to-manifest link in one place instead of a hand-maintained table.
+        manifests = sorted(
+            set(re.findall(r"sources/[\w./-]+\.yaml", path.read_text(encoding="utf-8")))
+        )
+        adapters.append({"module": path.stem, "doc": doc[:120], "manifests": manifests})
     return adapters
 
 
@@ -451,14 +490,19 @@ def collect_checks(fast: bool) -> dict:
 
 def collect(fast: bool = False) -> dict:
     """Assemble the whole page's data. Nothing here is invented."""
+    adapters = collect_adapters()
+    # manifest path -> module name, built from what the adapter modules say about themselves
+    adapter_manifests = {
+        manifest: adapter["module"] for adapter in adapters for manifest in adapter["manifests"]
+    }
     return {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "repo": str(ROOT),
         "git": collect_git(),
         "plan": collect_plan(),
         "decisions": collect_decisions(),
-        "sources": collect_sources(),
-        "adapters": collect_adapters(),
+        "sources": collect_sources(adapter_manifests),
+        "adapters": adapters,
         "probe": collect_probe(),
         "checks": collect_checks(fast),
     }
@@ -675,18 +719,67 @@ def render(data: dict) -> str:
         cls = "good" if status == "open" else "warn" if status == "restricted" else "bad"
         add(f'<div class="stat"><b>{esc(count)}</b><span>{pill(status, cls)}</span></div>')
     add("</div>")
-    if sources["searchable"]:
-        add('<div class="note" style="margin-top:10px">searchable:</div>')
-        add('<ul class="note">')
-        for item in sources["searchable"]:
-            add(f'<li class="mono">{esc(item["id"])} · {esc(item["licence"])}</li>')
-        add("</ul>")
-    if sources["broken"]:
-        add('<div class="note" style="margin-top:10px">unreadable manifests:</div>')
-        add('<ul class="note">')
-        for item in sources["broken"]:
-            add(f"<li>{esc(item)}</li>")
-        add("</ul>")
+    add('<div class="note" style="margin-top:10px">by ingest state:</div><div class="grid">')
+    for state, count in sorted(sources.get("by_state", {}).items(), key=lambda kv: -kv[1]):
+        cls = (
+            "good"
+            if state in {"adapter", "zero-config"}
+            else "warn"
+            if state == "needs-adapter"
+            else "bad"
+        )
+        add(f'<div class="stat"><b>{esc(count)}</b><span>{pill(state, cls)}</span></div>')
+    add("</div>")
+    add("</div>")
+
+    # Source states: what each source needs before it can be ingested. A spin-off session
+    # starts from one row here, so every row carries the manifest and the adapter module as
+    # links rather than as prose.
+    wiki_index = _github_blob(WIKI_REPO, "genealogy/sources/index.md")
+    add('<h2>Sources and what they need</h2><div class="card">')
+    add(
+        '<div class="note">One row per manifest in the catalog. <b>zero-config</b> and '
+        "<b>adapter</b> sources ingest today; <b>needs-adapter</b> sources need code; "
+        "<b>licence</b> sources cannot be touched until the terms are settled. "
+        + (f'<a href="{esc(wiki_index)}">Source notes in the wiki</a>' if wiki_index else "")
+        + "</div>"
+    )
+    order = [STATE_NEEDS, STATE_ZERO, STATE_ADAPTER, STATE_LICENCE, STATE_BROKEN]
+    catalog = sources.get("catalog") or []
+    for state in order:
+        rows = [r for r in catalog if r.get("state") == state]
+        if not rows:
+            continue
+        cls = (
+            "good"
+            if state in {"adapter", "zero-config"}
+            else "warn"
+            if state == STATE_NEEDS
+            else "bad"
+        )
+        add(f'<div class="note" style="margin-top:12px">{pill(state, cls)} ({len(rows)})</div>')
+        add("<table><tr><th>Source</th><th>Licence</th><th>Manifest</th><th>Adapter</th></tr>")
+        for row in sorted(rows, key=lambda r: str(r.get("title") or r.get("id"))):
+            url = _github_blob(ROOT, row["path"])
+            title = esc(row.get("title") or row.get("id") or row["path"])
+            name = f'<a href="{esc(url)}">{title}</a>' if url else title
+            adapter = row.get("adapter")
+            if adapter:
+                aurl = _github_blob(ROOT, f"src/genealogy/{adapter}.py")
+                cell = (
+                    f'<a class="mono" href="{esc(aurl)}">{esc(adapter)}</a>'
+                    if aurl
+                    else f'<span class="mono">{esc(adapter)}</span>'
+                )
+            else:
+                cell = '<span class="note">-</span>'
+            licence = str(row.get("licence") or "missing")
+            lcls = "good" if licence == "open" else "warn" if licence == "restricted" else "bad"
+            add(
+                f"<tr><td>{name}</td><td>{pill(licence, lcls)}</td>"
+                f'<td class="mono note">{esc(row["path"])}</td><td>{cell}</td></tr>'
+            )
+        add("</table>")
     add("</div>")
 
     add('<h2>Adapters</h2><div class="card"><table><tr><th>Module</th><th>What it does</th></tr>')
