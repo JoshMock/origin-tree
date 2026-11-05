@@ -74,7 +74,10 @@ class IngestResult:
     people: list[dict] = field(default_factory=list)
     names: list[dict] = field(default_factory=list)
     places: list[dict] = field(default_factory=list)
+    #: External artifacts a reader can open (newspaper pages, books). GEDCOM
+    #: blocks are not these — they go in ``source_records`` below.
     records: list[dict] = field(default_factory=list)
+    source_records: list[dict] = field(default_factory=list)
     events: list[dict] = field(default_factory=list)
     participations: list[dict] = field(default_factory=list)
     relationships: list[dict] = field(default_factory=list)
@@ -93,6 +96,7 @@ class IngestResult:
             "names": len(self.names),
             "places": len(self.places),
             "records": len(self.records),
+            "source_records": len(self.source_records),
             "events": len(self.events),
             "participations": len(self.participations),
             "relationships": len(self.relationships),
@@ -118,6 +122,25 @@ def _event_type(node: Node) -> str:
     return EVENT_TAGS.get(node.tag, node.tag)
 
 
+def _source_record_row(record: Node, xref: str, source_id: str, kind: str, title: str) -> dict:
+    """One GEDCOM block as a source record, its pointer and text intact.
+
+    ``record_url`` stays None: a block inside a local file has no address, and a
+    synthetic ``gedcom://`` URL would resolve to nothing. ``record_text`` keeps
+    the block's raw lines so "what did this record contain" is answerable from
+    the database instead of by re-parsing the file.
+    """
+    return {
+        "source_record_id": _hash("source_record", source_id, xref),
+        "source_id": source_id,
+        "record_kind": kind,
+        "record_key": xref,
+        "title": title,
+        "record_url": None,
+        "record_text": record.text,
+    }
+
+
 def _person_events(record: Node) -> list[Node]:
     """Every direct child that describes an event, known tag or not."""
     events = []
@@ -129,7 +152,9 @@ def _person_events(record: Node) -> list[Node]:
     return events
 
 
-def _name_rows(record: Node, person_id: str, source_id: str, result: IngestResult) -> None:
+def _name_rows(
+    record: Node, person_id: str, source_id: str, source_record_id: str, result: IngestResult
+) -> None:
     for name_node in record.all_children("NAME"):
         raw = name_node.value.strip()
         given = name_node.child("GIVN")
@@ -146,13 +171,13 @@ def _name_rows(record: Node, person_id: str, source_id: str, result: IngestResul
         # object_id carries the name text, not a row id: ``person_name`` has no id column, and a
         # claim about a value is closer to the assertion model than a claim about a row.
         result.assertions.append(
-            _assertion(
-                person_id, "has_name", raw, source_id, f"{record.line.xref} INDI", "gedcom_import"
-            )
+            _assertion(person_id, "has_name", raw, source_id, source_record_id, "gedcom_import")
         )
 
 
-def _event_rows(record: Node, person_id: str, source_id: str, result: IngestResult) -> None:
+def _event_rows(
+    record: Node, person_id: str, source_id: str, source_record_id: str, result: IngestResult
+) -> None:
     for event_node in _person_events(record):
         event_type = _event_type(event_node)
         date = event_node.child("DATE")
@@ -183,7 +208,7 @@ def _event_rows(record: Node, person_id: str, source_id: str, result: IngestResu
                 "has_event",
                 event_id,
                 source_id,
-                f"{record.line.xref} INDI",
+                source_record_id,
                 "gedcom_import",
             )
         )
@@ -217,14 +242,30 @@ def _note_skipped(node: Node, result: IngestResult) -> None:
 
 
 def ingest_file(path: str | Path, source_id: str) -> IngestResult:
-    """Read a GEDCOM file and return canonical rows. No database access."""
+    """Read a GEDCOM file and return canonical rows. No database access.
+
+    Every ``INDI`` and ``FAM`` block becomes a ``source_record`` row, so an
+    assertion's pointer resolves to a row that carries the block's text. ``FAM``
+    blocks get a row even though no relationship assertions are derived from
+    them yet: the row is what a later relationship row will point at. Other
+    level-0 tags (``HEAD``, ``TRLR``, ``SUBM``...) are file furniture, not units
+    of evidence, and are not recorded.
+    """
     result = IngestResult()
     for record in records(path):
-        if record.tag != "INDI":
-            _note_skipped(record, result)
-            continue
         _note_skipped(record, result)
-        person_id = _hash("person", source_id, record.line.xref)
+        xref = record.line.xref
+        if record.tag not in ("INDI", "FAM"):
+            continue
+        if not xref:
+            result.skipped.append({"record": record.tag, "reason": "missing xref"})
+            continue
+        kind = "gedcom_individual" if record.tag == "INDI" else "gedcom_family"
+        source_record = _source_record_row(record, xref, source_id, kind, f"{xref} {record.tag}")
+        result.source_records.append(source_record)
+        if record.tag == "FAM":
+            continue
+        person_id = _hash("person", source_id, xref)
         name_node = record.child("NAME")
         canonical = name_node.value.strip() if name_node else "(unnamed)"
         sex = record.child("SEX")
@@ -245,8 +286,8 @@ def ingest_file(path: str | Path, source_id: str) -> IngestResult:
                 else None,
             }
         )
-        _name_rows(record, person_id, source_id, result)
-        _event_rows(record, person_id, source_id, result)
+        _name_rows(record, person_id, source_id, source_record["source_record_id"], result)
+        _event_rows(record, person_id, source_id, source_record["source_record_id"], result)
     return result
 
 
@@ -257,6 +298,7 @@ def insert(conn, result: IngestResult, source_id: str) -> None:
         "person_name": result.names,
         "place": result.places,
         "record": result.records,
+        "source_record": result.source_records,
         "event": result.events,
         "participation": result.participations,
         "relationship": result.relationships,

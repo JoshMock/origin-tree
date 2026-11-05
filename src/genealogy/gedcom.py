@@ -27,6 +27,9 @@ class Line:
     tag: str
     value: str = ""
     xref: str | None = None
+    #: The line exactly as the file wrote it. Kept so a whole record can be
+    #: reconstructed into its source text without re-reading the file.
+    raw: str = ""
 
     @property
     def pointer(self) -> str | None:
@@ -68,6 +71,17 @@ class Node:
         for node in self.children:
             yield from node.walk()
 
+    @property
+    def text(self) -> str:
+        """The record's raw GEDCOM lines, in file order.
+
+        Reconstructed from the parsed tree rather than sliced out of the file,
+        so it survives a change of line endings and always matches the nodes
+        the ingest layer actually read. A record with no children is its own
+        single line.
+        """
+        return "\n".join(node.line.raw for node in self.walk())
+
 
 def _parse_line(number: int, raw: str) -> Line | None:
     text = raw.rstrip("\r\n")
@@ -89,7 +103,7 @@ def _parse_line(number: int, raw: str) -> Line | None:
         value = parts[2] if len(parts) > 2 else ""
     if not tag:
         raise ValueError(f"line {number}: missing tag in {text!r}")
-    return Line(number=number, level=level, tag=tag, value=value, xref=xref)
+    return Line(number=number, level=level, tag=tag, value=value, xref=xref, raw=text)
 
 
 def parse(path: str | Path) -> list[Node]:

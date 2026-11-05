@@ -57,12 +57,14 @@ _CLAIMS_SQL = """
 SELECT a.predicate, a.object_id, a.source_id, a.source_record_id, a.confidence, a.method,
        e.type AS event_type, e.date_start AS event_date, p.name AS place_name,
        r.title AS record_title, r.record_date AS record_date, r.snippet AS record_snippet,
-       r.record_url AS record_url, r.record_kind AS record_kind
+       r.record_url AS record_url, r.record_kind AS record_kind,
+       s.title AS source_record_title
 FROM assertion a
 LEFT JOIN event e ON a.predicate = 'has_event' AND e.event_id = a.object_id
 LEFT JOIN place p ON (a.predicate = 'has_event' AND e.place_id = p.place_id)
                   OR (a.predicate IN ('birthplace', 'deathplace') AND p.place_id = a.object_id)
 LEFT JOIN record r ON a.predicate IN ('mentioned_in', 'buried_at', 'name_lead', 'name_lead_rejected') AND r.record_id = a.object_id
+LEFT JOIN source_record s ON s.source_record_id = a.source_record_id
 WHERE a.subject_id = ?
 ORDER BY a.predicate, e.date_start, a.object_id
 """
@@ -181,7 +183,11 @@ def person_report(conn: duckdb.DuckDBPyConnection, person_id: str) -> str | None
     for claim in claims:
         predicate, _obj, source, record, confidence, method = claim[:6]
         lines.append(f"  {_label(predicate):<12} {_describe_claim(claim)}")
-        pointer = f"{record} " if record else ""
+        # A GEDCOM block's row states the label the file itself used; an
+        # external artifact's pointer is already its URL. Falling back to the
+        # raw pointer keeps a row written before source_record existed readable.
+        pointer_value = (claim[14] if len(claim) > 14 else None) or record
+        pointer = f"{pointer_value} " if pointer_value else ""
         lines.append(f"      source {source} {pointer}({confidence}, {method})".rstrip())
     sources = {c[2] for c in claims}
     lines.append("")

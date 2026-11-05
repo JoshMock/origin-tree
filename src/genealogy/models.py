@@ -216,6 +216,38 @@ class Record(BaseModel):
     record_key: str = Field(description="The source's own identifier; stable join key.")
 
 
+class SourceRecord(BaseModel):
+    """A raw unit inside a source file that an assertion points at.
+
+    Deliberately separate from :class:`Record`. A ``Record`` is an external
+    artifact a reader can open — a newspaper page, a book, an archival
+    description — and its URL is the clickable citation. A ``SourceRecord`` is
+    the unit a *local* file asserts from: one GEDCOM ``INDI`` or ``FAM`` block,
+    identified by the file's own pointer and carrying the block's text. Keeping
+    the two apart means a GEDCOM block never has to invent a URL, while a
+    newspaper page never loses one.
+
+    ``record_url`` is nullable on purpose: a block inside a file on disk has no
+    address, and a synthetic ``gedcom://`` URL would be a link that resolves to
+    nothing. A future source type that does have a per-unit URL can fill it.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_record_id: str = Field(description="Content hash over (source_id, record_key).")
+    source_id: str = Field(description="The source file this block belongs to.")
+    record_kind: str = Field(description="gedcom_individual or gedcom_family.")
+    record_key: str = Field(description="The file's own pointer, e.g. @I1@.")
+    title: str = Field(default="", description="Label as the source states it.")
+    record_url: str | None = Field(
+        default=None, description="Nullable: a block inside a local file has no URL."
+    )
+    record_text: str | None = Field(
+        default=None,
+        description="The block's raw lines, so its content survives without re-parsing.",
+    )
+
+
 class MatchCandidate(BaseModel):
     """A proposed equivalence between two person ids, awaiting a human decision.
 
@@ -339,6 +371,7 @@ TABLES: tuple[tuple[str, type[BaseModel]], ...] = (
     ("person_name", PersonName),
     ("place", Place),
     ("record", Record),
+    ("source_record", SourceRecord),
     ("place_identifier", PlaceIdentifier),
     ("place_link", PlaceLink),
     ("place_candidate", PlaceCandidate),

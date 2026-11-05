@@ -102,7 +102,10 @@ def _citation_markdown(row: tuple) -> str:
         return f"[Hart Island municipal burial record]({url})" if url else f"`{source}`"
     if _is_url(record):
         return f"[record]({record})"
-    pointer = f" `{record}`" if record else ""
+    # A GEDCOM block's row carries the label the file used; prefer it over the
+    # content hash so the citation reads as a person rather than an opaque id.
+    pointer_value = (row[14] if len(row) > 14 else None) or record
+    pointer = f" `{pointer_value}`" if pointer_value else ""
     return f"`{source}`{pointer}"
 
 
@@ -123,7 +126,8 @@ def _citation_html(row: tuple) -> str:
     if _is_url(record):
         href = html.escape(str(record), quote=True)
         return f'<a href="{href}">record</a>'
-    pointer = f" <code>{html.escape(str(record))}</code>" if record else ""
+    pointer_value = (row[14] if len(row) > 14 else None) or record
+    pointer = f" <code>{html.escape(str(pointer_value))}</code>" if pointer_value else ""
     return f"<code>{html.escape(str(source))}</code>{pointer}"
 
 

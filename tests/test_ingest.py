@@ -50,14 +50,41 @@ def test_place_rows_are_deduplicated():
 
 
 def test_every_fact_has_an_assertion_pointing_at_its_record():
+    """The pointer must resolve to a row, not just be a readable string."""
     result = ingest_file(FIXTURE, SOURCE)
     assert result.assertions, "no assertions produced"
+    by_id = {r["source_record_id"]: r for r in result.source_records}
     for assertion in result.assertions:
         assert assertion["source_id"] == SOURCE
-        assert assertion["source_record_id"].endswith("INDI")
+        record = by_id[assertion["source_record_id"]]
+        assert record["source_id"] == SOURCE
+        assert record["record_kind"] == "gedcom_individual"
+        assert record["record_url"] is None
         assert assertion["method"] == "gedcom_import"
         assert assertion["confidence"] == "asserted"
         assert assertion["assertion_id"]
+
+
+def test_family_blocks_become_source_records_too():
+    """FAM blocks get rows even though no relationship assertions exist yet."""
+    result = ingest_file(FIXTURE, SOURCE)
+    families = [r for r in result.source_records if r["record_kind"] == "gedcom_family"]
+    assert families, "FAM blocks were dropped"
+    for family in families:
+        assert family["record_key"].startswith("@F")
+        assert family["record_text"].startswith("0 ")
+        assert "INDI" not in family["record_kind"]
+
+
+def test_source_record_text_keeps_the_whole_block():
+    result = ingest_file(FIXTURE, SOURCE)
+    john = next(r for r in result.source_records if "John /Doe/" in r["record_text"])
+    lines = john["record_text"].split("\n")
+    # The whole block, from its own pointer down to its last child — not just the
+    # top line. A pointer that resolves to one line would lose the evidence.
+    assert lines[0].startswith("0 @")
+    assert "1 NAME John /Doe/" in lines
+    assert len(lines) > 5
 
 
 def test_ids_are_stable_across_runs():
