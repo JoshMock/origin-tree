@@ -63,6 +63,7 @@ PRIMARY_KEYS: dict[str, tuple[str, ...]] = {
     "place": ("place_id",),
     "record": ("record_id",),
     "source_record": ("source_record_id",),
+    "citation": ("citation_id",),
     "event": ("event_id",),
     "participation": ("event_id", "person_id", "role"),
     "relationship": (

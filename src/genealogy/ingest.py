@@ -58,7 +58,10 @@ EVENT_TAGS = {
 }
 
 #: Tags whose value is a pointer to another record rather than text we keep.
-SKIP_TAGS = {"SOUR", "NOTE", "OBJE", "CHAN", "RIN", "_UID"}
+#: ``SOUR`` is deliberately absent: a citation is evidence, so it becomes a
+#: ``citation`` row instead of being dropped. ``NOTE``/``OBJE`` stay skipped for
+#: now - a note is prose and a media link is not yet modelled.
+SKIP_TAGS = {"NOTE", "OBJE", "CHAN", "RIN", "_UID"}
 
 
 def _hash(*parts: object) -> str:
@@ -75,7 +78,7 @@ class IngestResult:
     names: list[dict] = field(default_factory=list)
     places: list[dict] = field(default_factory=list)
     #: External artifacts a reader can open (newspaper pages, books). GEDCOM
-    #: blocks are not these — they go in ``source_records`` below.
+    #: blocks are not these - they go in ``source_records`` below.
     records: list[dict] = field(default_factory=list)
     source_records: list[dict] = field(default_factory=list)
     events: list[dict] = field(default_factory=list)
@@ -86,6 +89,8 @@ class IngestResult:
     # different table; both ride on the result so an adapter never writes tables itself.
     place_identifiers: list[dict] = field(default_factory=list)
     assertions: list[dict] = field(default_factory=list)
+    #: Citation edges: which source block supports which assertion, and where in it.
+    citations: list[dict] = field(default_factory=list)
     skipped_tags: dict[str, int] = field(default_factory=dict)
     skipped: list[dict] = field(default_factory=list)
 
@@ -103,6 +108,7 @@ class IngestResult:
             "identifiers": len(self.identifiers),
             "place_identifiers": len(self.place_identifiers),
             "assertions": len(self.assertions),
+            "citations": len(self.citations),
         }
 
 
@@ -141,6 +147,71 @@ def _source_record_row(record: Node, xref: str, source_id: str, kind: str, title
     }
 
 
+def _sour_title(record: Node, xref: str) -> str:
+    """A SOUR block's label: its ``TITL`` when stated, else its pointer."""
+    title = record.child("TITL")
+    if title and title.value.strip():
+        return title.value.strip()
+    return f"{xref} SOUR"
+
+
+def _citation_row(assertion_id: str, source_record_id: str, sour: Node) -> dict:
+    """One citation edge: this assertion, that source block, and where inside it.
+
+    ``PAGE`` is GEDCOM's pointer into the source and ``QUAY`` its 0-3 quality;
+    both are optional because plenty of files cite a source without either.
+    ``TEXT`` is the quoted excerpt when the file carries one, kept so a report can
+    show the sentence the claim rests on without re-reading the file.
+    """
+    page = sour.child("PAGE")
+    page_value = page.value.strip() if page and page.value.strip() else None
+    quality = sour.child("QUAY")
+    data = sour.child("DATA")
+    text = data.child("TEXT") if data else None
+    text_value = text.value.strip() if text and text.value.strip() else None
+    return {
+        "citation_id": _hash("citation", assertion_id, source_record_id, page_value or ""),
+        "assertion_id": assertion_id,
+        "source_record_id": source_record_id,
+        "page": page_value,
+        "quality": quality.value.strip() if quality and quality.value.strip() else None,
+        "text": text_value,
+    }
+
+
+def _citations_for(
+    node: Node,
+    assertion_ids: list[str],
+    sour_records: dict[str, str],
+    source_id: str,
+    result: IngestResult,
+) -> None:
+    """Attach every ``SOUR`` child of ``node`` to the assertions it produced.
+
+    A ``SOUR`` under an ``INDI``/``FAM`` block cites the whole record; one under a
+    ``NAME`` or event cites just that fact. Either way the pointer names a level-0
+    ``SOUR`` block, whose row already carries the raw title text. A citation with
+    no resolvable pointer (an inline structure) gets its own row keyed by the
+    citation text, so an unusual file loses nothing.
+    """
+    if not assertion_ids:
+        return
+    for sour in node.all_children("SOUR"):
+        pointer = sour.line.pointer
+        source_record_id = sour_records.get(pointer) if pointer else None
+        if source_record_id is None:
+            # Inline citations have no xref, so synthesize one from the content
+            # to avoid collisions when two inline citations exist in the file.
+            inline_xref = f"inline:{_hash(sour.text)}"
+            inline = _source_record_row(
+                sour, inline_xref, source_id, "gedcom_source_inline", "(inline citation)"
+            )
+            result.source_records.append(inline)
+            source_record_id = inline["source_record_id"]
+        for assertion_id in assertion_ids:
+            result.citations.append(_citation_row(assertion_id, source_record_id, sour))
+
+
 def _person_events(record: Node) -> list[Node]:
     """Every direct child that describes an event, known tag or not."""
     events = []
@@ -153,8 +224,15 @@ def _person_events(record: Node) -> list[Node]:
 
 
 def _name_rows(
-    record: Node, person_id: str, source_id: str, source_record_id: str, result: IngestResult
-) -> None:
+    record: Node,
+    person_id: str,
+    source_id: str,
+    source_record_id: str,
+    sour_records: dict[str, str],
+    result: IngestResult,
+) -> list[str]:
+    """Names, each with an assertion, and a citation for any ``SOUR`` on the name."""
+    assertion_ids = []
     for name_node in record.all_children("NAME"):
         raw = name_node.value.strip()
         given = name_node.child("GIVN")
@@ -170,14 +248,25 @@ def _name_rows(
         )
         # object_id carries the name text, not a row id: ``person_name`` has no id column, and a
         # claim about a value is closer to the assertion model than a claim about a row.
-        result.assertions.append(
-            _assertion(person_id, "has_name", raw, source_id, source_record_id, "gedcom_import")
+        assertion = _assertion(
+            person_id, "has_name", raw, source_id, source_record_id, "gedcom_import"
         )
+        result.assertions.append(assertion)
+        assertion_ids.append(assertion["assertion_id"])
+        _citations_for(name_node, [assertion["assertion_id"]], sour_records, source_id, result)
+    return assertion_ids
 
 
 def _event_rows(
-    record: Node, person_id: str, source_id: str, source_record_id: str, result: IngestResult
-) -> None:
+    record: Node,
+    person_id: str,
+    source_id: str,
+    source_record_id: str,
+    sour_records: dict[str, str],
+    result: IngestResult,
+) -> list[str]:
+    """Events, each with an assertion, and a citation for any ``SOUR`` on the event."""
+    assertion_ids = []
     for event_node in _person_events(record):
         event_type = _event_type(event_node)
         date = event_node.child("DATE")
@@ -202,16 +291,18 @@ def _event_rows(
         result.participations.append(
             {"event_id": event_id, "person_id": person_id, "role": "principal"}
         )
-        result.assertions.append(
-            _assertion(
-                person_id,
-                "has_event",
-                event_id,
-                source_id,
-                source_record_id,
-                "gedcom_import",
-            )
+        assertion = _assertion(
+            person_id,
+            "has_event",
+            event_id,
+            source_id,
+            source_record_id,
+            "gedcom_import",
         )
+        result.assertions.append(assertion)
+        assertion_ids.append(assertion["assertion_id"])
+        _citations_for(event_node, [assertion["assertion_id"]], sour_records, source_id, result)
+    return assertion_ids
 
 
 def _assertion(
@@ -252,11 +343,29 @@ def ingest_file(path: str | Path, source_id: str) -> IngestResult:
     of evidence, and are not recorded.
     """
     result = IngestResult()
-    for record in records(path):
+    all_records = records(path)
+
+    # First pass: level-0 ``SOUR`` blocks become rows so that a pointer from a
+    # citation resolves to real text. A ``SOUR`` block without an xref cannot be
+    # pointed at, so it is not recorded.
+    sour_records: dict[str, str] = {}
+    for record in all_records:
         _note_skipped(record, result)
+        if record.tag != "SOUR":
+            continue
         xref = record.line.xref
+        if not xref:
+            continue
+        title = _sour_title(record, xref)
+        source_record = _source_record_row(record, xref, source_id, "gedcom_source", title)
+        result.source_records.append(source_record)
+        sour_records[xref] = source_record["source_record_id"]
+
+    # Second pass: ``INDI`` and ``FAM`` blocks, with their citations attached.
+    for record in all_records:
         if record.tag not in ("INDI", "FAM"):
             continue
+        xref = record.line.xref
         if not xref:
             result.skipped.append({"record": record.tag, "reason": "missing xref"})
             continue
@@ -286,8 +395,12 @@ def ingest_file(path: str | Path, source_id: str) -> IngestResult:
                 else None,
             }
         )
-        _name_rows(record, person_id, source_id, source_record["source_record_id"], result)
-        _event_rows(record, person_id, source_id, source_record["source_record_id"], result)
+        _name_rows(
+            record, person_id, source_id, source_record["source_record_id"], sour_records, result
+        )
+        _event_rows(
+            record, person_id, source_id, source_record["source_record_id"], sour_records, result
+        )
     return result
 
 
@@ -305,6 +418,7 @@ def insert(conn, result: IngestResult, source_id: str) -> None:
         "person_identifier": result.identifiers,
         "place_identifier": result.place_identifiers,
         "assertion": result.assertions,
+        "citation": result.citations,
     }
     for table, rows in tables.items():
         for row in rows:

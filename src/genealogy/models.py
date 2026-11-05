@@ -220,8 +220,8 @@ class SourceRecord(BaseModel):
     """A raw unit inside a source file that an assertion points at.
 
     Deliberately separate from :class:`Record`. A ``Record`` is an external
-    artifact a reader can open — a newspaper page, a book, an archival
-    description — and its URL is the clickable citation. A ``SourceRecord`` is
+    artifact a reader can open - a newspaper page, a book, an archival
+    description - and its URL is the clickable citation. A ``SourceRecord`` is
     the unit a *local* file asserts from: one GEDCOM ``INDI`` or ``FAM`` block,
     identified by the file's own pointer and carrying the block's text. Keeping
     the two apart means a GEDCOM block never has to invent a URL, while a
@@ -245,6 +245,35 @@ class SourceRecord(BaseModel):
     record_text: str | None = Field(
         default=None,
         description="The block's raw lines, so its content survives without re-parsing.",
+    )
+
+
+class Citation(BaseModel):
+    """One citation edge: an assertion, the source block it came from, and where in it.
+
+    A citation is a *relationship*, not a property of an assertion. That is why it
+    is its own table: the same claim ("born 1 Jan 1900") can be asserted once and
+    cited by several records - a census, a death certificate, a family bible - and
+    a column on ``assertion`` would silently keep only one of them.
+
+    ``source_record_id`` points at the level-0 ``SOUR`` block the file referenced,
+    whose row carries the raw ``TITL``/``AUTH``/``PUBL`` text. ``page`` and
+    ``quality`` are GEDCOM's ``PAGE`` and ``QUAY``; ``text`` is the quoted
+    ``DATA``/``TEXT`` excerpt when the file provides one. All three are optional:
+    a file may cite a source without saying which page, and many do.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    citation_id: str = Field(
+        description="Content hash over (assertion_id, source_record_id, page)."
+    )
+    assertion_id: str = Field(description="The claim being cited.")
+    source_record_id: str = Field(description="The SOUR block row this citation points at.")
+    page: str | None = Field(default=None, description="GEDCOM PAGE: where in the source.")
+    quality: str | None = Field(default=None, description="GEDCOM QUAY: 0-3 as the file states it.")
+    text: str | None = Field(
+        default=None, description="Quoted excerpt from DATA/TEXT, when present."
     )
 
 
@@ -372,6 +401,7 @@ TABLES: tuple[tuple[str, type[BaseModel]], ...] = (
     ("place", Place),
     ("record", Record),
     ("source_record", SourceRecord),
+    ("citation", Citation),
     ("place_identifier", PlaceIdentifier),
     ("place_link", PlaceLink),
     ("place_candidate", PlaceCandidate),

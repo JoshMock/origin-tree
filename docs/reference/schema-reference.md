@@ -159,6 +159,33 @@ nothing. A source type with a genuine per-unit URL can fill it. The `record`
 table's URL stays NOT NULL: an external artifact without an address is not
 citable.
 
+### citation
+
+One edge between a claim and the source block that supports it. A citation is a
+relationship, not a column on `assertion`: the same claim ("born 12 Jan 1820")
+can be cited by a census, a family bible and a death certificate, and a single
+column would silently keep only one of them. `source_record_id` points at the
+level-0 `SOUR` block the file referenced, whose row carries the raw
+`TITL`/`AUTH`/`PUBL` text. `page`, `quality` and `text` are GEDCOM's `PAGE`,
+`QUAY` and quoted `DATA`/`TEXT`; all three are optional because a file may cite
+a source without saying which page.
+
+| Column | Type | Nullable | Description |
+|--------|------|----------|-------------|
+| `citation_id` | TEXT | NOT NULL | Content hash over `(assertion_id, source_record_id, page)` |
+| `assertion_id` | TEXT | NOT NULL | The claim being cited |
+| `source_record_id` | TEXT | NOT NULL | The `SOUR` block row this citation points at |
+| `page` | TEXT | nullable | GEDCOM `PAGE`: where in the source |
+| `quality` | TEXT | nullable | GEDCOM `QUAY`: 0-3 as the file states it |
+| `text` | TEXT | nullable | Quoted excerpt from `DATA`/`TEXT`, when present |
+
+Primary key: `citation_id`
+
+`record_kind` for a `SOUR` block row is `gedcom_source`; an inline citation that
+names no pointer gets its own `gedcom_source_inline` row so an unusual file loses
+nothing. A `citation` row always resolves to both an `assertion` and a
+`source_record`.
+
 ### place_identifier
 
 An external identifier hanging off a local place.

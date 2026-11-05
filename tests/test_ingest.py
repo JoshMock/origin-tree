@@ -1,4 +1,4 @@
-"""GEDCOM → canonical rows: the assertion-per-fact rule and the custom-event trap."""
+"""GEDCOM -> canonical rows: the assertion-per-fact rule and the custom-event trap."""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def test_source_record_text_keeps_the_whole_block():
     result = ingest_file(FIXTURE, SOURCE)
     john = next(r for r in result.source_records if "John /Doe/" in r["record_text"])
     lines = john["record_text"].split("\n")
-    # The whole block, from its own pointer down to its last child — not just the
+    # The whole block, from its own pointer down to its last child - not just the
     # top line. A pointer that resolves to one line would lose the evidence.
     assert lines[0].startswith("0 @")
     assert "1 NAME John /Doe/" in lines
@@ -118,3 +118,51 @@ def test_rows_insert_into_the_canonical_schema():
 def test_families_do_not_become_people():
     result = ingest_file(FIXTURE, SOURCE)
     assert all(p["canonical_name"] != "@F1@" for p in result.people)
+
+
+CITATION_FIXTURE = Path(__file__).parent / "fixtures" / "citations.ged"
+
+
+def test_sour_blocks_become_source_records():
+    """A level-0 SOUR block is a unit of evidence and gets its own row."""
+    result = ingest_file(CITATION_FIXTURE, "citations-fixture")
+    sources = [s for s in result.source_records if s["record_kind"] == "gedcom_source"]
+    titles = {s["title"] for s in sources}
+    assert titles == {"1850 United States Federal Census", "Waugh Family Bible"}
+    # a block inside a local file has no address to click
+    assert all(s["record_url"] is None for s in sources)
+
+
+def test_citation_links_assertion_to_source_block():
+    """The citation edge carries the pointer, page, quality and quoted text."""
+    result = ingest_file(CITATION_FIXTURE, "citations-fixture")
+    assert len(result.citations) == 2
+    by_page = {c["page"]: c for c in result.citations}
+    census = by_page["Roll 123, page 45, dwelling 12"]
+    assert census["quality"] == "3"
+    bible = next(c for c in result.citations if c["page"] is None)
+    assert "eighteen hundred and twenty" in bible["text"]
+    # every citation resolves to a source_record row and an assertion row
+    source_ids = {s["source_record_id"] for s in result.source_records}
+    assertion_ids = {a["assertion_id"] for a in result.assertions}
+    for citation in result.citations:
+        assert citation["source_record_id"] in source_ids
+        assert citation["assertion_id"] in assertion_ids
+
+
+def test_citations_insert_into_the_canonical_schema():
+    result = ingest_file(CITATION_FIXTURE, "citations-fixture")
+    conn = duckdb.connect(":memory:")
+    try:
+        conn.execute(ddl())
+        insert(conn, result, "citations-fixture")
+        rows = conn.execute('SELECT count(*) FROM "citation"').fetchone()[0]
+        joined = conn.execute(
+            'SELECT count(*) FROM "citation" c '
+            'JOIN "source_record" s ON s.source_record_id = c.source_record_id '
+            'JOIN "assertion" a ON a.assertion_id = c.assertion_id'
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    assert rows == 2
+    assert joined == 2

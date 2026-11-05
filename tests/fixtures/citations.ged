@@ -1,0 +1,34 @@
+0 HEAD
+1 SOUR TestExporter
+2 VERS 1.0
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @S1@ SOUR
+1 TITL 1850 United States Federal Census
+1 AUTH Bureau of the Census
+1 PUBL Washington, D.C.
+0 @S2@ SOUR
+1 TITL Waugh Family Bible
+0 @I1@ INDI
+1 NAME John /Waugh/
+2 GIVN John
+2 SURN Waugh
+1 SEX M
+1 BIRT
+2 DATE 12 JAN 1820
+2 PLAC Ohio, USA
+3 SOUR @S2@
+2 SOUR @S2@
+4 DATA
+5 TEXT "born the twelfth of January, eighteen hundred and twenty"
+1 RESI
+2 DATE 1850
+2 PLAC Ohio, USA
+2 SOUR @S1@
+3 PAGE Roll 123, page 45, dwelling 12
+3 QUAY 3
+0 @F1@ FAM
+1 HUSB @I1@
+0 TRLR
