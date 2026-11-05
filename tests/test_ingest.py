@@ -17,7 +17,16 @@ def test_every_individual_becomes_a_person():
     result = ingest_file(FIXTURE, SOURCE)
     assert len(result.people) == 2
     names = {p["canonical_name"] for p in result.people}
-    assert names == {"John /Doe/", "Jane /Doe/"}
+    assert names == {"John Doe", "Jane Doe"}
+
+
+def test_canonical_name_drops_gedcom_surname_slashes():
+    """The display name is readable; the raw slashed form survives as the evidence."""
+    result = ingest_file(FIXTURE, SOURCE)
+    for person in result.people:
+        assert "/" not in person["canonical_name"]
+    raw_names = {n["name"] for n in result.names}
+    assert raw_names == {"John /Doe/", "Jane /Doe/"}
 
 
 def test_name_parts_are_parsed():

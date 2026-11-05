@@ -1,4 +1,4 @@
-# William Pitt /Waugh/
+# William Pitt Waugh
 
 person_id `6b2d288711e6ac23`
 

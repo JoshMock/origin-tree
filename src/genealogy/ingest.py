@@ -147,6 +147,16 @@ def _source_record_row(record: Node, xref: str, source_id: str, kind: str, title
     }
 
 
+def _canonical_name(raw: str) -> str:
+    """A display form of a GEDCOM ``NAME`` value: delimiters out, spacing collapsed.
+
+    GEDCOM marks the surname boundary with slashes - ``Joshua Thomas /Mock/`` - and that
+    markup is evidence, not part of the name. The raw value stays in ``person_name.name``;
+    this is only the human-readable form stored in ``person.canonical_name``.
+    """
+    return " ".join(raw.replace("/", " ").split())
+
+
 def _sour_title(record: Node, xref: str) -> str:
     """A SOUR block's label: its ``TITL`` when stated, else its pointer."""
     title = record.child("TITL")
@@ -376,7 +386,7 @@ def ingest_file(path: str | Path, source_id: str) -> IngestResult:
             continue
         person_id = _hash("person", source_id, xref)
         name_node = record.child("NAME")
-        canonical = name_node.value.strip() if name_node else "(unnamed)"
+        canonical = _canonical_name(name_node.value) if name_node else "(unnamed)"
         sex = record.child("SEX")
         birth = next((e for e in _person_events(record) if _event_type(e) == "Birth"), None)
         death = next((e for e in _person_events(record) if _event_type(e) == "Death"), None)
