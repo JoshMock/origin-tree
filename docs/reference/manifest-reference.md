@@ -89,6 +89,7 @@ The `schema` block maps the source's fields to canonical tables. It varies by so
 | `mention_predicate` | string | The predicate the adapter emits for a mention |
 | `confidence` | string | Confidence level: `asserted`, `inferred`, `conflicting` |
 | `method` | string | Method name for assertions |
+| `tiers` | list | An ordered fallback ladder: `{name, method, confidence}` per tier, strictest first. The adapter stops at the first rung that yields exactly one candidate and writes that rung's `method` and `confidence` on the assertion, so a fallback match never looks like an exact one. A rung that would drop a part of the place string that resolved is not run at all. `name` is a matching strategy the adapter implements. Declaring no `tiers` keeps the single exact-match behaviour |
 | `mentions_heading` | string | Heading the report uses for mentions |
 | `post_filter` | mapping | Post-processing filter rules |
 | `identifier_scheme` | string | Scheme for external identifiers |

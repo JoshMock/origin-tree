@@ -1005,6 +1005,7 @@ def geonames_cmd(manifest: Path, database: Path, person_id: str | None) -> int:
     from .geonames import (
         load_dump,
         load_manifest,
+        manifest_tiers,
         places_from_db,
         resolve_places,
         summarise_skips,
@@ -1052,6 +1053,18 @@ def geonames_cmd(manifest: Path, database: Path, person_id: str | None) -> int:
     skipped = len(result.skipped)
     scope = f" for person {person_id}" if person_id else ""
     print(f"geonames: resolved {resolved} place(s), skipped {skipped}{scope}")
+    if result.assertions:
+        # Which tier matched is the point of the ladder: a hit count that rose
+        # because the bare name answered is a different result from one that rose
+        # at the exact match, and the totals alone cannot tell the two apart.
+        labels = {tier["method"]: tier["name"] for tier in manifest_tiers(manifest_data)}
+        counts: dict[str, int] = {}
+        for assertion in result.assertions:
+            tier_name = labels.get(assertion["method"], assertion["method"])
+            counts[tier_name] = counts.get(tier_name, 0) + 1
+        print("  resolved by tier:")
+        for tier_name, count in sorted(counts.items(), key=lambda item: (-item[1], item[0])):
+            print(f"    {count:4d}  {tier_name}")
     if result.skipped:
         print("  skipped by reason:")
         for category, count in summarise_skips(result.skipped):

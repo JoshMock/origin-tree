@@ -15,14 +15,18 @@ from pathlib import Path
 
 import duckdb
 import pytest
+import yaml
 
 from genealogy.geonames import (
+    DEFAULT_TIER,
     _is_county_name,
     _normalize_state,
     _parse_place_string,
     _strip_county_suffix,
+    _tier_applies,
     load_dump,
     load_manifest,
+    manifest_tiers,
     resolve_place,
     resolve_places,
     summarise_skips,
@@ -365,12 +369,27 @@ def fixture_dump(tmp_path):
     return _make_fixture_dump(tmp_path)
 
 
-@pytest.fixture
-def fixture_manifest(tmp_path, fixture_dump):
-    """Create a manifest pointing at the fixture dump."""
-    manifest_path = tmp_path / "geonames.yaml"
-    manifest_path.write_text(
-        f"""id: geonames
+#: The four tiers the shipped manifest declares, as a fixture manifest block. Kept
+#: next to the fixture so the tests exercise the same ladder, not a simplified one.
+TIER_LADDER = """  tiers:
+    - name: name_admin1_admin2
+      method: geonames_place_resolution
+      confidence: asserted
+    - name: name_admin1
+      method: geonames_place_resolution_no_admin2
+      confidence: inferred
+    - name: name_admin2
+      method: geonames_place_resolution_no_admin1
+      confidence: inferred
+    - name: name_only
+      method: geonames_place_resolution_name_only
+      confidence: inferred
+"""
+
+
+def _manifest_text(cache_dir: Path, ladder: str = "") -> str:
+    """A fixture manifest pointing at the fixture dump, with an optional tier ladder."""
+    return f"""id: geonames
 title: GeoNames
 kind: source
 provider: GeoNames
@@ -384,7 +403,7 @@ acquisition:
     admin1_file: admin1CodesASCII.txt
     admin2_file: admin2Codes.txt
     feature_classes: [P, A]
-  cache_dir: {fixture_dump}
+  cache_dir: {cache_dir}
   auth: none
   size_estimate: test fixture
   refresh: daily
@@ -400,16 +419,27 @@ licence:
 schema:
   entity: []
   coordinate_predicate: has_coordinate
-  confidence: asserted
-  method: geonames_place_resolution
-joins: []
+{ladder}joins: []
 provenance:
   required: true
   record_pointer: GeoNames URL
   record_url_template: "https://www.geonames.org/{{geonames_id}}"
-""",
-        encoding="utf-8",
-    )
+"""
+
+
+@pytest.fixture
+def fixture_manifest(tmp_path, fixture_dump):
+    """Create a manifest pointing at the fixture dump, declaring no ladder."""
+    manifest_path = tmp_path / "geonames.yaml"
+    manifest_path.write_text(_manifest_text(fixture_dump), encoding="utf-8")
+    return manifest_path
+
+
+@pytest.fixture
+def tiered_manifest(tmp_path, fixture_dump):
+    """The same dump, with the four-tier ladder the shipped manifest declares."""
+    manifest_path = tmp_path / "geonames-tiered.yaml"
+    manifest_path.write_text(_manifest_text(fixture_dump, TIER_LADDER), encoding="utf-8")
     return manifest_path
 
 
@@ -429,20 +459,30 @@ def test_resolve_three_part_match(fixture_manifest):
     """A clean three-part match (town, county, state) resolves to one row."""
     manifest = load_manifest(fixture_manifest)
     index = load_dump(manifest)
-    row, reason = resolve_place("Wilkesboro, Wilkes, North Carolina, USA", index)
+    row, reason, tier = resolve_place("Wilkesboro, Wilkes, North Carolina, USA", index)
     assert row is not None
     assert reason is None
     assert row.name == "Wilkesboro"
     assert row.geonameid == "4841662"
     assert row.latitude == 36.14653
     assert row.longitude == -81.1598
+    # With no ladder supplied, the exact match is the only tier there is.
+    assert tier is not None
+    assert tier["name"] == "name_admin1_admin2"
+
+
+def test_default_tier_is_the_exact_match():
+    """The fallback label is the exact-match one, so a caller sees no fallback ran."""
+    assert DEFAULT_TIER["name"] == "name_admin1_admin2"
+    assert DEFAULT_TIER["confidence"] == "asserted"
+    assert DEFAULT_TIER["method"] == "geonames_place_resolution"
 
 
 def test_resolve_two_part_match(fixture_manifest):
     """A two-part match (town, state) resolves when unambiguous."""
     manifest = load_manifest(fixture_manifest)
     index = load_dump(manifest)
-    row, reason = resolve_place("Alexandria, Virginia, USA", index)
+    row, reason, _tier = resolve_place("Alexandria, Virginia, USA", index)
     assert row is not None
     assert reason is None
     assert row.name == "Alexandria"
@@ -453,7 +493,7 @@ def test_resolve_county_match(fixture_manifest):
     """A county name (ending with 'County') matches an ADM2 row."""
     manifest = load_manifest(fixture_manifest)
     index = load_dump(manifest)
-    row, reason = resolve_place("Wilkes County, North Carolina, USA", index)
+    row, reason, _tier = resolve_place("Wilkes County, North Carolina, USA", index)
     assert row is not None
     assert reason is None
     assert row.name == "Wilkes"
@@ -466,7 +506,7 @@ def test_resolve_state_match(fixture_manifest):
     """A state-only place string matches an ADM1 row."""
     manifest = load_manifest(fixture_manifest)
     index = load_dump(manifest)
-    row, reason = resolve_place("North Carolina, USA", index)
+    row, reason, _tier = resolve_place("North Carolina, USA", index)
     assert row is not None
     assert reason is None
     assert row.name == "North Carolina"
@@ -478,7 +518,7 @@ def test_resolve_ambiguous_refuses(fixture_manifest):
     """An ambiguous name (two Springfields) must not resolve."""
     manifest = load_manifest(fixture_manifest)
     index = load_dump(manifest)
-    row, reason = resolve_place("Springfield", index)
+    row, reason, _tier = resolve_place("Springfield", index)
     assert row is None
     assert reason is not None
     assert "ambiguous" in reason.lower()
@@ -488,7 +528,7 @@ def test_resolve_absent_place(fixture_manifest):
     """A place not in the dump returns None with a reason."""
     manifest = load_manifest(fixture_manifest)
     index = load_dump(manifest)
-    row, reason = resolve_place("Nowhere, Oklahoma, USA", index)
+    row, reason, _tier = resolve_place("Nowhere, Oklahoma, USA", index)
     assert row is None
     assert reason is not None
     assert "not found" in reason.lower()
@@ -632,7 +672,7 @@ def test_resolve_any_middle_part_matches_county(fixture_manifest):
     """When the string names several middle parts, any of them may match the county."""
     manifest = load_manifest(fixture_manifest)
     index = load_dump(manifest)
-    row, reason = resolve_place("Wilkesboro, Wilkesboro, Wilkes, North Carolina, USA", index)
+    row, reason, _tier = resolve_place("Wilkesboro, Wilkesboro, Wilkes, North Carolina, USA", index)
     assert row is not None
     assert reason is None
     assert row.name == "Wilkesboro"
@@ -643,7 +683,7 @@ def test_resolve_long_form_country_tail(fixture_manifest):
     """A long-form country tail resolves the same as 'USA'."""
     manifest = load_manifest(fixture_manifest)
     index = load_dump(manifest)
-    row, reason = resolve_place(
+    row, reason, _tier = resolve_place(
         "Wilkesboro, Wilkes, North Carolina, United States of America", index
     )
     assert row is not None
@@ -655,7 +695,7 @@ def test_resolve_non_us_place_says_which_country(fixture_manifest):
     """A place in a country whose dump is not loaded fails with that reason."""
     manifest = load_manifest(fixture_manifest)
     index = load_dump(manifest)
-    row, reason = resolve_place("Amsterdam, Noord-Holland, Nederland", index)
+    row, reason, _tier = resolve_place("Amsterdam, Noord-Holland, Nederland", index)
     assert row is None
     assert "NL" in reason
     assert "not found" not in reason
@@ -685,3 +725,172 @@ def test_summarise_skips_groups_by_cause():
     assert summary[0] == ("name not found in GeoNames", 2)
     assert ("ambiguous: more than one candidate", 1) in summary
     assert ("place is outside the loaded country dump", 1) in summary
+
+
+SHIPPED_MANIFEST = (
+    Path(__file__).parent.parent / "sources" / "global" / "geospatial" / "geonames.yaml"
+)
+
+
+def test_shipped_manifest_declares_the_approved_ladder():
+    """The shipped ladder is the four approved tiers, in order, each labelled."""
+    tiers = manifest_tiers(load_manifest(SHIPPED_MANIFEST))
+    assert [tier["name"] for tier in tiers] == [
+        "name_admin1_admin2",
+        "name_admin1",
+        "name_admin2",
+        "name_only",
+    ]
+    # The exact match keeps its old label and the strongest confidence; every
+    # fallback is labelled apart from it and marked weaker.
+    assert tiers[0]["method"] == "geonames_place_resolution"
+    assert tiers[0]["confidence"] == "asserted"
+    assert all(tier["confidence"] == "inferred" for tier in tiers[1:])
+    assert len({tier["method"] for tier in tiers}) == len(tiers)
+
+
+def test_manifest_without_tiers_keeps_the_exact_match_only(tmp_path):
+    """A manifest that declares no ladder resolves exactly as it did before."""
+    bare = _manifest_text(tmp_path / "geonames")
+    tiers = manifest_tiers(yaml.safe_load(bare))
+    assert [tier["name"] for tier in tiers] == [DEFAULT_TIER["name"]]
+    assert tiers[0]["confidence"] == "asserted"
+
+
+def test_manifest_tiers_refuse_an_unknown_tier_name():
+    """A tier the adapter does not implement fails loudly, not silently."""
+    manifest = {"schema": {"tiers": [{"name": "guess", "method": "m", "confidence": "inferred"}]}}
+    with pytest.raises(ValueError, match="guess"):
+        manifest_tiers(manifest)
+
+
+def test_manifest_tiers_refuse_a_repeated_tier():
+    """Declaring one tier twice is a mistake, not a second chance at it."""
+    manifest = {
+        "schema": {
+            "tiers": [
+                {"name": "name_only", "method": "m", "confidence": "inferred"},
+                {"name": "name_only", "method": "m2", "confidence": "inferred"},
+            ]
+        }
+    }
+    with pytest.raises(ValueError, match="twice"):
+        manifest_tiers(manifest)
+
+
+def test_manifest_tiers_require_a_label_per_tier():
+    """Every tier must say what it is called, or a fallback could look exact."""
+    manifest = {"schema": {"tiers": [{"name": "name_only", "method": "m"}]}}
+    with pytest.raises(ValueError, match="confidence"):
+        manifest_tiers(manifest)
+
+
+def test_ladder_leaves_the_exact_match_at_the_strictest_tier(tiered_manifest):
+    """A string that matches fully is recorded at tier 1, not as a fallback."""
+    manifest = load_manifest(tiered_manifest)
+    index = load_dump(manifest)
+    row, reason, tier = resolve_place(
+        "Wilkesboro, Wilkes, North Carolina, USA", index, manifest_tiers(manifest)
+    )
+    assert row is not None
+    assert reason is None
+    assert tier is not None
+    assert tier["name"] == "name_admin1_admin2"
+    assert tier["confidence"] == "asserted"
+
+
+def test_tier_two_matches_on_the_state_when_the_county_does_not(tiered_manifest):
+    """The county in the string can be absent from the dump; the state still stands."""
+    manifest = load_manifest(tiered_manifest)
+    index = load_dump(manifest)
+    row, reason, tier = resolve_place(
+        "Yuma, Somewhere, Tennessee, USA", index, manifest_tiers(manifest)
+    )
+    assert row is not None
+    assert reason is None
+    assert row.name == "Yuma"
+    assert tier is not None
+    assert tier["name"] == "name_admin1"
+    assert tier["confidence"] == "inferred"
+
+
+def test_state_dropping_rungs_are_refused_when_the_state_resolved(tiered_manifest):
+    """The ladder will not drop a state it can check the string against.
+
+    This is the shape of both wrong matches the ladder produced on a real file: a
+    place in Tennessee was the only "Yuma" once the named state was dropped. It is
+    refused instead, and the reason says which rungs were not run.
+    """
+    manifest = load_manifest(tiered_manifest)
+    index = load_dump(manifest)
+    row, reason, tier = resolve_place(
+        "Yuma, Henderson, Pennsylvania, USA", index, manifest_tiers(manifest)
+    )
+    assert row is None
+    assert tier is None
+    assert reason is not None
+    assert "not found in GeoNames" in reason
+    assert "name_admin2, name_only" in reason
+
+
+def test_unqualified_name_is_already_the_strict_lookup(tiered_manifest):
+    """Rung 4 recovers nothing a bare name does not already get from rung 1.
+
+    "Heustess St" in the proposal is a name with no state and no county, and with no
+    constraints to apply the strict rule IS the name-only lookup. So the rung is
+    inert here, and an ambiguous bare name stays refused rather than being guessed.
+    """
+    manifest = load_manifest(tiered_manifest)
+    index = load_dump(manifest)
+    row, _reason, tier = resolve_place("Yuma", index, manifest_tiers(manifest))
+    assert row is not None
+    assert tier is not None
+    assert tier["name"] == "name_admin1_admin2"
+    ambiguous, _reason, tier = resolve_place("Springfield", index, manifest_tiers(manifest))
+    assert ambiguous is None
+    assert tier is None
+
+
+def test_tier_applies_refuses_every_rung_that_would_contradict_the_string():
+    """The guard, one line per rung, including the rung that needs a county."""
+    assert _tier_applies("name_admin1_admin2", state_resolved=True, county_stated=True)
+    assert _tier_applies("name_admin1", state_resolved=True, county_stated=True)
+    assert not _tier_applies("name_admin1", state_resolved=False, county_stated=True)
+    assert _tier_applies("name_admin2", state_resolved=False, county_stated=True)
+    assert not _tier_applies("name_admin2", state_resolved=True, county_stated=True)
+    assert not _tier_applies("name_admin2", state_resolved=False, county_stated=False)
+    assert _tier_applies("name_only", state_resolved=False, county_stated=False)
+    assert not _tier_applies("name_only", state_resolved=True, county_stated=False)
+    assert not _tier_applies("name_only", state_resolved=False, county_stated=True)
+
+
+def test_ladder_still_refuses_when_no_tier_is_unique(tiered_manifest):
+    """A name that is ambiguous at every tier resolves to nothing, with a reason."""
+    manifest = load_manifest(tiered_manifest)
+    index = load_dump(manifest)
+    row, reason, tier = resolve_place("Springfield", index, manifest_tiers(manifest))
+    assert row is None
+    assert tier is None
+    assert reason is not None
+    assert "ambiguous" in reason.lower()
+    assert "no tier returned exactly one" in reason
+
+
+def test_resolve_places_labels_each_assertion_with_the_tier_that_matched(tiered_manifest):
+    """The assertion carries the tier's method and confidence, so a report can tell."""
+    manifest = load_manifest(tiered_manifest)
+    index = load_dump(manifest)
+    places = [
+        {"place_id": "p1", "name": "Wilkesboro, Wilkes, North Carolina, USA"},
+        {"place_id": "p2", "name": "Yuma, Somewhere, Tennessee, USA"},
+        {"place_id": "p3", "name": "Springfield"},
+    ]
+    result = resolve_places(places, index, manifest)
+    assert len(result.assertions) == 2
+    assert len(result.skipped) == 1
+    exact, fallback = result.assertions
+    assert exact["method"] == "geonames_place_resolution"
+    assert exact["confidence"] == "asserted"
+    assert fallback["method"] == "geonames_place_resolution_no_admin2"
+    assert fallback["confidence"] == "inferred"
+    assert exact["method"] != fallback["method"]

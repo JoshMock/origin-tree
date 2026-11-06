@@ -13,8 +13,11 @@
 # Matching rules (the adapter refuses to guess when candidates disagree):
 # - Parse the place string into parts: town, county, state, country
 # - Normalize: lowercase, strip "USA"/"United States", expand state abbreviations
-# - Look up by (name, admin1_code, admin2_code) when all are available
-# - If multiple matches at the same specificity, record nothing and report the ambiguity
+# - Walk the tier ladder in `schema.tiers` below, strictest first, and stop at the
+#   first tier that yields exactly one candidate. A rung that would drop a part of the
+#   string that DID resolve is not run at all (the state or county it names is the
+#   anchor, and dropping it matches a different place than the one named). If no rung
+#   yields exactly one, record nothing and report the ambiguity.
 # - Prefer populated places (feature_class=P) over admin divisions (feature_class=A)
 #   when the name matches both, unless the place string explicitly names a county
 # - Attribution is a licence obligation: the adapter records the GeoNames ID and URL
@@ -77,8 +80,48 @@ schema:
     - {name: feature_code, type: string}
   # The predicate this source emits when resolving a place to coordinates.
   coordinate_predicate: has_coordinate
-  confidence: asserted
-  method: geonames_place_resolution
+  # Tiered fallback matching, strictest first. The adapter stops at the first tier
+  # that yields exactly one candidate, and writes that tier's `method` on the
+  # assertion, so a fallback match never looks like the exact one. The tier names
+  # are matching strategies the adapter implements; this list decides which run,
+  # in what order, and what each is labelled. Dropping an entry removes that
+  # fallback; the order is what makes a match as specific as the string allows.
+  # Confidence: the exact match is `asserted`; every fallback is `inferred`,
+  # because it dropped part of what the string said and the coordinates may be a
+  # same-named place elsewhere.
+  tiers:
+    # name + state + county: the exact match, and the behaviour before tiers.
+    - name: name_admin1_admin2
+      method: geonames_place_resolution
+      confidence: asserted
+    # name + state. Recovers strings whose county is absent from the dump, spelled
+    # differently, or was misparsed out of the state slot - e.g. "Troy, AL, Alabama,
+    # USA" and "Ashland, Boyd Co., Ky". Runs only when the state resolved: with no
+    # state to keep it would be the name-only rung wearing a stricter label, which is
+    # how "Edmonton, Alberta, Canada" reached Edmonton, Kentucky.
+    - name: name_admin1
+      method: geonames_place_resolution_no_admin2
+      confidence: inferred
+    # name + county. Recovers strings whose state is an abbreviation or a
+    # historical name the dump does not key on. NOTE: inert as the parser stands -
+    # an unresolved state contributes no constraint to tier 1, so this rung is the
+    # same lookup as tier 1 for exactly those strings. It is kept because the ladder
+    # shape is the decision, and it becomes live if the parser ever resolves a state
+    # the dump cannot check against. It only fires for a string whose state DID
+    # resolve, which is the case the guard in _tier_applies refuses.
+    - name: name_admin2
+      method: geonames_place_resolution_no_admin1
+      confidence: inferred
+    # name alone, refusing on ambiguity. Runs only when the string names no state and
+    # no county: a rung that drops a part the string resolved is a different place than
+    # the one named (measured - it matched a Montgomery, Alabama precinct to a
+    # "Precinct 7" in Illinois). NOTE: inert as the parser stands - with no state and
+    # no county there is no constraint left to drop, so the strict lookup already is
+    # the name-only lookup and this rung can only repeat tier 1's answer. It is kept
+    # because the ladder shape is the decision.
+    - name: name_only
+      method: geonames_place_resolution_name_only
+      confidence: inferred
 joins:
   - target: place
     via: >-

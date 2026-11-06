@@ -396,6 +396,45 @@ genealogy geonames [--manifest MANIFEST] [--database DATABASE] [person_id]
 | `--manifest MANIFEST` | path to the manifest |
 | `--database DATABASE` | path to the DuckDB database |
 
+Place strings are matched by walking the tier ladder the manifest declares
+(`schema.tiers`), strictest first, stopping at the first rung that yields exactly one
+candidate: name+state+county, name+state, name+county, then the bare name. A rung is
+skipped entirely when it would drop a part of the string that *did* resolve — the state
+the string names is the anchor, and a rung that discards it is looking at a different
+place. A place that no rung can resolve uniquely is recorded as skipped with the reason,
+never guessed.
+
+The run reports which rung each match came from. This is a real run over a 402-place
+GEDCOM (a personal file, 2026-11-06; before the ladder the same file resolved 260 rows
+and 800 of 1,192 place references):
+
+```
+geonames: resolved 271 place(s), skipped 131
+  resolved by tier:
+     260  name_admin1_admin2
+      11  name_admin1
+  skipped by reason:
+      81  name not found in GeoNames
+      32  place is outside the loaded country dump
+      16  ambiguous: more than one candidate
+       2  place string has no usable name
+```
+
+The whole measured gain is the drop-the-county rung, and the two rungs below it are
+inert on this codebase: an unresolved state contributes no constraint to the strict
+lookup, so "name + county" there *is* the strict lookup, and "name only" is what the
+strict lookup already does for a string that names no subdivision at all. Only a string
+whose state resolved but whose county did not match has anything left to recover, which
+is the rung that fires. The ambiguous count rose from 14 to 16 for the same reason the
+recovery happens: a rung that finds several candidates is more informative than one that
+found none, and the reason string names the rung they appeared at.
+
+Each rung carries its own label, and the assertion stores it: an exact match is
+`geonames_place_resolution` with confidence `asserted`, and a fallback is a distinct
+method with confidence `inferred`, so a report can tell the two apart. The rung names,
+the order they run in, and their labels are declared in
+`sources/global/geospatial/geonames.yaml`, not in code.
+
 ### place
 
 Show one place's identifiers and links, or list the places.
