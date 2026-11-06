@@ -61,6 +61,13 @@ bernstein -g "..." --approval pr
 `--approval auto` lets it merge, `review` stops for a look, and `pr` opens a pull request.
 `pr` is the one that matches this repo: a person decides what lands on `main`.
 
+It governs what the orchestrator does with a *finished* task, not what the agent does
+while it works: the hermes adapter drives `hermes --oneshot`, and Hermes's one-shot mode
+runs with approvals auto-bypassed (`bernstein.adapters.hermes.HermesAdapter`, bernstein
+3.24.1). So an orchestrated agent edits without asking. The `constraints` in
+`bernstein.yaml` and the janitor gate are what stand between it and an unreviewed change,
+which is the reason both exist here.
+
 **`bernstein.yaml` deliberately carries no `goal`.** A goal belongs to a run. Run bare
 `bernstein` with no `-g` and it stops on `Seed file must contain a non-empty 'goal'
 string.` — pass `-g`, or uncomment a standing `goal:` in the file if you want a default.

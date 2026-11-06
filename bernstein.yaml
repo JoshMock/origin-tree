@@ -10,6 +10,10 @@
 # The `hermes` adapter shells out to `hermes --oneshot=<prompt>`, so the agent is
 # the one the chat-driven workflow uses. That is the point of the experiment: it
 # changes the orchestration and keeps the model out of the comparison.
+#
+# That one-shot path runs with approvals auto-bypassed, so nothing gates an
+# agent's edits in the moment. The `constraints` below and the janitor's gate are
+# the whole of it, which is why they are not decorative.
 cli: hermes
 
 team: auto
