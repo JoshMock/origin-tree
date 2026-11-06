@@ -10,3 +10,14 @@ catalog/index.json
 # Never committed - the licence requires attribution, not redistribution of the raw dump.
 .cache/geonames/
 site/
+
+# Bernstein workspace state: server port, worker count, run artefacts, backlog.
+# Local like .cache/ - `bernstein.yaml` is the tracked project config.
+.sdd/
+
+# `bernstein init` copies the tool's bundled role prompts and agent scaffolding
+# here. Nothing reads this copy while it is absent - `get_templates_dir()` falls
+# back to the package's own defaults - and the vendored tree carries Python that
+# the ruff-format guardrail rejects. Commit a file only once a role is edited, and
+# force it: `git add -f templates/roles/<role>.md` (the path is ignored).
+templates/

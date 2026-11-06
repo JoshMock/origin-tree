@@ -1,0 +1,57 @@
+# Bernstein orchestration for origin-tree.
+#
+# An experiment, not a decision: it runs the same agent the repo's chats drive,
+# behind a scheduler that gives each task its own git worktree and gates the
+# result before merge. See docs/how-to/contributor-run-bernstein.md.
+#
+# `goal` is deliberately absent. A goal belongs to a run (`bernstein -g "..."`),
+# not to the repo - pinning one here would make every later run inherit it.
+
+# The `hermes` adapter shells out to `hermes --oneshot=<prompt>`, so the agent is
+# the one the chat-driven workflow uses. That is the point of the experiment: it
+# changes the orchestration and keeps the model out of the comparison.
+cli: hermes
+
+team: auto
+
+# The value `bernstein init` wrote. A spending cap is a number, and numbers are
+# Josh's to set - change it before the first real run, or pass --budget.
+budget: "$10"
+
+# Read by every spawned agent. These are the rules that bite in this repo; AGENTS.md
+# is the long form and carries the reason for each, except the first, which is the
+# repo's `uv run` convention rather than a line of the contract.
+constraints:
+  - "Run everything through `uv run` (Python 3.11+, see pyproject.toml)"
+  - "Every derived claim traces to the source record it came from - the one non-negotiable"
+  - "Machine output proposes, a person decides: never write a person_link or place_link from matching code"
+  - "Source endpoints and property maps live in sources/*.yaml, never in code"
+  - "Library modules return values; only cli.py prints"
+  - "Never invent a number or a threshold - stop and ask, and say what it is for"
+  - "`uv run python scripts/checks.py --full` must pass before a change is called done; never --no-verify"
+
+# What the agents start from: the contract, and the review protocol it points at.
+context_files:
+  - AGENTS.md
+  - docs/CONTRIBUTING.md
+
+quality_gates:
+  # The repo's check script is the gate (AGENTS.md, gate 1): it already runs ruff,
+  # pytest, the dependency audit and the invariant checks, so `lint: false` avoids
+  # running ruff twice. Measured at 35 s on a clean checkout, inside the 120 s
+  # default `timeout_s`; raise that only with a measurement behind it.
+  lint: false
+  tests: true
+  test_command: "uv run python scripts/checks.py --full"
+  #
+  # Caveat, measured against bernstein 3.24.1: this command is the `tests` gate's
+  # fallback, not its only behaviour. When the gate maps every changed file to the
+  # tests covering it, it runs `uv run pytest <those files> -x -q` instead; and the
+  # gate fires only on a change that touches Python. So the full suite runs on the
+  # fallback path, not on every task. Forcing it needs an explicit `pipeline:` step
+  # carrying `command_override:` on the tests gate, which duplicates bernstein's
+  # default pipeline - Josh's call, left unset here rather than assumed.
+
+  # Left on: an edit to this file edits the orchestrator's own guardrails, which
+  # is worth a person's eyes.
+  run_config: true

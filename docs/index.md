@@ -44,4 +44,5 @@ This documentation has two tracks. The **user track** covers using the `genealog
 | [How-to: debug a provenance gap](how-to/contributor-debug-provenance-gap.md) | Find and fix missing provenance |
 | [How-to: review a change](how-to/contributor-review-protocol.md) | The review protocol before pushing |
 | [How-to: run the guardrails](how-to/contributor-run-guardrails.md) | Run the mechanical checks |
+| [How-to: run an orchestrated agent session](how-to/contributor-run-bernstein.md) | Run the same agent under a scheduler, gated by the repo's own checks |
 | [Contributing guide](CONTRIBUTING.md) | Overview for contributors |
