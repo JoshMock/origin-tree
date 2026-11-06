@@ -32,6 +32,28 @@ def _load_status():
 status = _load_status()
 
 
+# `.githooks/pre-push` runs this suite. A push from a linked worktree exports
+# GIT_DIR (and GIT_PREFIX) into the hook; inherited, they make the throwaway repos
+# below answer for the hook's repo instead - `git -C <tmp> commit` reports the tmp
+# file as never added, and the four link tests fail. `-C` does not override GIT_DIR,
+# so clear git's repo-locating variables before anything here shells out: the hook
+# sets the first two, the rest steer git the same way from other git contexts.
+HOOK_GIT_ENV = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_PREFIX",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+)
+
+
+@pytest.fixture(autouse=True)
+def no_git_env_from_the_hook(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in HOOK_GIT_ENV:
+        monkeypatch.delenv(name, raising=False)
+
+
 def git(repo: Path, *args: str) -> None:
     result = subprocess.run(
         [
