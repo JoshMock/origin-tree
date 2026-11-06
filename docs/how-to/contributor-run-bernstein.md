@@ -106,6 +106,10 @@ worktree runs the same `.githooks/pre-commit` and `.githooks/pre-push` a human d
 review protocol's commit-msg check applies to it too. Bernstein's own gate is the second
 pass over that work, not the only one.
 
+Those worktrees are why `worktree_setup` is configured: each one symlinks `.venv` from the
+checkout and then runs `uv sync` in place, so the environment is shared rather than rebuilt
+per task.
+
 ## What it does not replace
 
 - **Gate 2.** An independent reviewer, by an agent that did not write the change, is still

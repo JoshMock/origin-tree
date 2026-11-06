@@ -18,6 +18,12 @@ cli: hermes
 
 team: auto
 
+# Also the tool's default, said out loud because it decides whether a run can
+# spend. `none` schedules deterministically with no provider key, which means
+# bernstein does not decompose a goal into tasks either: work arrives as a plan
+# file, or as tasks seeded under .sdd/backlog/open/.
+internal_llm_provider: none
+
 # The value `bernstein init` wrote. A spending cap is a number, and numbers are
 # Josh's to set - change it before the first real run, or pass --budget.
 budget: "$10"
@@ -59,3 +65,11 @@ quality_gates:
   # Left on: an edit to this file edits the orchestrator's own guardrails, which
   # is worth a person's eyes.
   run_config: true
+
+# Every task gets its own worktree, so the expensive things cannot be per-task:
+# symlink the resolved virtualenv rather than letting each agent build one, and
+# let the symlinked toolchain finish the setup inside the worktree.
+worktree_setup:
+  symlink_dirs:
+    - .venv
+  setup_command: "uv sync"
