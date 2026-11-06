@@ -43,5 +43,6 @@ This documentation has two tracks. The **user track** covers using the `genealog
 | [How-to: add a source adapter](how-to/contributor-add-source-adapter.md) | Write an adapter for a new source |
 | [How-to: debug a provenance gap](how-to/contributor-debug-provenance-gap.md) | Find and fix missing provenance |
 | [How-to: review a change](how-to/contributor-review-protocol.md) | The review protocol before pushing |
+| [How-to: run agents with Bernstein](how-to/contributor-run-agents-with-bernstein.md) | Orchestrate CLI coding agents with `bernstein.yaml`, gated by the repo's checks |
 | [How-to: run the guardrails](how-to/contributor-run-guardrails.md) | Run the mechanical checks |
 | [Contributing guide](CONTRIBUTING.md) | Overview for contributors |

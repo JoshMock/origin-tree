@@ -1,0 +1,59 @@
+# Bernstein orchestration config for Origin Tree.
+#
+# Bernstein runs CLI coding agents in parallel, each in its own git worktree, and
+# gates what they produce. The gate it runs is this repo's own gate, so agent
+# output cannot land without passing `scripts/checks.py --full`.
+#
+# See docs/how-to/contributor-run-agents-with-bernstein.md for the workflow, and
+# AGENTS.md for the rules the constraints below restate.
+#
+# Docs: https://docs.bernstein.run/en/latest/
+
+# A bare `bernstein` run uses this goal. Replace it, or pass one inline with
+# `bernstein -g "..."`. Goals for this repo come from the plan in llm-wiki and
+# from GitHub issues, so the committed default is a smoke test that writes nothing.
+goal: "Report only: run `uv run python scripts/checks.py --full` and summarise the result. Change no files."
+
+# Adapter pick. Pinned to hermes because that is the agent installed here; "auto"
+# would look for claude/codex/gemini first. Note `bernstein doctor` only probes
+# those three, so its "Ready to run" check stays red even when hermes works.
+# Hermes's adapter runs with approvals auto-bypassed (DangerousMode.ALWAYS_ON),
+# so the constraints below and AGENTS.md are the only thing standing between an
+# agent and an unapproved change.
+cli: hermes
+team: auto
+
+# Spending cap. Bernstein caps nothing until this is set: pick the number before
+# the first run. Deliberately not set here, because it is a spending decision.
+# budget: "$20"
+
+# The orchestrator's scheduling model. `none` = deterministic scheduling with no
+# API key and no spend, which also switches auto-decompose and evolution off. That
+# is the default here: the plan's cost guardrail says nothing costs money per run
+# without a written estimate first. Change it only after deciding the budget.
+internal_llm_provider: none
+
+# The repo's own gate doubles as the janitor's gate.
+quality_gates:
+  enabled: true
+  lint: true
+  lint_command: "uv run ruff check ."
+  type_check: false
+  tests: true
+  test_command: "uv run python scripts/checks.py --full"
+
+# Handed verbatim to every agent. These restate AGENTS.md rather than replace it.
+constraints:
+  - "Read AGENTS.md first. It is the contract for anyone changing code here."
+  - "Run `uv run python scripts/checks.py --full` before calling a task complete."
+  - "Every derived claim must trace to the source record it came from. Losing a provenance link, or inventing one, is a correctness bug, not a style question."
+  - "Never invent a number. Thresholds, confidence values, cost caps and anything customer-facing are Josh's decisions - flag them instead."
+  - "Library modules return values; only cli.py prints. Source endpoints and property maps live in sources/*.yaml, never in code."
+  - "A change that alters what the repo does updates the page it invalidates in the same commit."
+
+# Each agent gets its own worktree. Share the one expensive directory and let uv
+# resolve everything else.
+worktree_setup:
+  symlink_dirs:
+    - .venv
+  setup_command: "uv sync"
