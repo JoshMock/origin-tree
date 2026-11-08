@@ -62,8 +62,9 @@ ignored, so a plain `git add` skips it silently.
 `.sdd/runtime/` to the root `.gitignore`, so the laxer setting is the tool's own default.
 The authors' practice is the stricter one and it is explicit: Bernstein's own `.gitignore`
 carries `.sdd/` under "Bernstein workspace state — .sdd must NEVER be committed to git (CI
-enforced)", and the generator that writes a project's `AGENTS.md` lists `.sdd/` as runtime
-state the same way. This repo follows that rule rather than init's default, because what is
+enforced)". Its `AGENTS.md` generator is looser, describing `.sdd/` as "All runtime state"
+while naming only `.sdd/runtime/` as never-commit — so the tool's own repo is the strictest
+statement available, and init's default the laxest. This repo follows the former, because what is
 inside that directory — the backlog, the decision log, the audit chain, and the auth token
 written under `.sdd/runtime/` — is not a deliverable.
 
