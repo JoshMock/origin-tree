@@ -29,10 +29,14 @@ cli: pi
 
 team: auto
 
-# Also the tool's default, said out loud because it decides whether a run can
-# spend. `none` schedules deterministically with no provider key, which means
-# bernstein does not decompose a goal into tasks either: work arrives as a plan
-# file, or as tasks seeded under .sdd/backlog/open/.
+# The schema default in 3.24.1, said out loud because it decides whether a run
+# can spend. `none` means bernstein makes no internal LLM call of its own (no
+# manager review, no goal decomposition, no evolution), so a run costs only what
+# the spawned agent costs and needs no key of its own. The cost: bernstein cannot
+# turn a goal into tasks, so work arrives as a plan file or as tasks seeded under
+# .sdd/backlog/open/. Setting a provider here (openrouter_free / openrouter_paid,
+# keys from OPENROUTER_API_KEY_FREE / _PAID) re-enables decomposition and is a
+# spend decision, so it is left at the default rather than assumed.
 internal_llm_provider: none
 
 # The value `bernstein init` wrote. A spending cap is a number, and numbers are
@@ -72,6 +76,18 @@ quality_gates:
   # fallback path, not on every task. Forcing it needs an explicit `pipeline:` step
   # carrying `command_override:` on the tests gate, which duplicates bernstein's
   # default pipeline - Josh's call, left unset here rather than assumed.
+  #
+  # Why not a step per check instead (asked in review): the pipeline's step names are
+  # a closed set - `VALID_GATE_NAMES` in gate_pipeline.py, 25 built-in gates in
+  # 3.24.1 - and a step may only name one of them, varying `required`, `condition`
+  # and `command_override`. So "run each of checks.py's checks as its own gate" is
+  # not expressible: ruff and pytest could each take a built-in gate, but this
+  # repo's 18 fast checks and 2 full checks have no gate to sit on and would still
+  # ride inside one command. The verdict is exit-code based either way
+  # (`_run_command` -> `returncode == 0`), so a bespoke script is not read worse
+  # than ruff's output; what a split buys is per-gate attribution and the
+  # affected-tests fast path, and what it costs is a second definition of the check
+  # set standing beside the one AGENTS.md and the pre-push hook point at.
 
   # Left on: an edit to this file edits the orchestrator's own guardrails, which
   # is worth a person's eyes.

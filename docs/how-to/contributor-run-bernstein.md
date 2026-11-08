@@ -1,8 +1,8 @@
 # Run an orchestrated agent session (Bernstein)
 
 [Bernstein](https://docs.bernstein.run/en/latest/) is a scheduler that sits over a CLI agent:
-you give it a task (or a plan file, since goal decomposition is off in this config), it gives
-each task its own git worktree, and runs a quality gate before the result lands. This page
+you give it a task (or a plan file — why a bare goal is not split into several is below), it
+gives each task its own git worktree, and runs a quality gate before the result lands. This page
 covers running it against this repo.
 
 **This is an experiment.** Nothing here is required to contribute, `bernstein.yaml` is
@@ -49,7 +49,7 @@ extensions, and the MCP servers they add, into a run Bernstein never configured 
 | Path | Tracked | What it is |
 |---|---|---|
 | `bernstein.yaml` | yes | The project config: adapter, constraints, context files, quality gates |
-| `.sdd/` | no — ignored | Workspace runtime state: `config.yaml` (port, worker count, default model), plan files, run artefacts |
+| `.sdd/` | no — ignored | Workspace runtime state: `config.yaml` (port, worker count, default model), plan files, run artefacts — why the whole directory, below |
 | `templates/` | no — ignored | The tool's bundled role prompts, copied in so they can be edited per project |
 
 `templates/` is ignored because nothing reads the copy while it is absent —
@@ -57,6 +57,23 @@ extensions, and the MCP servers they add, into a run Bernstein never configured 
 vendored tree carries Python that the ruff-format guardrail rejects. Commit a file from it
 once you have edited that role, with `git add -f templates/roles/<role>.md`: the path is
 ignored, so a plain `git add` skips it silently.
+
+**Why `.sdd/` whole, and not just `.sdd/runtime/`.** `bernstein init` appends only
+`.sdd/runtime/` to the root `.gitignore`, so the laxer setting is the tool's own default.
+The authors' practice is the stricter one and it is explicit: Bernstein's own `.gitignore`
+carries `.sdd/` under "Bernstein workspace state — .sdd must NEVER be committed to git (CI
+enforced)", and the generator that writes a project's `AGENTS.md` lists `.sdd/` as runtime
+state the same way. This repo follows that rule rather than init's default, because what is
+inside that directory — the backlog, the decision log, the audit chain, and the auth token
+written under `.sdd/runtime/` — is not a deliverable.
+
+**Why a bare goal arrives as one task.** `internal_llm_provider: none` is the parser's own
+default (`seed_config.py`: "default 'none' disables evolution/auto_decompose gracefully"),
+written into `bernstein.yaml` so the spend behaviour is legible rather than implied. It is the
+field that switches decomposition off, so the plan generated from a `-g` goal against this
+config records `Total tasks | 1` — the goal as a single `manager` task, with no task graph.
+Naming a provider turns decomposition and evolution back on and spends calls against it; it
+stays `none` until the owner decides otherwise.
 
 `.sdd/config.yaml` is local, so it is where your own numbers go: `default_model`,
 `max_workers`, `server_port`. It arrives as `default_model: sonnet`, and under the `pi` adapter
@@ -73,10 +90,12 @@ bernstein --plan-only -g "Add a unit test for the place resolver"   # plan, spaw
 bernstein -g "Add a unit test for the place resolver"                # run it
 ```
 
-`--plan-only` parses the config, splits the goal and writes the task graph to
-`.sdd/runtime/plans/` without spawning an agent, so it is the cheap way to check that a
-change to `bernstein.yaml` still parses. `bernstein status`, `bernstein ps` and
-`bernstein logs` watch a run; `bernstein cost` and `bernstein recap` report on one.
+`--plan-only` parses the config, writes the plan to `.sdd/runtime/plans/` and spawns no agent,
+so it is the cheap way to check that a change to `bernstein.yaml` still parses. A plan is local
+and deterministic — with `internal_llm_provider: none` it carries the goal as a single task
+rather than a task graph — and it records the adapter it routed to, so the plan file is where
+`cli: pi` shows up. `bernstein status`, `bernstein ps` and `bernstein logs` watch a run;
+`bernstein cost` and `bernstein recap` report on one.
 
 Use `--approval pr` for real work:
 
@@ -127,6 +146,20 @@ fallback path, and on the mapped path has passed the tests for what it changed �
 necessarily the invariant checks, ruff or the dependency audit. Pinning the full command
 needs an explicit `pipeline:` step carrying `command_override:`, which duplicates
 Bernstein's default pipeline; that is the repo owner's call, not this page's.
+
+**Why not a step per check.** Bernstein's pipeline step names are a closed set:
+`VALID_GATE_NAMES` in `gate_pipeline.py` lists 25 built-in gates in 3.24.1, and a step may
+only name one of them, varying `required`, `condition` (`always`, `python_changed`,
+`tests_changed`, `any_changed`, `deps_changed`) and `command_override`. So "one step per
+`scripts/checks.py` check" cannot be written in this file. `ruff` and `pytest` could each take
+a built-in gate, but the repo's 18 fast checks and 2 full checks have no gate to sit on and
+would still ride inside a single `command_override`. A gate's verdict is exit-code based either
+way — the runner treats `returncode == 0` as the pass — so a bespoke script is not read worse
+than ruff's machine output, and `checks.py` prints one verdict line per check
+(`ok    <label>` / `FAIL  <label>` plus the detail), which is what an agent acting on the
+failure needs. What a split would buy is per-gate attribution and the affected-tests fast path;
+what it costs is a second definition of the check set standing beside the one `AGENTS.md` and
+the pre-push hook point at.
 
 The gap it leaves is smaller than it looks, because the hooks still fire. Each task runs in
 a git worktree of this repo, `core.hooksPath` is set in the shared config (not per worktree),
