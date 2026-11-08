@@ -1,12 +1,18 @@
 # Run an orchestrated agent session (Bernstein)
 
 [Bernstein](https://docs.bernstein.run/en/latest/) is a scheduler that sits over a CLI agent:
-you give it a goal, it splits the work, gives each task its own git worktree, and runs a
-quality gate before the result merges. This page covers running it against this repo.
+you give it a task (or a plan file, since goal decomposition is off in this config), it gives
+each task its own git worktree, and runs a quality gate before the result lands. This page
+covers running it against this repo.
 
 **This is an experiment.** Nothing here is required to contribute, `bernstein.yaml` is
 tracked so the setup is reviewable, and whether it replaces the chat-driven workflow is
 undecided. The two gates in `AGENTS.md` are still the gates, whoever wrote the diff.
+
+**The agent under it is [Pi](https://pi.dev), not Hermes**, so this compares a different agent
+*and* a different orchestration against the chat-driven workflow rather than the orchestration
+alone. The first version of this config pinned `cli: hermes` for exactly that reason — same
+agent, so the difference measured was the scheduler — and it stays a one-line change back.
 
 ## Install
 
@@ -15,11 +21,28 @@ uv tool install bernstein
 bernstein doctor
 ```
 
-`doctor` reports which agent CLI it can see. This repo's config pins `cli: hermes`, and the
-`hermes` adapter shells out to `hermes --oneshot=<prompt>` — the same agent the chat-driven
-workflow drives, which is the point: the experiment changes the orchestration, not the
-model. Any other adapter name in the [adapter list](https://docs.bernstein.run/en/latest/)
-works too, and `bernstein agents discover` names the ones it finds installed.
+`doctor` reports which agent CLI it can see. This repo's config pins `cli: pi`, and `pi` is not
+one of the three CLIs `doctor` probes, so its readiness row says nothing useful about this
+setup — check the binary yourself with `pi --version`, and treat `--plan-only` as the real
+signal that the config still parses.
+
+Pi is npm-distributed and needs Node 22.19 or newer. Upstream's installer pins its
+dependencies; npm does not:
+
+```bash
+curl -fsSL https://pi.dev/install.sh | sh
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+```
+
+Bernstein's adapter contract still names the older package, `@mariozechner/pi-coding-agent`;
+what the adapter calls is a `pi` binary on `PATH`, and either install provides one. Pi also
+needs a model before a run: `pi auth login <provider>` connects a subscription or key, and the
+adapter forwards `PI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `OPENROUTER_API_KEY`
+for the key-based route.
+
+The adapter spawns `pi --no-extensions [--model <model>] <prompt>`. `--no-extensions` is the
+isolation that matters here: without it every spawned agent would load the operator's own Pi
+extensions, and the MCP servers they add, into a run Bernstein never configured them for.
 
 ## What `bernstein init` wrote, and what is tracked
 
@@ -36,9 +59,12 @@ once you have edited that role, with `git add -f templates/roles/<role>.md`: the
 ignored, so a plain `git add` skips it silently.
 
 `.sdd/config.yaml` is local, so it is where your own numbers go: `default_model`,
-`max_workers`, `server_port`. It arrives as `default_model: sonnet`, which is what a plan
-prints unless you change it; under the `hermes` adapter the field is display only, because
-the model that answers is the one Hermes is configured with.
+`max_workers`, `server_port`. It arrives as `default_model: sonnet`, and under the `pi` adapter
+that value is passed through — the adapter adds `--model <value>` whenever it is not `auto`, so
+this field decides which model answers. Pi matches a model id exactly or fuzzily and prefers a
+provider that has credentials; if several stay ambiguous it asks for `--provider`, which is a
+question no unattended run can answer, so a bare name that resolves several ways is worth
+qualifying as `provider/id`.
 
 ## Run
 
@@ -61,12 +87,15 @@ bernstein -g "..." --approval pr
 `--approval auto` lets it merge, `review` stops for a look, and `pr` opens a pull request.
 `pr` is the one that matches this repo: a person decides what lands on `main`.
 
-It governs what the orchestrator does with a *finished* task, not what the agent does
-while it works: the hermes adapter drives `hermes --oneshot`, and Hermes's one-shot mode
-runs with approvals auto-bypassed (`bernstein.adapters.hermes.HermesAdapter`, bernstein
-3.24.1). So an orchestrated agent edits without asking. The `constraints` in
-`bernstein.yaml` and the janitor gate are what stand between it and an unreviewed change,
-which is the reason both exist here.
+It governs what the orchestrator does with a *finished* task, not what the agent does while it
+works. Pi has no approval step to bypass: its security page states that it does not ask for
+approval before every tool call, and that its tools run with the permissions of the account
+that started it — project trust decides what loads, not what a tool call can reach, and it is
+not a sandbox. So an orchestrated agent edits without asking, with your account's reach. The
+`constraints` in `bernstein.yaml`, the hooks in each worktree and the janitor gate are what
+stand between it and an unreviewed change, which is the reason all three exist here. If you
+want a boundary rather than a review of the result, run Pi in a container or under a dedicated
+account: Bernstein gives each task a worktree, not a sandbox.
 
 **`bernstein.yaml` deliberately carries no `goal`.** A goal belongs to a run. Run bare
 `bernstein` with no `-g` and it stops on `Seed file must contain a non-empty 'goal'

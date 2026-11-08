@@ -1,20 +1,31 @@
 # Bernstein orchestration for origin-tree.
 #
-# An experiment, not a decision: it runs the same agent the repo's chats drive,
-# behind a scheduler that gives each task its own git worktree and gates the
-# result before merge. See docs/how-to/contributor-run-bernstein.md.
+# An experiment, not a decision: it runs a CLI coding agent behind a scheduler
+# that gives each task its own git worktree and gates the result before it lands.
+# See docs/how-to/contributor-run-bernstein.md.
 #
 # `goal` is deliberately absent. A goal belongs to a run (`bernstein -g "..."`),
 # not to the repo - pinning one here would make every later run inherit it.
 
-# The `hermes` adapter shells out to `hermes --oneshot=<prompt>`, so the agent is
-# the one the chat-driven workflow uses. That is the point of the experiment: it
-# changes the orchestration and keeps the model out of the comparison.
+# Pi (https://pi.dev), an npm-distributed coding agent. Install it and give it a
+# model before the first run:
+#   curl -fsSL https://pi.dev/install.sh | sh      # needs Node 22.19 or newer
+#   pi auth login <provider>
+# The adapter spawns `pi --no-extensions [--model <model>] <prompt>`, so the
+# operator's own Pi extensions, and the MCP servers they add, stay out of a run.
 #
-# That one-shot path runs with approvals auto-bypassed, so nothing gates an
-# agent's edits in the moment. The `constraints` below and the janitor's gate are
-# the whole of it, which is why they are not decorative.
-cli: hermes
+# Pi is not a gated agent: it does not ask for approval before every tool call,
+# and its tools run with the permissions of the account that started it - project
+# trust decides what loads, not what a tool call can reach (pi docs, "Run Pi
+# safely"). So the `constraints` below, the hooks in each worktree and the
+# janitor's gate are the whole of what stands between an agent and an unreviewed
+# change, which is why they are not decorative. A real boundary means a container
+# or a dedicated account; a worktree is not one.
+#
+# `hermes` was the first pin here, chosen so the experiment changed the
+# orchestration and not the agent. Pi is the agent to trial now, so this measures
+# both at once - and it stays a one-line change back.
+cli: pi
 
 team: auto
 
