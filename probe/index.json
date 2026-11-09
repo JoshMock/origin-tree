@@ -1,0 +1,1215 @@
+{
+  "generated_at": "2026-11-09T16:18:29.411808+00:00",
+  "entries": [
+    {
+      "id": "1939_register",
+      "title": "1939 Register (England & Wales)",
+      "licence": {
+        "status": "restricted"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.findmypast.co.uk/1939register",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:50.934554+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "arolsen_archives",
+      "title": "Arolsen Archives Online Archive",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "failed",
+      "urls": [
+        {
+          "url": "https://collections.arolsen-archives.org/en/search/",
+          "status": "failed",
+          "http_status": null,
+          "checked_at": "2026-11-09T16:17:24.847954+00:00",
+          "error": "ConnectionResetError: [Errno 104] Connection reset by peer",
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "billiongraves",
+      "title": "BillionGraves",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://billiongraves.com/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:27.625856+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "blm_general_land_office",
+      "title": "BLM General Land Office records",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://glorecords.blm.gov/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:25.249003+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "british_newspaper_archive",
+      "title": "British Newspaper Archive",
+      "licence": {
+        "status": "restricted"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.britishnewspaperarchive.co.uk/",
+          "status": "ok",
+          "http_status": 403,
+          "checked_at": "2026-11-09T16:17:52.552646+00:00",
+          "error": "HTTP 403 (access-controlled)",
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "california_digital_newspaper_collection",
+      "title": "California Digital Newspaper Collection",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "http://cdnc.ucr.edu",
+          "status": "ok",
+          "http_status": 403,
+          "checked_at": "2026-11-09T16:18:27.969731+00:00",
+          "error": "HTTP 403 (access-controlled)",
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "canada_census",
+      "title": "Canada Census 1851-1921",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://recherche-collection-search.bac-lac.gc.ca/eng/Home/Search?queryString=census",
+          "status": "ok",
+          "http_status": 403,
+          "checked_at": "2026-11-09T16:17:18.745078+00:00",
+          "error": "HTTP 403 (access-controlled)",
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "castle_garden",
+      "title": "Castle Garden / Castle Clinton immigration records",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "failed",
+      "urls": [
+        {
+          "url": "http://www.castlegarden.org/",
+          "status": "failed",
+          "http_status": null,
+          "checked_at": "2026-11-09T16:18:14.364403+00:00",
+          "error": "URLError: <urlopen error timed out>",
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "chronicling_america",
+      "title": "Chronicling America",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.loc.gov/collections/chronicling-america/",
+          "status": "ok",
+          "http_status": 403,
+          "checked_at": "2026-11-09T16:17:21.799256+00:00",
+          "error": "HTTP 403 (access-controlled)",
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "civil_war_soldiers_sailors",
+      "title": "Civil War Soldiers and Sailors System",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.nps.gov/civilwar/soldiers-and-sailors-database.htm",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:26.641540+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "delpher",
+      "title": "Delpher",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.delpher.nl/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:44.233985+00:00",
+          "error": null,
+          "type": "landing_page"
+        },
+        {
+          "url": "https://jsru.kb.nl/sru/sru",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:44.986767+00:00",
+          "error": null,
+          "type": "query_endpoint"
+        }
+      ]
+    },
+    {
+      "id": "digitalarkivet",
+      "title": "Digitalarkivet (The Digital Archives)",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.digitalarkivet.no/en/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:46.140075+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "digitalnz",
+      "title": "DigitalNZ",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://api.digitalnz.org/",
+          "status": "ok",
+          "http_status": 403,
+          "checked_at": "2026-11-09T16:17:46.770273+00:00",
+          "error": "HTTP 403 (access-controlled)",
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "dpla",
+      "title": "Digital Public Library of America",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://api.dp.la/v2/items",
+          "status": "ok",
+          "http_status": 403,
+          "checked_at": "2026-11-09T16:17:55.319358+00:00",
+          "error": "HTTP 403 (access-controlled)",
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "europeana",
+      "title": "Europeana",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://api.europeana.eu/api/v2/search.json",
+          "status": "ok",
+          "http_status": 400,
+          "checked_at": "2026-11-09T16:17:25.778116+00:00",
+          "error": "HTTP 400 (access-controlled: manifest declares auth)",
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "europeana_newspapers",
+      "title": "Europeana Newspapers",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://api.europeana.eu/api/v2/search.json",
+          "status": "ok",
+          "http_status": 400,
+          "checked_at": "2026-11-09T16:17:26.075329+00:00",
+          "error": "HTTP 400 (access-controlled: manifest declares auth)",
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "familysearch",
+      "title": "FamilySearch",
+      "licence": {
+        "status": "restricted"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://api.familysearch.org/platform/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:55.758361+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "find_a_grave",
+      "title": "Find a Grave",
+      "licence": {
+        "status": "restricted"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.findagrave.com/memorial/search",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:07.469361+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "fold3",
+      "title": "Fold3",
+      "licence": {
+        "status": "restricted"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.fold3.com/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:26.677105+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "freebmd",
+      "title": "FreeBMD",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.freebmd.org.uk/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:53.538436+00:00",
+          "error": null,
+          "type": "landing_page"
+        },
+        {
+          "url": "https://www.freebmd.org.uk/cgi/search.pl",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:54.198256+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "geonames",
+      "title": "GeoNames",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://download.geonames.org/export/dump/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:28.135826+00:00",
+          "error": null,
+          "type": "download"
+        }
+      ]
+    },
+    {
+      "id": "gnd",
+      "title": "GND (Gemeinsame Normdatei)",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://lobid.org/gnd/search",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:21.865596+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "homestead_patents",
+      "title": "Homestead Patent Records",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://glorecords.blm.gov/search/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:25.974577+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "interment_net",
+      "title": "Interment.net transcriptions",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.interment.net/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:27.850215+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "internet_archive",
+      "title": "Internet Archive",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://archive.org/advancedsearch.php",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:56.039573+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "ipums_usa",
+      "title": "IPUMS USA",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://developer.ipums.org/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:13.866300+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "ireland_census",
+      "title": "Ireland Census 1901 & 1911",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "failed",
+      "urls": [
+        {
+          "url": "http://www.census.nationalarchives.ie/search/",
+          "status": "failed",
+          "http_status": null,
+          "checked_at": "2026-11-09T16:17:31.864322+00:00",
+          "error": "URLError: <urlopen error timed out>",
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "irs_tax_assessment_lists",
+      "title": "US IRS Tax Assessment Lists",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://catalog.archives.gov/api/v1",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:28.751032+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "jewishgen",
+      "title": "JewishGen",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.jewishgen.org/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:30.626569+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "library_of_congress",
+      "title": "Library of Congress (general search)",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.loc.gov/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:56.160017+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "matricula_online",
+      "title": "Matricula Online",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://data.matricula-online.eu/en/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:26.302250+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "missouri_digital_heritage",
+      "title": "Missouri Digital Heritage",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "failed",
+      "urls": [
+        {
+          "url": "https://www.sos.mo.gov/mdh/",
+          "status": "failed",
+          "http_status": null,
+          "checked_at": "2026-11-09T16:17:56.233014+00:00",
+          "error": "TimeoutError: The read operation timed out",
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "nara_catalog",
+      "title": "NARA Catalog",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://catalog.archives.gov/api/v1",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:06.278978+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "national_archives_discovery",
+      "title": "Discovery (The National Archives catalogue)",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "unknown",
+      "urls": [
+        {
+          "url": "https://discovery.nationalarchives.gov.uk/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:49.397794+00:00",
+          "error": null,
+          "type": "landing_page"
+        },
+        {
+          "url": "https://discovery.nationalarchives.gov.uk/API/search/records",
+          "status": "unchecked",
+          "http_status": 400,
+          "checked_at": "2026-11-09T16:17:49.867872+00:00",
+          "error": "HTTP 400 (not bare-checkable: the manifest types this url `query_endpoint`, and such an endpoint answers only to a query)",
+          "type": "query_endpoint"
+        }
+      ]
+    },
+    {
+      "id": "naturalization_indexes",
+      "title": "Naturalization indexes",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://catalog.archives.gov/api/v1",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:24.412043+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "new_zealand_bdms",
+      "title": "New Zealand Births, Deaths & Marriages",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.bdmhistoricalrecords.dia.govt.nz/search",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:48.453683+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "newspapers_com",
+      "title": "Newspapers.com",
+      "licence": {
+        "status": "restricted"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.newspapers.com/search/",
+          "status": "ok",
+          "http_status": 403,
+          "checked_at": "2026-11-09T16:18:28.302902+00:00",
+          "error": "HTTP 403 (access-controlled)",
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "nsw_censuses",
+      "title": "NSW Censuses 1828-1901",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://search.records.nsw.gov.au/primo-explore/search",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:16.314752+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "nyc_municipal_burial_records",
+      "title": "NYC Municipal Burial Records (Hart Island)",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://data.cityofnewyork.us/resource/f5mc-f3zp.json",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:07.626329+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "nys_historic_newspapers",
+      "title": "The NYS Historic Newspapers",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.nyshistoricnewspapers.org/",
+          "status": "ok",
+          "http_status": 403,
+          "checked_at": "2026-11-09T16:18:28.402239+00:00",
+          "error": "HTTP 403 (access-controlled)",
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "openalex",
+      "title": "OpenAlex",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://api.openalex.org/works",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:31.277617+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "openhistoricalmap",
+      "title": "OpenHistoricalMap",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "unknown",
+      "urls": [
+        {
+          "url": "https://overpass-api.openhistoricalmap.org/api/interpreter",
+          "status": "unchecked",
+          "http_status": 400,
+          "checked_at": "2026-11-09T16:17:28.970280+00:00",
+          "error": "HTTP 400 (not bare-checkable: the manifest types this url `query_endpoint`, and such an endpoint answers only to a query)",
+          "type": "query_endpoint"
+        },
+        {
+          "url": "https://www.openhistoricalmap.org/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:29.524283+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "openlibrary",
+      "title": "Open Library",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://openlibrary.org/search.json",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:27.276923+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "papers_past",
+      "title": "Papers Past",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://paperspast.natlib.govt.nz/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:47.799937+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "passenger_arrival_manifests",
+      "title": "Passenger arrival manifests (New York, 1820-1957)",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://catalog.archives.gov/OpaAPI/metasearch/v1/action/search",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:24.798432+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "portal_to_texas_history",
+      "title": "The Portal to Texas History",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://texashistory.unt.edu/oai/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:06.655061+00:00",
+          "error": null,
+          "type": "api"
+        },
+        {
+          "url": "https://texashistory.unt.edu/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:06.987902+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "portale_antenati",
+      "title": "Portale Antenati",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://antenati.cultura.gov.it/",
+          "status": "ok",
+          "http_status": 403,
+          "checked_at": "2026-11-09T16:17:41.905369+00:00",
+          "error": "HTTP 403 (access-controlled)",
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "quebec_parish_registers",
+      "title": "Quebec Parish Registers",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://pistard.banq.qc.ca/",
+          "status": "ok",
+          "http_status": 303,
+          "checked_at": "2026-11-09T16:17:18.923497+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "ryerson_index",
+      "title": "The Ryerson Index",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.ryersonindex.org/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:17.226983+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "scotlandspeople",
+      "title": "ScotlandsPeople statutory records",
+      "licence": {
+        "status": "restricted"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.scotlandspeople.gov.uk/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:54.810030+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "trove",
+      "title": "Trove",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://api.trove.nla.gov.au/v3/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:17.410507+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "uk_census",
+      "title": "UK Census 1841-1921",
+      "licence": {
+        "status": "restricted"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.findmypast.co.uk/search/census",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:51.386210+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "uk_outgoing_passenger_lists",
+      "title": "UK outgoing passenger lists",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://discovery.nationalarchives.gov.uk/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:52.333782+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "us_federal_census",
+      "title": "US Federal Census 1790-1950",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.archives.gov/research/census",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:14.235210+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "usgenweb_cemeteries",
+      "title": "USGenWeb cemetery transcriptions",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.usgenweb.org/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:13.443297+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "vermont_cemetery_records",
+      "title": "Vermont cemetery records",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "unknown",
+      "urls": []
+    },
+    {
+      "id": "vermont_land_records",
+      "title": "Vermont land records",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "unknown",
+      "urls": []
+    },
+    {
+      "id": "vermont_state_archives",
+      "title": "Vermont State Archives",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "unknown",
+      "urls": []
+    },
+    {
+      "id": "vermont_vital_records_index",
+      "title": "Vermont vital records index",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "unknown",
+      "urls": []
+    },
+    {
+      "id": "viaf",
+      "title": "VIAF",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://viaf.org/viaf/search",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:30.211248+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "washington_state_digital_archives",
+      "title": "Washington State Archives Digital Archives",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://digitalarchives.wa.gov/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:07.326039+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "wiewaswie",
+      "title": "WieWasWie",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.wiewaswie.nl/en/",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:45.655548+00:00",
+          "error": null,
+          "type": "landing_page"
+        }
+      ]
+    },
+    {
+      "id": "wikidata",
+      "title": "Wikidata",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://www.wikidata.org/w/api.php",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:28.911000+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "wikipedia",
+      "title": "Wikipedia",
+      "licence": {
+        "status": "needs-check"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://en.wikipedia.org/w/api.php",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:17:31.000166+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "wikitree",
+      "title": "WikiTree",
+      "licence": {
+        "status": "restricted"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://api.wikitree.com/api.php",
+          "status": "ok",
+          "http_status": 429,
+          "checked_at": "2026-11-09T16:17:27.001858+00:00",
+          "error": "HTTP 429 (access-controlled)",
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "wwi_draft_registration_cards",
+      "title": "WWI draft registration cards (1917-1918)",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://catalog.archives.gov/api/v1",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:27.167240+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    },
+    {
+      "id": "wwii_enlistment_records",
+      "title": "WWII Enlistment Records",
+      "licence": {
+        "status": "open"
+      },
+      "freshness": "ok",
+      "urls": [
+        {
+          "url": "https://catalog.archives.gov/api/v1",
+          "status": "ok",
+          "http_status": 200,
+          "checked_at": "2026-11-09T16:18:27.571531+00:00",
+          "error": null,
+          "type": "api"
+        }
+      ]
+    }
+  ]
+}
