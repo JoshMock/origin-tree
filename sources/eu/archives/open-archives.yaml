@@ -1,0 +1,63 @@
+# Open Archives (Open Archieven) - a Dutch aggregator of genealogical archive data from
+# 208 repositories across the Netherlands, Belgium and France, normalising the records
+# into the A2A model.
+#
+# This manifest is the source descriptor. It declares where the data lives and how a
+# claim maps into the canonical tables. The adapter reads this file and does the work;
+# nothing here hardcodes a URL in code.
+#
+# Access choice: the Open Archives API at https://api.openarchieven.nl/1.1 (verified
+# 2026-11-09: https://api.openarchieven.nl/1.1/records/search.json answers JSON with a
+# required name parameter, and a real query for "Jan Jansen" returned 127,719 hits).
+# The API is throttled to 4 requests per second and asks for a descriptive user agent.
+# Data dumps in CSV, XML and RDF are also published at /exports/.
+id: open_archives
+title: Open Archives
+kind: source
+provider: Coret Genealogie (Open Archives)
+acquisition:
+  method: api
+  urls:
+    - url: https://api.openarchieven.nl/1.1/records/search.json
+      type: api
+    - url: https://www.openarchieven.nl/
+      type: landing_page
+  params:
+    name: required
+  auth: none
+  size_estimate: millions of historical personal references across 208 repositories; a few KB per search
+  refresh: continuous
+coverage:
+  dates: 1500s-1900s (strongest 1600s-1900s Dutch civil and church registers)
+  places: Netherlands, Belgium and France
+  entities: [birth_record, marriage_record, death_record, church_register, population_register]
+licence:
+  status: needs-check
+  url: https://www.openarchieven.nl/datasets/?lang=en
+  note: >-
+    "The genealogical metadata of documents from the following 208 repositories are
+    available as a dataset for reuse", but the same page states that "Some organizations
+    that make data available have done this on the condition that the data is not made
+    available again as open data. This data is therefore not made available via data
+    dumps and OAI-PMH endpoint." The aggregator offers its normalised metadata for reuse
+    while honouring per-repository restrictions on the underlying records, so the status
+    is needs-check until a human reads the individual archive conditions.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: name, type: string}
+    - {name: event_type, type: string}
+    - {name: event_date, type: string}
+    - {name: place, type: string}
+    - {name: archive_code, type: string}
+    - {name: archive_org, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the record's pid and landing_url, carried as the assertion's
+    source_record_id so the citation names the record it came from

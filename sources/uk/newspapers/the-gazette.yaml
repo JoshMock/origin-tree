@@ -1,0 +1,58 @@
+# The Gazette (London, Edinburgh and Belfast) - the UK's official public record and its
+# longest continuously published newspaper, carrying state, legal, insolvency and
+# deceased-estate notices from 1665 to the present. Managed by The National Archives and
+# published by TSO.
+#
+# This manifest is the source descriptor. It declares where the data lives and how a
+# claim maps into the canonical tables. The adapter reads this file and does the work;
+# nothing here hardcodes a URL in code.
+#
+# Access choice: a machine-readable Atom feed of notices is served at
+# https://www.thegazette.co.uk/all-notices/notice/data.feed (verified 2026-11-09, HTTP
+# 200, Atom XML). A notice is addressable at https://www.thegazette.co.uk/notice/<id>
+# and is what a report cites.
+id: the_gazette
+title: The Gazette
+kind: source
+provider: The National Archives / The Stationery Office (TSO)
+acquisition:
+  method: api
+  urls:
+    - url: https://www.thegazette.co.uk/all-notices/notice/data.feed
+      type: api
+    - url: https://www.thegazette.co.uk/
+      type: landing_page
+  auth: none
+  size_estimate: an Atom feed of the latest notices per request; the archive runs from 1665 to the present
+  refresh: continuous
+coverage:
+  dates: 1665-present
+  places: United Kingdom (London, Edinburgh and Belfast Gazettes)
+  entities: [official_notice, deceased_estates_notice, insolvency_notice, name_change_notice]
+licence:
+  status: needs-check
+  url: https://www.thegazette.co.uk/data/terms-and-conditions
+  note: >-
+    "Information from The Gazette other than personal data is re-usable under the terms
+    of the Open Government Licence v.03 and by accepting these terms and conditions, data
+    service customers are accepting the terms of this licence." The non-personal content
+    is Open Government Licence v3, but the same terms carve out personal data and
+    describe a paid subscription data service, so the status is needs-check until a human
+    confirms how the personal-data exclusion applies to a deceased-estates notice.
+schema:
+  entity:
+    - {name: notice_id, type: string}
+    - {name: notice_type, type: string}
+    - {name: title, type: string}
+    - {name: publication_date, type: string}
+    - {name: edition, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the notice id and landing_url, carried as the assertion's
+    source_record_id so the citation names the notice it came from
