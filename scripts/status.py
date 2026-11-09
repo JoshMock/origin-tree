@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import re
 import subprocess
 import sys
@@ -34,6 +35,27 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = Path("/opt/data/home/Code/llm-wiki/genealogy/plan/mvp-plan.md")
 PROBE_REF = "origin/probe:probe/index.json"
+
+
+#: Git variables that point a command at a repository other than the one named with ``-C``.
+#: Git exports ``GIT_DIR`` to a ``pre-push`` hook when the push comes from a linked worktree,
+#: and an inherited ``GIT_DIR`` outranks ``-C``, so a lookup here would answer for the outer
+#: repository instead of the one it was asked about.
+_GIT_CONTEXT_VARS = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_COMMON_DIR",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_NAMESPACE",
+    "GIT_PREFIX",
+)
+
+
+def _clean_env() -> dict[str, str]:
+    """The process environment with the variables that redirect git removed."""
+    return {k: v for k, v in os.environ.items() if k not in _GIT_CONTEXT_VARS}
 
 
 def run(args: list[str], timeout: int = 120) -> tuple[int, str]:
@@ -46,6 +68,7 @@ def run(args: list[str], timeout: int = 120) -> tuple[int, str]:
             text=True,
             timeout=timeout,
             check=False,
+            env=_clean_env(),
         )
     except (subprocess.TimeoutExpired, FileNotFoundError) as exc:
         return 1, f"{type(exc).__name__}: {exc}"
