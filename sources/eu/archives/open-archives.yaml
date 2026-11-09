@@ -23,7 +23,7 @@ acquisition:
     - url: https://www.openarchieven.nl/
       type: landing_page
   params:
-    name: required
+    name: <search name>
   auth: none
   size_estimate: millions of historical personal references across 208 repositories; a few KB per search
   refresh: continuous
