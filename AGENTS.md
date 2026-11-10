@@ -30,7 +30,7 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
 | Every module has `tests/test_<module>.py`, or is in `NO_TEST_ALLOWED` with a reason | The next change to a module should not have to hunt for its tests |
 | Every test module asserts something (an `assert`, `pytest.raises`, `pytest.fail`, or `pytest.warns`) | A test that asserts nothing passes forever and protects nothing |
 | `git config core.hooksPath .githooks` is set on every clone | Without it, the commit-msg, pre-commit and pre-push hooks do not run, and the review protocol is silently bypassed |
-| Every manifest declares `id`, `title`, `kind`, `provider`, `acquisition.method`, `acquisition.urls`, `licence`, and its `id` is unique | A manifest missing `acquisition.urls` is invisible to the nightly probe, so a dead source keeps a healthy badge. `urls: []` is legal only with an `acquisition.note` explaining why nothing is checkable. Each URL entry is a mapping with `url` and a `type` from the closed set (`api`, `query_endpoint`, `download`, `landing_page`) |
+| Every manifest declares `id`, `title`, `kind`, `provider`, `acquisition.method`, `acquisition.urls`, `licence`, and its `id` is unique | A manifest missing `acquisition.urls` is invisible to the probe, so a dead source keeps a healthy badge. `urls: []` is legal only with an `acquisition.note` explaining why nothing is checkable. Each URL entry is a mapping with `url` and a `type` from the closed set (`api`, `query_endpoint`, `download`, `landing_page`) |
 | A manifest's `id` equals its filename: hyphens in the file, underscores in the id | The CLI addresses a source by id and a reader finds the file by name; when the two disagree, a lookup by id does not find the manifest that carries it |
 | A newly added `needs-check` manifest quotes its licence or states that the provider publishes none | `needs-check` means a person must look before the source is trusted, and a note that only paraphrases gives that person nothing to check against. The rule applies to manifests a branch adds, not the forty already catalogued |
 | A manifest declares at most one queryable URL (`api` or `query_endpoint`) | `query_url()` is what an adapter asks for its endpoint, and with two candidates the answer would be decided by list order — how the OHM manifest's second `api` URL slipped past review once already |
@@ -95,7 +95,9 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
     rules on the worktree, and it is named in the report that asks him. A merged branch
     with a clean worktree, or no worktree at all, is deleted the same session.
   - `origin/probe` is not a feature branch: it is an orphan with no merge base against
-    `main`, force-pushed nightly by the probe Action. "Merged to main" does not apply to it.
+    `main`, force-pushed by the probe Action, which is disabled at the repo level as
+    of 2026-11-10 - so the branch holds the 2026-11-09 snapshot and goes stale.
+    "Merged to main" does not apply to it.
 
 ## Review before you push
 

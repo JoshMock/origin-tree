@@ -11,7 +11,7 @@ layer quietly stops being true.
 
 Every manifest under `sources/` is a mapping that declares at minimum:
 
-- `id` — unique across the catalog (case-insensitive). The CLI and the nightly probe
+- `id` — unique across the catalog (case-insensitive). The CLI and the probe
   address sources by this id.
 - `title`, `kind`, `provider` — human-readable metadata.
 - `acquisition.method` — how the data is reached (`api`, `bulk_download`, `scrape`,

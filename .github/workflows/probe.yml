@@ -14,6 +14,17 @@ name: nightly source probe
 #
 # Cost: about a minute per run, roughly 30 minutes a month, inside the free
 # Actions allowance - there is no paid resource here.
+#
+# DISABLED 2026-11-10: the schedule is off at the repo level
+# (`gh workflow disable "nightly source probe"`), so this file no longer fires.
+# Turn it back on with `gh workflow enable "nightly source probe"`; nothing in
+# the file changed when it was switched off. Two things to know before it runs
+# again. A probe from GitHub's runners is not a probe from a laptop: on
+# 2026-11-10 the same catalog answered 3 failures locally and 4 from Actions,
+# and the extra one (arolsen_archives) was a connection reset that did not
+# reproduce off-runner - so a failure here needs a local re-run before it is
+# believed. And the results land on the `probe` branch only; nothing reads them
+# unless a separate job or a person looks.
 
 on:
   schedule:

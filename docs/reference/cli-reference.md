@@ -70,7 +70,7 @@ genealogy backlog [--root ROOT] [--probe PROBE] [--method METHOD] [--limit LIMIT
 | Flag | Description |
 |------|-------------|
 | `--root ROOT` | manifest root to read (default: `sources`) |
-| `--probe PROBE` | probe index the nightly run wrote (default: `catalog/index.json`) |
+| `--probe PROBE` | probe index the probe run wrote (default: `catalog/index.json`) |
 | `--method METHOD` | only entries whose manifest declares this acquisition method, e.g. `api` |
 | `--limit LIMIT` | show only the top N entries of the ranked list |
 

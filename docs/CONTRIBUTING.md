@@ -111,8 +111,9 @@ is that someone can ask who reviewed this and why.
   Never remove a worktree holding uncommitted or unmerged state — report it and let
   Josh decide, because it may be salvageable work rather than leftovers.
 - **`origin/probe` is not a feature branch.** It is an orphan with no merge base
-  against `main`, force-pushed nightly by the probe Action. "Merged to main" does not
-  apply to it.
+  against `main`, force-pushed by the probe Action, which is disabled at the repo
+  level as of 2026-11-10 - so the branch holds the 2026-11-09 snapshot and goes
+  stale. "Merged to main" does not apply to it.
 
 ## What each guardrail asserts
 
@@ -129,7 +130,7 @@ The guardrails are in `scripts/checks.py`. Each check names the fix when it fail
 | `check_modules_have_tests` | Every module has `tests/test_<module>.py`, or is in `NO_TEST_ALLOWED` with a reason. The next change to a module should not have to hunt for its tests. |
 | `check_tests_assert_something` | Every test module asserts something (an `assert`, `pytest.raises`, `pytest.fail`, or `pytest.warns`). A test that asserts nothing passes forever and protects nothing. |
 | `check_git_hooks_enabled` | `git config core.hooksPath .githooks` is set. Without it, the commit-msg, pre-commit and pre-push hooks do not run, and the review protocol is silently bypassed. |
-| `check_manifests_well_formed` | Every manifest declares `id`, `title`, `kind`, `provider`, `acquisition.method`, `acquisition.urls`, `licence`, and its `id` is unique. A manifest missing `acquisition.urls` is invisible to the nightly probe, so a dead source keeps a healthy badge. |
+| `check_manifests_well_formed` | Every manifest declares `id`, `title`, `kind`, `provider`, `acquisition.method`, `acquisition.urls`, `licence`, and its `id` is unique. A manifest missing `acquisition.urls` is invisible to the probe, so a dead source keeps a healthy badge. |
 | `check_readme_matches_cli` | Every subcommand in `genealogy --help` appears in README.md and docs/. "README reflects repo state" is a rule only a script can keep. Catalog counts are deliberately unchecked: the hub registry index is the authoritative count. |
 | `check_search_blocks_declare_contract` | A manifest with a `search:` block declares `url`, `params`, `results_path`, `record_kind`, `fields` (`record_key`, `title`, and a link), and uses only the placeholders the engine substitutes. A missing key is a `KeyError` after the network request; an unfilled placeholder is sent literally and the API answers zero results. |
 | `check_manifest_references_exist` | Every `sources/…yaml` or `joins/…yaml` path a module or docstring names exists. An adapter's default manifest is a claim about the repo; a rename leaves it false until the first invocation. |
