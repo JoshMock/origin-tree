@@ -1,11 +1,17 @@
 # Colorado Historic Newspapers Collection - a service of the Colorado State
 # Library, digitising Colorado newspapers from 1859 on.
+#
+# Access choice: manual lookup, not scraping. The site's terms of use state that
+# "No unauthorized mass downloading or scraping into any format is permitted
+# from this website", and that the digital content may not be incorporated into
+# any database without written permission (see licence.note). A person reads the
+# page and a report cites it.
 id: colorado_historic_newspapers
 title: Colorado Historic Newspapers Collection
 kind: source
 provider: Colorado State Library
 acquisition:
-  method: scrape
+  method: manual
   urls:
     # Veridian site, addressable per issue and page. Probed 2026-11-16: root
     # answered 403 (a bot challenge), gated but alive.

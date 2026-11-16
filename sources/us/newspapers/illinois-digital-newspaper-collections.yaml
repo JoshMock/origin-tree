@@ -1,11 +1,17 @@
 # Illinois Digital Newspaper Collections - the University of Illinois
 # Urbana-Champaign Library's Veridian-hosted newspaper archive.
+#
+# Access choice: manual lookup, not scraping. The collection's terms of use
+# (linked from its copyright page) state "No unauthorized mass downloading or
+# scraping into any format is permitted from this website", so the declared
+# method is manual: a person reads the page and a report cites it. The terms
+# page is at https://idnc.library.illinois.edu/?a=p&p=terms
 id: illinois_digital_newspaper_collections
 title: Illinois Digital Newspaper Collections
 kind: source
 provider: University of Illinois Urbana-Champaign Library
 acquisition:
-  method: scrape
+  method: manual
   urls:
     # Veridian site; page OCR and metadata are addressable per issue/page.
     # Probed 2026-11-16: root answered 403 (a bot challenge), gated but alive.

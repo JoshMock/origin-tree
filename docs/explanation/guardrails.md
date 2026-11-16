@@ -58,6 +58,23 @@ Every test module asserts something. `check_tests_assert_something`
 module and asserts nothing passes forever and hides the thing it was written to
 protect.
 
+## Terms a declared method would breach
+
+`licence` says what may be done with a source; `acquisition.method` says how this project
+reaches it. The two can contradict each other with every URL still answering: two
+collections whose terms state "no mass downloading or scraping into any format" were
+catalogued in one discovery run with `method: scrape`, where the probe badge was honest and
+the method beside it recorded work the terms forbid.
+
+`check_new_manifests_match_declared_method` (`scripts/checks.py:1173-1210`) pairs a
+`method: scrape` with a prohibition on harvesting quoted in the manifest's own
+`licence.note`, in either order English writes it ("No unauthorized mass downloading or
+scraping", "mass downloading ... is not permitted"), while reading "the terms do not
+prohibit crawling" as the grant it is. It reads only the note the manifest carries, so a
+ban stated on a page the manifest merely links to is invisible to it, and it holds only
+manifests a branch adds: the settled catalog contains entries the rule would rewrite, and
+rewriting those is a separate, reviewed change.
+
 ## The review protocol
 
 The git hooks enforce the review protocol. `.githooks/pre-commit` runs the fast
@@ -82,7 +99,9 @@ Some rules no check can enforce. AGENTS.md lists them:
 
 - A provider's terms govern over its observed behaviour. A manifest's `licence`,
   `licence.note`, `auth` and `acquisition.note` record what the provider documents,
-  never what a request happened to get away with.
+  never what a request happened to get away with. One mechanical slice of this is
+  checked (`check_new_manifests_match_declared_method`); the rest, including a ban
+  stated on a page the manifest only links to, stays hand work.
 - Never invent a number. Thresholds, confidence values, date windows, sample sizes
   and anything customer-facing are Josh's decisions.
 - README stays current. Any change that alters what the repo does updates README.md

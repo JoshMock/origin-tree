@@ -1139,6 +1139,75 @@ def check_review_claims_trace_to_subject() -> None:
         raise Failure("\n".join(problems))
 
 
+#: Words for machine harvesting. Paired with a prohibition below, because either half
+#: alone says nothing: "no" opens half the clauses of a terms-of-use page, and "scraping"
+#: appears in the clauses that allow it as readily as in the ones that ban it.
+_HARVESTING = r"(?:scrap\w*|crawl\w*|harvest\w*|mass[- ]download\w*)"
+
+#: A prohibition on harvesting, in the orders English puts it: "No unauthorized mass
+#: downloading or scraping into any format", and "mass downloading ... is not permitted".
+#: Only verbs that assert a prohibition are listed, never bare "not", because a note may
+#: say "could not be crawled" about a probe rather than about the terms. "unauthorized" is
+#: deliberately absent too: it opens a sentence that refuses harvesting and one that grants
+#: it with a key, while "No unauthorized ..." is caught by the "no" in front of it.
+_PROHIBITS_HARVESTING = re.compile(
+    rf"\b(?:no|never|without|must not|may not|cannot|shall not"
+    rf"|do(?:es|did)? not|prohibit\w*|forbid\w*|forbidden|ban\w*)"
+    rf"\s+(?:\w+\s+){{0,3}}{_HARVESTING}\b"
+    rf"|\b{_HARVESTING}\b(?:\s+\w+){{0,4}}\s+(?:is|are|may be|was|were|must be)\s+"
+    rf"(?:not\s+(?:permitted|allowed)|prohibited|forbidden|banned|restricted)",
+    re.I,
+)
+
+#: The same words read the other way: "the terms do not prohibit crawling" grants what the
+#: pattern above refuses, and the two share every word they match on. Removed before that
+#: pattern runs so permission is never reported as a prohibition.
+_PERMITS_HARVESTING = re.compile(
+    r"\b(?:do|does|did)\s+not\s+(?:prohibit|forbid|ban)\w*"
+    r"|\b(?:do|does|did) n't\s+(?:prohibit|forbid|ban)\w*"
+    r"|\bnot\s+(?:prohibited|forbidden|banned)\b",
+    re.I,
+)
+
+
+def check_new_manifests_match_declared_method() -> None:
+    """A manifest the branch adds must not quote terms its own declared method breaches.
+
+    ``licence`` says what may be done with a source; ``acquisition.method`` says how this
+    project reaches it, and the second can contradict the first with every URL still
+    answering. Two collections whose terms state "no mass downloading or scraping into any
+    format" were catalogued with ``method: scrape`` in one week's discovery run: the page
+    answers 403, the probe badge is honest, and the method beside it records work the terms
+    forbid.
+
+    Only manifests the branch adds are held to the rule. The settled catalog holds entries
+    this check would rewrite, and rewriting those is a separate, reviewed change.
+
+    What it cannot see: a ban stated on a page the manifest only links to. It reads the note
+    the manifest itself carries, which is the copy a reviewer is shown.
+    """
+    import yaml
+
+    for path in _manifests_added_since_main():
+        rel = path.relative_to(ROOT)
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError as exc:
+            raise Failure(f"{rel}: not valid YAML - {exc}") from exc
+        acquisition = data.get("acquisition") or {}
+        if str(acquisition.get("method") or "") != "scrape":
+            continue
+        note = " ".join(str((data.get("licence") or {}).get("note") or "").split())
+        if not _PROHIBITS_HARVESTING.search(_PERMITS_HARVESTING.sub("", note)):
+            continue
+        raise Failure(
+            f"{rel}: acquisition.method is scrape but licence.note quotes terms that "
+            "forbid harvesting. The terms govern over what a request gets away with: "
+            "declare method: manual and say in the manifest's own comment why the records "
+            "are read by a person, or quote the permission that makes scraping lawful"
+        )
+
+
 FAST_CHECKS = (
     ("schema tables registered", check_tables_registered),
     ("search blocks declare contract", check_search_blocks_declare_contract),
@@ -1149,6 +1218,7 @@ FAST_CHECKS = (
     ("readme matches cli", check_readme_matches_cli),
     ("manifests declare licence", check_manifests_declare_licence),
     ("new licences cite evidence", check_new_licences_cite_evidence),
+    ("new methods honour their terms", check_new_manifests_match_declared_method),
     ("manifest ids match filenames", check_manifest_ids_match_filenames),
     ("recipes propose candidates", check_recipes_propose_candidates),
     ("no hardcoded endpoints", check_no_hardcoded_endpoints),
