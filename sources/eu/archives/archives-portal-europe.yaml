@@ -1,0 +1,48 @@
+# Archives Portal Europe - the largest online archives catalogue in the world,
+# a service of the Archives Portal Europe Foundation (APEF, Dutch law) that
+# aggregates finding aids from hundreds of European archival institutions.
+id: archives_portal_europe
+title: Archives Portal Europe
+kind: source
+provider: Archives Portal Europe Foundation (APEF)
+acquisition:
+  method: manual
+  urls:
+    # The portal search interface. Probed 2026-11-16: root answered 403 (a bot
+    # challenge), so it is gated but alive; a person reads the catalogue here.
+    - url: https://www.archivesportaleurope.net/
+      type: landing_page
+  auth: none
+  size_estimate: metadata per description; digital objects stay with the holding institution
+  refresh: continuous
+coverage:
+  dates: medieval to present
+  places: Europe and beyond (hundreds of contributing institutions)
+  entities: [archival_description, finding_aid, digitised_object]
+licence:
+  status: needs-check
+  url: https://www.archivesportaleurope.net/terms-of-use/
+  note: >-
+    "Unless otherwise stated, only non-commercial and personal use of the portal and
+    the content is permitted." "Any commercial use of data without the explicit
+    permission from the content owners is prohibited." "Unreasonable use, including the
+    systematic downloading of content without a written licence, will result in access
+    to the portal being blocked." Individual institutions may publish their data as
+    open data via the APE API, so the permission is per-institution, not site-wide.
+schema:
+  entity:
+    - {name: description_id, type: string}
+    - {name: title, type: string}
+    - {name: reference_code, type: string}
+    - {name: date_range, type: string}
+    - {name: archive_institution, type: string}
+    - {name: country, type: string}
+    - {name: url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place matched against a catalogue description. A record fact,
+      never a person_link.
+provenance:
+  required: true
+  record_pointer: APE description URL, carried as the assertion's source_record_id
