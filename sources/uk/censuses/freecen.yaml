@@ -1,0 +1,57 @@
+# FreeCEN - Free UK Genealogy's free, searchable database of 19th-century UK
+# census returns transcribed by volunteers.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+#
+# Note: FreeCEN is a distinct project from FreeREG (parish registers), which this
+# repo already catalogues. Both sit under the Free UK Genealogy umbrella charity,
+# but they are separate databases on separate hosts.
+id: freecen
+title: FreeCEN
+kind: source
+provider: Free UK Genealogy (CIO)
+acquisition:
+  method: manual
+  urls:
+    # The census search interface.
+    # probed 2026-11-23: HTTP 200 (live).
+    - url: https://www.freecen.org.uk/
+      type: landing_page
+  auth: none
+  size_estimate: a few KB per transcribed census entry
+  refresh: continuous (volunteer transcription)
+coverage:
+  dates: 1841-1891 (UK census returns)
+  places: United Kingdom, Channel Islands, Isle of Man
+  entities: [census_entry]
+licence:
+  status: needs-check
+  url: https://www.freecen.org.uk/terms-and-conditions
+  note: >-
+    "FreeCEN is provided free of charge for personal research purposes only. Access to the
+    data held by FreeCEN is only permitted manually via the search page. The use of front
+    end programs or sites to enter search parameters is strictly forbidden. Data extracted
+    from FreeCEN must not be reproduced in any form." The no-programmatic-access and
+    no-reproduction clauses bear directly on this repo's model, so a human must read them
+    before any recipe names this source.
+schema:
+  entity:
+    - {name: census_entry_id, type: string}
+    - {name: name, type: string}
+    - {name: age, type: string}
+    - {name: sex, type: string}
+    - {name: birth_place, type: string}
+    - {name: occupation, type: string}
+    - {name: census_year, type: string}
+    - {name: piece, type: string}
+    - {name: place, type: string}
+    - {name: record_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + age + birthplace + census year. A record fact, never a person_link: a
+      census entry is not proof that it is the same individual as a tree entry.
+provenance:
+  required: true
+  record_pointer: FreeCEN entry URL, carried as the assertion's source_record_id

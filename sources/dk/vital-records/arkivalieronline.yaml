@@ -1,0 +1,51 @@
+# Arkivalieronline - the Danish National Archives' (Rigsarkivet) portal to its
+# digitised holdings: parish registers (kirkeboeger), censuses, probate records,
+# military rolls, land records and more.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+id: arkivalieronline
+title: Arkivalieronline (Danish National Archives)
+kind: source
+provider: Rigsarkivet (Danish National Archives)
+acquisition:
+  method: manual
+  urls:
+    # The portal's English landing page; the digitised collections sit behind it.
+    # probed 2026-11-23: HTTP 302 (redirect to the Danish default view), so live.
+    - url: https://arkivalieronline.rigsarkivet.dk/en/
+      type: landing_page
+  auth: none
+  size_estimate: image scans; only about 2% of the archives are digitised
+  refresh: continuous (new digitisation added)
+coverage:
+  dates: chiefly 1600s-1900s (Danish parish registers and censuses)
+  places: Denmark, plus the former Danish West Indies, Greenland, Iceland and the Duchies
+  entities: [parish_register, census, probate_record]
+licence:
+  status: needs-check
+  url: https://arkivalieronline.rigsarkivet.dk/en/
+  note: >-
+    "Det er tilladt at foretage download af enkelte billeder via "download-knappen" i
+    billedviseren. Ønsker du at foretage download af billeder i større omfang må det kun
+    ske med Rigsarkivets tilladelse." (Downloading individual images is permitted;
+    downloading images in larger quantities requires the Archives' permission.) A further
+    clause restricts the Ancestry-donated colour scans to personal use and bars
+    downloading them for a commercial genealogy service. Bulk reuse needs the Archives'
+    written permission, so a human must read this before any recipe names it.
+schema:
+  entity:
+    - {name: archive_reference, type: string}
+    - {name: collection, type: string}
+    - {name: parish, type: string}
+    - {name: record_type, type: string}
+    - {name: years, type: string}
+    - {name: image_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + parish + year, against a scanned register page. A record fact, never a
+      person_link: the pages are images and a person reads the name off one.
+provenance:
+  required: true
+  record_pointer: Arkivalieronline image URL, carried as the assertion's source_record_id

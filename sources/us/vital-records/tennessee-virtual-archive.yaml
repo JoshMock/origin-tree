@@ -1,0 +1,53 @@
+# Tennessee Virtual Archive (TeVA) - the Tennessee State Library & Archives'
+# digital repository of Tennessee birth, death, marriage and divorce records,
+# together with photographs, documents and maps.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+id: tennessee_virtual_archive
+title: Tennessee Virtual Archive (TeVA)
+kind: source
+provider: Tennessee State Library & Archives
+acquisition:
+  method: manual
+  urls:
+    # The repository home. The birth-record collection sits at
+    # .../digital/collection/p15138coll53 and the death records at .../p15138coll54.
+    # probed 2026-11-23: HTTP 403 (bot challenge), so gated but alive.
+    - url: https://teva.contentdm.oclc.org/
+      type: landing_page
+  auth: none
+  size_estimate: a few KB per item record
+  refresh: continuous (items added as digitised)
+coverage:
+  dates: chiefly 1870s-1950s (Tennessee vital records; birth records older than 100 years)
+  places: Tennessee, United States
+  entities: [vital_record, certificate]
+licence:
+  status: needs-check
+  url: https://teva.contentdm.oclc.org/customizations/global/pages/about.html
+  note: >-
+    "Materials in TeVA are available for purposes of education, personal use, historical
+    research, and other 'fair use' as defined by U.S. Copyright Law." The page adds that
+    "The Library & Archives does not assign rights or license materials. Users are solely
+    responsible for determining the copyright status of items." Each item carries a
+    RightsStatements.org statement instead of a site-wide licence, so a human must read
+    the position before any recipe names this source.
+schema:
+  entity:
+    - {name: item_id, type: string}
+    - {name: title, type: string}
+    - {name: record_type, type: string}
+    - {name: certificate_number, type: string}
+    - {name: year, type: string}
+    - {name: county, type: string}
+    - {name: rights_statement, type: string}
+    - {name: item_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + year + county, against a certificate image. A record fact, never a
+      person_link: a certificate is not proof that it is the same individual as a tree entry.
+provenance:
+  required: true
+  record_pointer: TeVA item URL, carried as the assertion's source_record_id
