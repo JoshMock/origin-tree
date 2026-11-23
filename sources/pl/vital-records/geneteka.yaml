@@ -1,0 +1,52 @@
+# Geneteka - the Polish Genealogical Society's (Polskie Towarzystwo
+# Genealogiczne, PTG) index of Polish metrical records: baptisms, marriages and
+# deaths from civil registry offices and churches across Poland and the former
+# eastern territories.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+id: geneteka
+title: Geneteka (Polish Genealogical Society)
+kind: source
+provider: Polskie Towarzystwo Genealogiczne (PTG)
+acquisition:
+  method: manual
+  urls:
+    # The index search interface.
+    # probed 2026-11-23: HTTP 200 (live).
+    - url: https://geneteka.genealodzy.pl/
+      type: landing_page
+  auth: none
+  size_estimate: a few KB per index entry; over 47 million indexes
+  refresh: continuous (volunteer indexing)
+coverage:
+  dates: chiefly 1600s-1900s
+  places: Poland and former Polish territories (today's Lithuania, Belarus, Ukraine)
+  entities: [metrical_record, index_entry]
+licence:
+  status: needs-check
+  url: https://geneteka.genealodzy.pl/
+  note: >-
+    "Producentem Geneteki (w rozumieniu ustawy o ochronie baz danych) jest Polskie
+    Towarzystwo Genealogiczne" (the producer of Geneteka, within the meaning of the Polish
+    database-protection act, is the Polish Genealogical Society). That is a
+    database-producer claim, not a grant of reuse: the site publishes no open data-reuse
+    licence, so a human must read the position before any recipe names this source.
+schema:
+  entity:
+    - {name: index_id, type: string}
+    - {name: surname, type: string}
+    - {name: given_name, type: string}
+    - {name: record_type, type: string}
+    - {name: year, type: string}
+    - {name: parish, type: string}
+    - {name: place, type: string}
+    - {name: record_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + year + parish. A record fact, never a person_link: an index entry is not
+      proof that it is the same individual as a tree entry.
+provenance:
+  required: true
+  record_pointer: Geneteka index entry URL, carried as the assertion's source_record_id

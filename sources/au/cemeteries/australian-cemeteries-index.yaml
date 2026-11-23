@@ -1,0 +1,53 @@
+# Australian Cemeteries Index - volunteer-indexed headstone inscriptions, burial
+# details and headstone images from 6,300-plus Australian cemeteries.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+id: australian_cemeteries_index
+title: Australian Cemeteries Index
+kind: source
+provider: Australian Cemeteries Index (independent volunteer project)
+acquisition:
+  method: manual
+  urls:
+    # The name/cemetery search interface.
+    # probed 2026-11-23: HTTP 429 (rate-limited), so gated but alive.
+    - url: https://austcemindex.com/
+      type: landing_page
+  auth: none
+  size_estimate: a few KB per inscription record; 3 million inscriptions in total
+  refresh: continuous (volunteer contributions)
+coverage:
+  dates: chiefly 1800s-1900s (Australian burials)
+  places: Australia
+  entities: [inscription, burial, cemetery]
+licence:
+  status: needs-check
+  url: https://austcemindex.com/about-copyright
+  note: >-
+    "Inscriptions and images may be downloaded and used for strictly non-commercial
+    purposes by individual family history researchers." The page adds that "all rights
+    are reserved and the records or images may not be republished in any form without the
+    express written permission of Australian Cemeteries Index." A non-commercial-only,
+    no-republishing grant bears directly on this repo's model, so a human must read it
+    before any recipe names this source.
+schema:
+  entity:
+    - {name: inscription_id, type: string}
+    - {name: surname, type: string}
+    - {name: given_names, type: string}
+    - {name: birth_year, type: string}
+    - {name: death_year, type: string}
+    - {name: age, type: string}
+    - {name: cemetery, type: string}
+    - {name: state, type: string}
+    - {name: inscription_text, type: string}
+    - {name: record_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + death year + cemetery place. A record fact, never a person_link: an
+      inscription is not proof that it is the same individual as a tree entry.
+provenance:
+  required: true
+  record_pointer: ACI inscription URL, carried as the assertion's source_record_id

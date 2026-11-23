@@ -1,0 +1,50 @@
+# GEDBAS - the Verein für Computergenealogie's (CompGen) database of GEDCOM
+# family trees contributed by German genealogists.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+id: gedbas
+title: GEDBAS (CompGen)
+kind: source
+provider: Verein für Computergenealogie (CompGen) e.V.
+acquisition:
+  method: manual
+  urls:
+    # The GEDBAS search interface.
+    # probed 2026-11-23: HTTP 200 (live).
+    - url: https://gedbas.genealogy.net/
+      type: landing_page
+  auth: none
+  size_estimate: a few KB per tree record; thousands of contributed trees
+  refresh: continuous
+coverage:
+  dates: chiefly 1600s-1900s (German-speaking Europe)
+  places: Germany and German-speaking regions
+  entities: [family_tree, person]
+licence:
+  status: needs-check
+  url: https://www.compgen.de/impressum/
+  note: >-
+    "Downloads und Kopien dieser Seite sind nur für den privaten, nicht kommerziellen
+    Gebrauch gestattet." (Downloads and copies of this site are permitted only for
+    private, non-commercial use.) GEDBAS publishes no data-reuse licence of its own
+    beyond that general Impressum clause; the trees are contributed by researchers who
+    retain their own rights, so a human must read the position before any recipe names
+    this source.
+schema:
+  entity:
+    - {name: gedbas_id, type: string}
+    - {name: name, type: string}
+    - {name: birth_date, type: string}
+    - {name: birth_place, type: string}
+    - {name: death_date, type: string}
+    - {name: death_place, type: string}
+    - {name: record_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place, matched against a contributed tree. A record fact, never a
+      person_link: a submitted tree is one researcher's assertion, not proof.
+provenance:
+  required: true
+  record_pointer: GEDBAS record URL, carried as the assertion's source_record_id
