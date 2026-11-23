@@ -1,0 +1,54 @@
+# Ohio Memory - a collaborative digital library of Ohio's history, contributed by
+# libraries, museums and historical societies across the state and coordinated by the
+# Ohio History Connection and the State Library of Ohio.
+#
+# This manifest is the source descriptor. It declares where the data lives and how a
+# claim maps into the canonical tables. The adapter reads this file and does the work;
+# nothing here hardcodes a URL in code.
+#
+# Access choice: manual search at https://ohiomemory.org/; an item page is addressable
+# and is what a report cites. No machine endpoint is documented.
+id: ohio_memory
+title: Ohio Memory
+kind: source
+provider: Ohio History Connection / State Library of Ohio
+acquisition:
+  method: manual
+  urls:
+    - url: https://ohiomemory.org/
+      type: landing_page
+  auth: none
+  size_estimate: hundreds of thousands of items from institutions statewide as of 2026-11-09
+  refresh: continuous
+coverage:
+  dates: 1700s-1900s (strongest 1800s-1900s)
+  places: Ohio, United States
+  entities: [photograph, document, letter, newspaper, map]
+licence:
+  status: needs-check
+  url: https://ohiomemory.ohiohistory.org/about-ohio-memory/terms-of-use
+  note: >-
+    "One-Time Use. The right to reproduce materials held in the collections of the Ohio
+    History Connection is granted on a one-time basis only, and only for private study,
+    scholarship or research. Any further reproduction of this material is prohibited
+    without the express written permission of the Ohio History Connection." A one-time,
+    private-study grant prohibits the redistribution an open catalog needs, so the status
+    is needs-check until a human rules on it; contributing institutions may also have
+    their own terms.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: collection, type: string}
+    - {name: contributing_institution, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the item identifier and landing_url, carried as the assertion's
+    source_record_id so the citation names the item it came from

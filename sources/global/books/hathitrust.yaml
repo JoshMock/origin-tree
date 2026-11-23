@@ -1,0 +1,57 @@
+# HathiTrust Digital Library - a partnership of major research libraries holding 19+
+# million digitised volumes, including published genealogies, city directories, local
+# histories and government documents.
+#
+# This manifest is the source descriptor. It declares where the data lives and how a
+# claim maps into the canonical tables. The adapter reads this file and does the work;
+# nothing here hardcodes a URL in code.
+#
+# Access choice: a person searches the full-text index at https://www.hathitrust.org/
+# and reads a volume at https://babel.hathitrust.org/. Access to the text of a volume
+# depends on its rights status (public domain is fully readable; in-copyright is
+# search-only). No machine endpoint is declared.
+# Observed 2026-11-09: the site answered HTTP 403 to a bare request from this container,
+# read as gated-but-alive rather than dead.
+id: hathitrust
+title: HathiTrust Digital Library
+kind: source
+provider: HathiTrust (research library partnership)
+acquisition:
+  method: manual
+  urls:
+    - url: https://www.hathitrust.org/
+      type: landing_page
+  auth: none
+  size_estimate: 19+ million digitised volumes as of 2026-11-09; a few MB per volume
+  refresh: continuous
+coverage:
+  dates: 1400s-2000s (public-domain volumes strongest for 1800s-1920s)
+  places: global (strongest United States, United Kingdom, France, Germany)
+  entities: [published_genealogy, city_directory, local_history, government_document]
+licence:
+  status: needs-check
+  url: https://www.hathitrust.org/policies
+  note: >-
+    "The rights status of items, among other criteria, determine access to the
+    collection and inform rights holders, member contributors, and users." HathiTrust
+    publishes no single reuse licence for the corpus: access is per-item by rights
+    status, with a separate Metadata Sharing and Use Policy for the metadata, so the
+    status is needs-check until a human decides how a rights-status-dependent corpus is
+    handled.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: title, type: string}
+    - {name: author, type: string}
+    - {name: date, type: string}
+    - {name: rights_status, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the volume identifier and landing_url, carried as the assertion's
+    source_record_id so the citation names the volume it came from

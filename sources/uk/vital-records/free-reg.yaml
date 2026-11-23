@@ -1,0 +1,57 @@
+# FreeREG - a free, volunteer-built index of parish registers (baptisms, marriages and
+# burials) for England, Wales, Scotland and the Channel Islands, run by Free UK
+# Genealogy.
+#
+# This manifest is the source descriptor. It declares where the data lives and how a
+# claim maps into the canonical tables. The adapter reads this file and does the work;
+# nothing here hardcodes a URL in code.
+#
+# Access choice: manual lookup through the search page only. FreeREG's terms forbid
+# automated access outright ("The use of front end programs or sites to enter search
+# parameters is strictly forbidden"), so no machine endpoint is declared and none may be
+# built. Each indexed entry names the parish, the register and the year - the citation a
+# report needs.
+id: free_reg
+title: FreeREG
+kind: source
+provider: Free UK Genealogy (volunteer project)
+acquisition:
+  method: manual
+  urls:
+    - url: https://www.freereg.org.uk/
+      type: landing_page
+  auth: none
+  size_estimate: tens of millions of transcribed register entries; a few KB per search
+  refresh: continuous
+coverage:
+  dates: 1538-1900s (strongest 1700s-1800s)
+  places: England, Wales, Scotland and the Channel Islands
+  entities: [baptism_record, marriage_record, burial_record]
+licence:
+  status: needs-check
+  url: https://www.freereg.org.uk/terms-and-conditions
+  note: >-
+    "FreeREG is provided free of charge for personal research purposes only. Access to
+    the data held by FreeREG is only permitted manually via the search page. The use of
+    front end programs or sites to enter search parameters is strictly forbidden. Data
+    extracted from FreeREG must not be reproduced in any form." The terms bar automated
+    access and any reproduction of the data, which no open-catalog recipe can respect, so
+    the status is needs-check pending a human decision on link-and-cite only.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: name, type: string}
+    - {name: event_type, type: string}
+    - {name: event_date, type: string}
+    - {name: parish, type: string}
+    - {name: county, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + parish. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the parish, register and year of the entry, carried as the
+    assertion's source_record_id so the citation names the entry it came from

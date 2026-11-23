@@ -1,0 +1,55 @@
+# Elephind - a search engine across digitised historic newspapers from collections
+# worldwide, built by the team behind the Veridian platform. It indexes the holdings of
+# many separate newspaper repositories rather than hosting them itself.
+#
+# This manifest is the source descriptor. It declares where the data lives and how a
+# claim maps into the canonical tables. The adapter reads this file and does the work;
+# nothing here hardcodes a URL in code.
+#
+# Access choice: manual search at https://www.elephind.com/; a result names the
+# contributing collection, and the page it points to is what a report cites. Elephind
+# is a discovery layer, not a record host, so no machine endpoint is declared.
+# Observed 2026-11-09: a bare request from this container alternated between HTTP 301
+# (to www) and HTTP 403 (bot protection); read as gated-but-alive rather than dead.
+id: elephind
+title: Elephind
+kind: source
+provider: Veridian (Elephind)
+acquisition:
+  method: manual
+  urls:
+    - url: https://www.elephind.com/
+      type: landing_page
+  auth: none
+  size_estimate: millions of pages indexed across many collections; a few KB per search
+  refresh: continuous
+coverage:
+  dates: 1700s-1900s (varies by contributing collection)
+  places: global
+  entities: [newspaper_article, newspaper_page]
+licence:
+  status: needs-check
+  url: https://www.elephind.com/
+  note: >-
+    "For now, Elephind is free to use while we're in our experimental stage - but it
+    won't be that way forever", and "The newspaper items indexed by Elephind remain the
+    property of the libraries, universities, and cultural institutions that digitised
+    them." Elephind states no reuse licence of its own and the indexed items stay under
+    each contributing collection's terms, so the status is needs-check; the reuse
+    question is per source collection.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: collection, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the contributing collection and the item's landing_url, carried as
+    the assertion's source_record_id so the citation names the page it came from
