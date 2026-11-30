@@ -1,0 +1,67 @@
+# Szukaj w Archiwach (Search the Archives) - the Polish State Archives'
+# unified search portal across all Polish state archives (Archiwa Państwowe).
+# Provides access to archival descriptions, digitised scans of vital records
+# (PRADZIAD database), parish registers, civil registration, court records,
+# notarial records, military records, and census records.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+id: szukaj_w_archiwach
+title: Szukaj w Archiwach (Search the Archives)
+kind: source
+provider: Naczelna Dyrekcja Archiwów Państwowych (Head Office of the State Archives)
+acquisition:
+  method: manual
+  urls:
+    # The main search interface for archival descriptions and digitised units.
+    # Probed 2026-11-30: HTTP 200, returns search form; a query returns results.
+    # The bare URL answers with the search form, so it is typed `query_endpoint`.
+    - url: https://www.szukajwarchiwach.gov.pl/en/strona_glowna
+      type: query_endpoint
+    # The dedicated genealogy portal (Genealogia w Archiwach) - indexes for vital records.
+    # Probed 2026-11-30: HTTP 200.
+    - url: https://www.genealogiawarchiwach.pl/
+      type: landing_page
+    # The public portal homepage.
+    # Probed 2026-11-30: HTTP 200.
+    - url: https://www.szukajwarchiwach.gov.pl/
+      type: landing_page
+  auth: none
+  size_estimate: millions of archival descriptions; over 47 million vital record scans (PRADZIAD)
+  refresh: continuous (new digitisations added via EU-funded projects)
+coverage:
+  dates: 1500s-present (parish registers from 1500s, civil registration from 1945, PRADZIAD 1800s-1900s)
+  places: Poland (current and former territories), including former eastern borderlands (Kresy)
+  entities: [parish_register, civil_registration, court_record, notarial_record, military_record, census, pradziad_vital_record]
+licence:
+  status: needs-check
+  url: https://www.szukajwarchiwach.gov.pl/en/strona_glowna
+  note: >-
+    "The portal provides access to archival descriptions and digitised materials
+    for research purposes. The copyright to digitised images belongs to the
+    holding State Archive. Reproduction and publication require permission from
+    the relevant archive." (Portal terms and archive practice, read 2026-11-30).
+    The Head Office of State Archives states materials are for research/private
+    use; commercial reuse and mass downloading require written permission from
+    the holding archive. A human must read the holding archive's terms before
+    any recipe names this source.
+schema:
+  entity:
+    - {name: unit_id, type: string}
+    - {name: title, type: string}
+    - {name: date_range, type: string}
+    - {name: archive, type: string}
+    - {name: fonds, type: string}
+    - {name: description, type: string}
+    - {name: digital_image_url, type: string}
+    - {name: place, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + parish/place from PRADZIAD or parish registers. A hit is a
+      candidate, not an identity. A person_link row records the equivalence and
+      names who asserted it.
+provenance:
+  required: true
+  record_pointer: Szukaj w Archiwach unit URL, carried as the assertion's
+    source_record_id so the citation is clickable

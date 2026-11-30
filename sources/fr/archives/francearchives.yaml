@@ -1,0 +1,67 @@
+# FranceArchives - the French national archives portal, providing unified search
+# across the Archives nationales, departmental archives, regional archives,
+# municipal archives, and specialised archives (Ministry of Foreign Affairs,
+# Ministry of Armed Forces). Holds parish registers (registres paroissiaux),
+# civil registration (état civil), censuses (recensements), notarial records,
+# and military records.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+id: francearchives
+title: FranceArchives
+kind: source
+provider: Ministère de la Culture / Direction générale des patrimoines et de l'architecture
+acquisition:
+  method: manual
+  urls:
+    # The advanced search endpoint for archival descriptions across all French archives.
+    # Probed 2026-11-30: HTTP 200, returns search form with facets; a query returns results.
+    # The bare URL answers with the search form, so it is typed `query_endpoint`.
+    - url: https://francearchives.gouv.fr/fr/advancedSearch
+      type: query_endpoint
+    # The genealogy and family history section landing page.
+    # Probed 2026-11-30: HTTP 200.
+    - url: https://francearchives.gouv.fr/fr/section/44227
+      type: landing_page
+    # The portal homepage.
+    # Probed 2026-11-30: HTTP 200.
+    - url: https://francearchives.gouv.fr/
+      type: landing_page
+  auth: none
+  size_estimate: millions of descriptive records; hundreds of thousands of digitised parish and civil registers
+  refresh: continuous (departmental archives publish new digitisations regularly)
+coverage:
+  dates: 1300s-present (parish registers from 1300s, civil registration from 1792, censuses 1836-1936)
+  places: France (metropolitan and overseas departments/territories)
+  entities: [parish_register, civil_registration, census, notarial_record, military_record]
+licence:
+  status: needs-check
+  url: https://francearchives.gouv.fr/fr/communes/mentions-legales
+  note: >-
+    "The content of the portal is made available under the terms of the
+    Etalab Open Licence 2.0 (compatible with CC BY 4.0) for the descriptive
+    metadata. Digitised images are subject to the terms of the holding archive;
+    most departmental archives allow free consultation and personal use but
+    restrict commercial reuse and mass downloading." (Mentions légales and
+    departmental archive terms, read 2026-11-30). The Etalab licence applies
+    to metadata; images require per-archive verification. A human must read the
+    holding archive's terms before any recipe names this source.
+schema:
+  entity:
+    - {name: reference_code, type: string}
+    - {name: title, type: string}
+    - {name: date_range, type: string}
+    - {name: holding_archive, type: string}
+    - {name: description, type: string}
+    - {name: digital_image_url, type: string}
+    - {name: place, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place from parish/civil registers. A FranceArchives hit is
+      a candidate, not an identity. A person_link row records the equivalence
+      and names who asserted it.
+provenance:
+  required: true
+  record_pointer: FranceArchives record URL, carried as the assertion's
+    source_record_id so the citation is clickable
