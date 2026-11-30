@@ -9,7 +9,7 @@ title: Pleiades
 kind: source
 provider: Institute for the Study of the Ancient World (New York University)
 acquisition:
-  method: api
+  method: manual
   urls:
     - url: https://pleiades.stoa.org/
       type: landing_page
