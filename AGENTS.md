@@ -80,6 +80,10 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
   `docs/` in the same commit, and `README.md` only where the landing page states it. The
   README is the first thing a stranger reads; `docs/index.md` is where the detail lives.
   A stale page is a wrong page, and it is worse than no page because it is trusted.
+- **Every check runs in CI.** `.github/workflows/checks.yml` runs `scripts/checks.py --full`
+  on every pull request — the same aggregate the pre-push hook runs. When you add a check,
+  wire it into that command (or add a step to the workflow) in the same commit. A check
+  that runs only on a local clone is a check a pull request can pass without ever running.
 - **A branch merged into `main` is deleted, locally and remotely, in the session it is
   noticed.** Not kept "in case": the commits are on `main`, and a branch list where merged
   and live work look alike is a list nobody reads. Two traps, both of which have cost a
@@ -105,7 +109,8 @@ Two gates, in order. Both are required; neither substitutes for the other.
 covers the invariants above plus ruff, pytest, the dependency audit and the advisory
 trope report. The git hooks run it: fast checks on commit, the full set on push. It must
 be green. This is the part of a review a machine can do, so it is not left to anyone's
-memory.
+memory. The same command runs in `.github/workflows/checks.yml` on every pull request, so
+the gate cannot be skipped by not having the hooks installed.
 
 The **dependency audit is hard**: a known advisory blocks the push. A *failed* audit run
 does too, and that includes a flaky network. Josh's call, 2026-10-26: keep it, and retry

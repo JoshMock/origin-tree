@@ -1,8 +1,8 @@
 # Run and satisfy the guardrails
 
 The guardrails are mechanical checks that enforce the repo's invariants. They run on
-every commit (fast checks) and every push (full suite). A fresh clone has to enable
-the hooks once with `git config core.hooksPath .githooks`.
+every commit (fast checks), every push (full suite), and every pull request in CI. A
+fresh clone has to enable the hooks once with `git config core.hooksPath .githooks`.
 
 ## Enable the hooks
 
@@ -61,6 +61,19 @@ The full suite adds:
 The full suite runs on pre-push. It takes longer because it rebuilds the database
 and runs the test suite. The demo idempotency check skips with a warning when the
 GEDCOM is not cached; run `make demo` once to create it.
+
+## Run the checks in CI
+
+`.github/workflows/checks.yml` runs the full suite on every pull request. It installs
+the project, fetches the demo GEDCOM with `make fetch-demo-data`, and then runs
+`uv run python scripts/checks.py --full` — the same command as the pre-push hook. It
+fetches the dataset but deliberately does not run `make demo`, because that would rewrite
+the committed reports and hide the drift the reproducibility check exists to catch.
+
+The workflow calls the aggregate command on purpose, so a check added to
+`scripts/checks.py` runs in CI without a second edit. A check that lives anywhere else —
+a new linter, a new script — is added to the workflow in the same commit (see AGENTS.md,
+"Rules no check can enforce").
 
 ## Run the test suite alone
 

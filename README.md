@@ -35,6 +35,10 @@ make demo-online   # same, plus newspaper mentions and the Wikidata beat (needs 
 make check         # run the test suite plus every guardrail in scripts/checks.py
 ```
 
+Every pull request runs the full guardrail suite
+(`uv run python scripts/checks.py --full`) in
+[`.github/workflows/checks.yml`](.github/workflows/checks.yml).
+
 `make demo` is the whole thing as one command: it fetches the Waugh family GEDCOM (GPL-3.0, from
 the tidygedcom R package, pinned by URL and sha256), initialises a DuckDB database with the
 canonical schema, ingests the GEDCOM as one assertion per fact, and renders an evidence-linked

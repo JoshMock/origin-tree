@@ -70,7 +70,9 @@ that names nobody attests to nothing. A `discovery/*` branch may carry
 A fresh clone has to enable the hooks once with `git config core.hooksPath .githooks`.
 Without it, the commit-msg, pre-commit and pre-push hooks do not run, and the review
 protocol is silently bypassed. `check_git_hooks_enabled`
-(`scripts/checks.py:362-375`) warns if the hooks are not enabled.
+(`scripts/checks.py:362-375`) warns if the hooks are not enabled. The same full suite also
+runs on every pull request in `.github/workflows/checks.yml`, so the mechanical gate does
+not depend on a contributor having installed the hooks locally.
 
 The dependency audit is hard: a known advisory blocks the push. A failed audit run
 does too, and that includes a flaky network. Retry on a flake; never reach for
