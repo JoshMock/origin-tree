@@ -1,15 +1,7 @@
 name: checks
 
-# Every pull request runs the same mechanical gate as the pre-push hook, so a change
-# that breaks an invariant is caught before a human reviews it. `scripts/checks.py
-# --full` is the single entry point: the invariants, ruff, pytest, the dependency audit
-# and the two database-rebuilding checks. Anything added to that command runs here
-# automatically; a check that lives anywhere else belongs in this workflow in the same
-# commit (see AGENTS.md, "Rules no check can enforce").
-#
-# The demo GEDCOM is fetched first so the database-rebuilding checks run instead of
-# skipping with a warning. This deliberately does NOT run `make demo`: that would rewrite
-# the committed reports and hide the drift the reproducibility check exists to catch.
+# The same `scripts/checks.py --full` aggregate the pre-push hook runs, so every pull
+# request is gated even when the local hooks were never installed.
 
 on:
   pull_request:

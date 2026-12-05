@@ -80,6 +80,9 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
   `docs/` in the same commit, and `README.md` only where the landing page states it. The
   README is the first thing a stranger reads; `docs/index.md` is where the detail lives.
   A stale page is a wrong page, and it is worse than no page because it is trusted.
+- **A comment earns its place or it goes.** State what the code cannot — a non-obvious
+  reason, a trap, a source's terms. If reading the change already answers it, delete it.
+  Two lines is the ceiling, not the target.
 - **Every check runs in CI.** `.github/workflows/checks.yml` runs `scripts/checks.py --full`
   on every pull request — the same aggregate the pre-push hook runs. When you add a check,
   wire it into that command (or add a step to the workflow) in the same commit. A check
