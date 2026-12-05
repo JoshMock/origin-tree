@@ -92,6 +92,8 @@ class IngestResult:
     #: Citation edges: which source block supports which assertion, and where in it.
     citations: list[dict] = field(default_factory=list)
     skipped_tags: dict[str, int] = field(default_factory=dict)
+    #: Level-0 records read and not turned into rows, counted by tag.
+    skipped_records: dict[str, int] = field(default_factory=dict)
     skipped: list[dict] = field(default_factory=list)
 
     @property
@@ -342,15 +344,69 @@ def _note_skipped(node: Node, result: IngestResult) -> None:
             result.skipped_tags[child.tag] = result.skipped_tags.get(child.tag, 0) + 1
 
 
+def _family_rows(
+    record: Node,
+    source_id: str,
+    source_record_id: str,
+    people: set[str],
+    sour_records: dict[str, str],
+    result: IngestResult,
+) -> None:
+    """Spouse and parent-child edges of one ``FAM`` block, each with an assertion.
+
+    A ``HUSB``/``WIFE`` pair yields ``spouse`` in both directions, so a lookup by either
+    person finds it. Each ``CHIL`` yields ``father``/``mother`` edges from the child to
+    the ``HUSB``/``WIFE``. Every edge's assertion names the ``FAM`` block it came from.
+    A pointer to an ``INDI`` the file does not contain is recorded in ``result.skipped``.
+    """
+
+    def members(tag: str) -> list[str]:
+        found = []
+        for node in record.all_children(tag):
+            pid = _hash("person", source_id, node.value.strip())
+            if pid in people:
+                found.append(pid)
+            else:
+                result.skipped.append(
+                    {"record": "FAM", "reason": f"{tag} points at unknown {node.value.strip()}"}
+                )
+        return found
+
+    husbands, wives, children = members("HUSB"), members("WIFE"), members("CHIL")
+    edges = [(h, "spouse", w) for h in husbands for w in wives]
+    edges += [(w, "spouse", h) for h in husbands for w in wives]
+    for child in children:
+        edges += [(child, "father", h) for h in husbands]
+        edges += [(child, "mother", w) for w in wives]
+    assertion_ids = []
+    for subject, predicate, obj in edges:
+        result.relationships.append(
+            {
+                "subject_id": subject,
+                "predicate": predicate,
+                "object_id": obj,
+                "valid_from": "",
+                "valid_to": "",
+                "source_id": source_id,
+            }
+        )
+        assertion = _assertion(
+            subject, predicate, obj, source_id, source_record_id, "gedcom_import"
+        )
+        result.assertions.append(assertion)
+        assertion_ids.append(assertion["assertion_id"])
+    _citations_for(record, assertion_ids, sour_records, source_id, result)
+
+
 def ingest_file(path: str | Path, source_id: str) -> IngestResult:
     """Read a GEDCOM file and return canonical rows. No database access.
 
     Every ``INDI`` and ``FAM`` block becomes a ``source_record`` row, so an
-    assertion's pointer resolves to a row that carries the block's text. ``FAM``
-    blocks get a row even though no relationship assertions are derived from
-    them yet: the row is what a later relationship row will point at. Other
-    level-0 tags (``HEAD``, ``TRLR``, ``SUBM``...) are file furniture, not units
-    of evidence, and are not recorded.
+    assertion's pointer resolves to a row that carries the block's text. Each
+    ``FAM`` block also yields ``relationship`` rows (see :func:`_family_rows`) whose
+    assertions point at that block. Other level-0 tags (``HEAD``, ``TRLR``,
+    ``SUBM``...) are not units of evidence and get no row, but each is counted in
+    ``result.skipped_records`` so the drop is measured rather than assumed.
     """
     result = IngestResult()
     all_records = records(path)
@@ -361,6 +417,8 @@ def ingest_file(path: str | Path, source_id: str) -> IngestResult:
     sour_records: dict[str, str] = {}
     for record in all_records:
         _note_skipped(record, result)
+        if record.tag not in ("INDI", "FAM", "SOUR"):
+            result.skipped_records[record.tag] = result.skipped_records.get(record.tag, 0) + 1
         if record.tag != "SOUR":
             continue
         xref = record.line.xref
@@ -372,6 +430,8 @@ def ingest_file(path: str | Path, source_id: str) -> IngestResult:
         sour_records[xref] = source_record["source_record_id"]
 
     # Second pass: ``INDI`` and ``FAM`` blocks, with their citations attached.
+    # ``FAM`` edges wait until every person id is known, whatever order the file uses.
+    families: list[tuple[Node, str]] = []
     for record in all_records:
         if record.tag not in ("INDI", "FAM"):
             continue
@@ -383,6 +443,7 @@ def ingest_file(path: str | Path, source_id: str) -> IngestResult:
         source_record = _source_record_row(record, xref, source_id, kind, f"{xref} {record.tag}")
         result.source_records.append(source_record)
         if record.tag == "FAM":
+            families.append((record, source_record["source_record_id"]))
             continue
         person_id = _hash("person", source_id, xref)
         name_node = record.child("NAME")
@@ -411,6 +472,9 @@ def ingest_file(path: str | Path, source_id: str) -> IngestResult:
         _event_rows(
             record, person_id, source_id, source_record["source_record_id"], sour_records, result
         )
+    people = {p["person_id"] for p in result.people}
+    for record, source_record_id in families:
+        _family_rows(record, source_id, source_record_id, people, sour_records, result)
     return result
 
 

@@ -139,8 +139,8 @@ level-0 `INDI` or `FAM` block. Deliberately separate from `record`: a `record`
 is an external artifact a reader can open and whose URL is the clickable
 citation, while a `source_record` is the unit a local file asserts from. Keeping
 them apart means a GEDCOM block never has to invent a URL, and a newspaper page
-never loses one. `FAM` blocks get rows even though no relationship assertions
-are derived from them yet; the row exists so a citation has something to join to.
+never loses one. Each `FAM` block gets a row, and the `relationship` edges derived from it carry
+assertions whose `source_record_id` points at that row.
 
 | Column | Type | Nullable | Description |
 |--------|------|----------|-------------|
@@ -275,6 +275,12 @@ The working graph edge, derived from assertions.
 | `source_id` | TEXT | NOT NULL | Which source asserted this relationship |
 
 Primary key: `(subject_id, predicate, object_id, valid_from, valid_to, source_id)`
+
+GEDCOM ingest writes one edge per `FAM` link, each with an assertion of the same predicate whose
+`source_record_id` is the `FAM` block: `spouse` (both directions, `HUSB` and `WIFE`) and `father` /
+`mother` (subject the `CHIL`, object the `HUSB` / `WIFE`). `PEDI` and `ADOP` qualifiers are not carried yet.
+Level-0 records that yield no rows are counted by tag in `IngestResult.skipped_records`, and
+`genealogy ingest` prints them.
 
 ### assertion
 
