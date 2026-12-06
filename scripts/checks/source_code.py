@@ -1,4 +1,5 @@
 """Gates about source text: endpoints, SQL interpolation, and print discipline."""
+
 from __future__ import annotations
 
 import ast

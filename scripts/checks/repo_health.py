@@ -1,4 +1,5 @@
 """Gates about the repository itself: test layout, hooks, and advisory tropes."""
+
 from __future__ import annotations
 
 import ast

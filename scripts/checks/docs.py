@@ -1,4 +1,5 @@
 """Gate: the README and docs/ document every subcommand the CLI offers."""
+
 from __future__ import annotations
 
 import ast
@@ -15,8 +16,6 @@ def _cli_subcommands() -> list[str]:
     fraction of a second. The parser is built in one function with one ``add_parser`` call
     per command, so this is a faithful reading of what the CLI offers.
     """
-    import ast
-
     tree = ast.parse((SRC / "cli.py").read_text(encoding="utf-8"))
     names: list[str] = []
     for node in ast.walk(tree):

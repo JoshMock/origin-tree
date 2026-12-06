@@ -1,12 +1,13 @@
 """Gates over source manifests, join recipes, and the search contract."""
+
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from genealogy.manifest import problems, urls_of
 
 from . import LICENCE_STATUSES, ROOT, Failure
-
 
 #: The keys ``src/genealogy/search.py`` reads out of a manifest's ``search:`` block. A
 #: missing key is a KeyError after the network request, which is the expensive place to

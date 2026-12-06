@@ -1,4 +1,5 @@
 """Gate: every claim in a review file is about the person the file names."""
+
 from __future__ import annotations
 
 from pathlib import Path

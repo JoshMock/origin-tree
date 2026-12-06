@@ -1,4 +1,5 @@
 """Gate: every model is registered in TABLES and the table name follows the class."""
+
 from __future__ import annotations
 
 import re

@@ -10,12 +10,12 @@ one gate by name, a group, or the whole suite::
 
 The name of the failing gate is also its mise target (``check:<name>``).
 """
+
 from __future__ import annotations
 
 import re
 import subprocess
 from pathlib import Path
-
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 SRC = ROOT / "src" / "genealogy"

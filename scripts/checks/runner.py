@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import Failure, WARNINGS
+from . import WARNINGS, Failure
 from .registry import CHECKS, QualityGate
 
 

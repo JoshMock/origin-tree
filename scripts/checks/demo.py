@@ -1,10 +1,10 @@
 """Gates that rebuild the demo database and render its committed artifacts."""
+
 from __future__ import annotations
 
 from pathlib import Path
 
 from . import ROOT, WARNINGS, Failure, _run
-
 
 REPORT_RENDER_BUDGET_SECONDS = 2.0
 
