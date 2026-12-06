@@ -1,0 +1,56 @@
+# The published site: GitHub Pages builds this with `mkdocs build` and deploys
+# `site/` (see .github/workflows/docs.yml). `mise run docs` builds it locally.
+#
+# Every markdown file under docs/ is listed in nav. MkDocs still builds a page it is
+# not told about, but a reader cannot reach it from the published site, so the
+# `docs-nav-complete` quality gate fails when one is missing.
+site_name: Origin Tree
+site_description: A genealogy data layer that keeps provenance on every assertion
+site_url: https://joshmock.github.io/origin-tree/
+repo_url: https://github.com/JoshMock/origin-tree
+repo_name: JoshMock/origin-tree
+edit_uri: edit/main/docs/
+
+theme:
+  name: readthedocs
+
+# Python-Markdown is not GitHub-Flavored Markdown by default, and the docs lean on
+# tables and fenced code. toc/permalink keep headings linkable.
+markdown_extensions:
+  - fenced_code
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Tutorials:
+      - Getting started: tutorials/getting-started.md
+  - "How-to: user track":
+      - Ingest a GEDCOM: how-to/user-ingest-gedcom.md
+      - Query a person: how-to/user-query-a-person.md
+      - Attach an identifier: how-to/user-attach-identifier.md
+      - Propose a person match: how-to/user-propose-person-match.md
+      - Propose a place match: how-to/user-propose-place-match.md
+      - Run a report: how-to/user-run-report.md
+      - Publish a dataset: how-to/user-publish-a-dataset.md
+      - Add a source: how-to/user-add-source.md
+  - "How-to: contributor track":
+      - Add a canonical model: how-to/contributor-add-canonical-model.md
+      - Add a join recipe: how-to/contributor-add-join-recipe.md
+      - Add a source adapter: how-to/contributor-add-source-adapter.md
+      - Debug a provenance gap: how-to/contributor-debug-provenance-gap.md
+      - Review protocol: how-to/contributor-review-protocol.md
+      - Run the quality gates: how-to/contributor-run-quality-gates.md
+  - Reference:
+      - CLI commands: reference/cli-reference.md
+      - Canonical schema: reference/schema-reference.md
+      - Source manifests: reference/manifest-reference.md
+      - Join recipes: reference/recipe-reference.md
+      - Environment: reference/environment-reference.md
+  - Explanation:
+      - The provenance spine: explanation/provenance-spine.md
+      - Identity resolution: explanation/identity-resolution.md
+      - Adapters and manifests: explanation/adapters-and-manifests.md
+      - Quality gates: explanation/quality-gates.md
+  - Contributing: CONTRIBUTING.md

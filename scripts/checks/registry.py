@@ -18,7 +18,7 @@ from . import (
     check_new_manifests_match_declared_method,
 )
 from .demo import check_ingest_is_idempotent_and_reports_reproduce, check_report_render_budget
-from .docs import check_readme_matches_cli
+from .docs import check_docs_site, check_readme_matches_cli
 from .manifests import (
     check_manifests_declare_licence,
     check_manifests_well_formed,
@@ -96,6 +96,12 @@ CHECKS: tuple[QualityGate, ...] = (
         "readme matches cli",
         "every CLI subcommand appears in README.md or docs/",
         check_readme_matches_cli,
+    ),
+    QualityGate(
+        "docs-site",
+        "docs site",
+        "every docs page is in the mkdocs nav and the site builds",
+        check_docs_site,
     ),
     QualityGate(
         "manifests-declare-licence",

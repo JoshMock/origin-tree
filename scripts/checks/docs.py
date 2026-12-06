@@ -1,11 +1,13 @@
-"""Gate: the README and docs/ document every subcommand the CLI offers."""
+"""Gates about the documentation: CLI coverage and the published site's nav."""
 
 from __future__ import annotations
 
 import ast
 import re
+import sys
+import tempfile
 
-from . import ROOT, SRC, Failure
+from . import ROOT, SRC, Failure, _run
 
 
 def _cli_subcommands() -> list[str]:
@@ -68,3 +70,54 @@ def check_readme_matches_cli() -> None:
             + ", ".join(missing)
             + ". Document them in the same commit that adds the command"
         )
+
+
+def _nav_paths(nav: object) -> set[str]:
+    """Every documentation path a nav tree names.
+
+    A MkDocs nav is a list mixing bare paths (``index.md``) with single-key mappings whose
+    value is a path or another list. Walk the shape instead of assuming one: a page hidden
+    inside a nested section is still a page the site publishes.
+    """
+    if isinstance(nav, str):
+        return {nav}
+    if isinstance(nav, dict):
+        paths: set[str] = set()
+        for value in nav.values():
+            paths |= _nav_paths(value)
+        return paths
+    if isinstance(nav, list):
+        paths = set()
+        for item in nav:
+            paths |= _nav_paths(item)
+        return paths
+    return set()
+
+
+def check_docs_site() -> None:
+    """Every docs page is reachable from the nav, and the whole site builds.
+
+    MkDocs builds a page that is absent from ``nav`` and logs it at INFO level, so
+    ``mkdocs build --strict`` stays green while a reader cannot find the page. This gate
+    fails on that page by reading the nav itself, then builds strictly so a nav entry
+    pointing at a file that no longer exists is caught in the same run.
+    """
+    import yaml
+
+    config = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8")) or {}
+    listed = _nav_paths(config.get("nav"))
+    docs = sorted((ROOT / "docs").rglob("*.md"))
+    missing = [
+        str(path.relative_to(ROOT / "docs"))
+        for path in docs
+        if str(path.relative_to(ROOT / "docs")) not in listed
+    ]
+    if missing:
+        raise Failure(
+            "these docs pages are not in mkdocs.yml's nav, so the published site cannot "
+            "reach them: " + ", ".join(missing)
+        )
+    with tempfile.TemporaryDirectory() as destination:
+        code, out = _run([sys.executable, "-m", "mkdocs", "build", "--strict", "-d", destination])
+    if code != 0:
+        raise Failure(f"mkdocs build --strict failed:\n{out}")

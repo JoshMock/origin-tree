@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import checks  # noqa: E402
+import checks.docs  # noqa: E402  (loaded for the docs-site gate tests below)
 
 
 @pytest.fixture
@@ -255,3 +256,17 @@ def test_an_unanswerable_git_diff_fails_open(monkeypatch) -> None:
 
     monkeypatch.setattr(checks.subprocess, "run", explode)
     assert checks._manifests_added_since_main() == []
+
+
+def test_docs_nav_paths_walk_nested_sections() -> None:
+    """A page inside a nested section is still a page the site publishes."""
+    nav = [
+        "index.md",
+        {"Tutorials": ["tutorials/a.md", {"Deep": "tutorials/b.md"}]},
+    ]
+    assert checks.docs._nav_paths(nav) == {"index.md", "tutorials/a.md", "tutorials/b.md"}
+
+
+def test_this_repo_passes_the_docs_site_gate_it_ships() -> None:
+    """Integration, unpatched: the real nav names every docs page and the site builds."""
+    checks.docs.check_docs_site()

@@ -1,0 +1,59 @@
+name: docs
+
+# Publish the MkDocs site built from docs/ to GitHub Pages. The `check:docs-site`
+# quality gate already proves on every pull request that the nav names every page and
+# the site builds; this workflow builds the same site from main and deploys it.
+#
+# One-time setup: set Settings -> Pages -> Build and deployment -> Source to
+# "GitHub Actions". Until that is done the deploy job stops with configure-pages'
+# error; the build job still verifies the site.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/**
+      - mkdocs.yml
+      - .github/workflows/docs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never overlap two deploys, and never cancel one halfway: a cancelled deploy can leave
+# the site on an older revision. This is the Pages convention.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install the project
+        run: uv sync --frozen
+
+      - name: Build the site
+        run: uv run mkdocs build --strict
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
