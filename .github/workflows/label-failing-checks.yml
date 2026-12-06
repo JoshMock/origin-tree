@@ -1,0 +1,33 @@
+name: label failing checks
+
+# pi-dispatch starts a job from a pull-request label, never from a check run, so a failed
+# check can only reach it through `pi:ci-failed`. The fixer removes it; a re-failure re-adds it.
+
+on:
+  workflow_run:
+    workflows: [checks]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add pi:ci-failed to the bot's pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          # The fixer refuses anyone else's PR only after buying a container; check the author here.
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$HEAD_BRANCH" --state open \
+                 --json number,author --jq '[.[] | select(.author.login == "joshmock-bot") | .number][0] // empty')
+          if [ -z "$pr" ]; then
+            echo "no open pull request by the bot on $HEAD_BRANCH"
+            exit 0
+          fi
+          gh label create pi:ci-failed --repo "$GITHUB_REPOSITORY" --force
+          gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --add-label pi:ci-failed
