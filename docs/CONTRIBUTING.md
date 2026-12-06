@@ -39,7 +39,8 @@ uv run python scripts/checks.py --full
 This covers the invariants plus ruff, pytest, the dependency audit and the advisory
 trope report. The git hooks run it: fast checks on commit, the full set on push. It
 must be green. This is the part of a review a machine can do, so it is not left to
-anyone's memory.
+anyone's memory. It also runs on every pull request in `.github/workflows/checks.yml`,
+so a reviewer sees the gate's verdict without trusting the author's local clone.
 
 The dependency audit is hard: a known advisory blocks the push. A failed audit run
 does too, and that includes a flaky network. Retry on a flake; never reach for

@@ -228,3 +228,8 @@ git config core.hooksPath .githooks
 ```
 
 Fast checks run on commit; the full set runs on push.
+
+The full suite also runs on every pull request in `.github/workflows/checks.yml`. The
+workflow fetches the demo GEDCOM with `make fetch-demo-data` first, so the two checks
+that rebuild a database run rather than skip, then calls `uv run python scripts/checks.py
+--full`.

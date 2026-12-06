@@ -188,7 +188,9 @@ def test_fam_records_become_relationships_traced_to_their_fam():
     predicates = sorted(r["predicate"] for r in result.relationships)
     assert predicates == ["father"] * 2 + ["mother"] * 2 + ["spouse"] * 2
     by_id = {r["source_record_id"]: r for r in result.source_records}
-    edge_assertions = [a for a in result.assertions if a["predicate"] in ("father", "mother", "spouse")]
+    edge_assertions = [
+        a for a in result.assertions if a["predicate"] in ("father", "mother", "spouse")
+    ]
     assert len(edge_assertions) == len(result.relationships)
     for assertion in edge_assertions:
         assert by_id[assertion["source_record_id"]]["record_key"] == "@F1@"

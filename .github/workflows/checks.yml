@@ -1,0 +1,39 @@
+name: checks
+
+# The same `scripts/checks.py --full` aggregate the pre-push hook runs, so every pull
+# request is gated even when the local hooks were never installed.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    # The pre-push gate takes a few minutes; the ceiling is the probe job's, so a hung
+    # dependency audit or GEDCOM fetch ends the job instead of burning the allowance.
+    timeout-minutes: 20
+    steps:
+      # Full history so ``origin/main`` exists and the checks that compare this branch
+      # against it (the new-manifest licence rule) run rather than fail open.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install the project
+        run: uv sync --frozen
+
+      - name: Fetch the demo dataset
+        run: make fetch-demo-data
+
+      - name: Run every check
+        run: uv run python scripts/checks.py --full
