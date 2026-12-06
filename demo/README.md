@@ -1,8 +1,8 @@
 # Demo report
 
-The committed `report.md` and `report.html` are the output of `make demo` against
+The committed `report.md` and `report.html` are the output of `mise run demo` against
 the Waugh family GEDCOM (GPL-3.0, from the tidygedcom R package, pinned by URL
-and sha256 in the Makefile). They show one person's evidence-linked timeline —
+and sha256 in `mise.toml`). They show one person's evidence-linked timeline —
 every line traces to the source record it came from.
 
 ## What the demo shows
@@ -17,7 +17,7 @@ citation names.
 The product's claim is that evidence assembled from *different* datasets joins
 up — GEDCOM plus Wikidata plus a newspaper page — and the most interesting fact
 in this dataset is the 1820 `Enslavement Article for Runaway/Fugitive` event,
-which has a verified Chronicling America hit. `make demo` is offline and
+which has a verified Chronicling America hit. `mise run demo` is offline and
 repeatable, so it renders from the GEDCOM alone; the newspaper and Wikidata
 beats are a separate, networked step (`genealogy chronicling <id>`,
 `genealogy wikidata <qid>`) that is not part of the demo target. Running those
@@ -26,7 +26,7 @@ would then show.
 
 ## demo-online
 
-`make demo-online` runs the offline demo first, then adds the networked beats:
+`mise run demo-online` runs the offline demo first, then adds the networked beats:
 
 1. **Chronicling America beat.** Searches the Library of Congress's Chronicling
    America collection for mentions of the demo person's name across a ±2-year
@@ -56,7 +56,7 @@ The demo's narrative depends on one specific Chronicling America page: the
 1820-03-20 Alexandria gazette & daily advertiser, image 3, whose LOC page id is
 `sn83026170/1820-03-20`. The OCR snippet is the runaway-enslavement advert
 signed "WILLIAM WAUGH" — the one fact in the dataset with a real newspaper hit,
-and the cross-dataset claim the demo is meant to show. The Makefile pins that
+and the cross-dataset claim the demo is meant to show. `mise.toml` pins that
 page id, and `scripts/verify_demo_online.py` fails the build when it is absent
 from the rendered report. If the LOC collection changes or the adapter
 regresses, the failure is visible rather than silent.
@@ -68,7 +68,7 @@ offline demo is. A mismatch warns rather than fails.
 ### What demo-online needs
 
 - The network (Chronicling America and Wikidata APIs).
-- `make demo-online` is not a dependency of `demo`, `check` or `test`, and
-  `make help` says it needs the network.
-- The offline `make demo` stays byte-identical across runs; `demo-online` is
+- `mise run demo-online` is not a dependency of `demo`, `check` or `test`, and its
+  task description says it needs the network.
+- The offline `mise run demo` stays byte-identical across runs; `demo-online` is
   not deterministic in the offline sense.

@@ -191,7 +191,7 @@ provenance:
 
 ## Adding a new source
 
-Create a YAML file in `sources/<country>/<kind>/` following the structure above. The guardrail checks validate that:
+Create a YAML file in `sources/<country>/<kind>/` following the structure above. The quality gate checks validate that:
 
 - Every required field is present
 - `licence.status` is one of `open`, `restricted`, `needs-check`

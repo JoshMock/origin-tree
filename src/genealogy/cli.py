@@ -142,6 +142,11 @@ def ingest(gedcom: Path, source_id: str, database: Path) -> int:
         conn.close()
     counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
     print(f"ingested {gedcom.name} as {source_id}: {counts}")
+    if result.skipped_records:
+        skipped = ", ".join(f"{n} {tag}" for tag, n in sorted(result.skipped_records.items()))
+        print(f"skipped level-0 records: {skipped}")
+    if result.skipped:
+        print(f"skipped {len(result.skipped)} item(s) with a reason (unresolved or missing xref)")
     return 0
 
 
@@ -565,7 +570,7 @@ def review_lead(
     if conn is None:
         return 1
     # Both statements are spelled out rather than built from a shared fragment:
-    # SQL assembled by string interpolation is exactly what the SQL guardrail
+    # SQL assembled by string interpolation is exactly what the SQL quality gate
     # exists to prevent, and a two-line duplication is cheaper than an exemption.
     #
     # Both decisions are predicate rewrites, never a delete. ``assertion_id`` is

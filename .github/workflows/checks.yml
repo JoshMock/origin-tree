@@ -1,0 +1,85 @@
+name: checks
+
+# One job per quality gate (the mise tasks in mise.toml), so a failed gate is rerun on
+# its own. The terminal `checks` job depends on all of them and preserves the single
+# required status.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # Report every failure, not just the first.
+      fail-fast: false
+      matrix:
+        include:
+          - gate: schema-tables-registered
+          - gate: search-blocks-declare-contract
+          - gate: review-claims-trace-to-subject
+          - gate: manifest-references-exist
+          - gate: manifests-well-formed
+          - gate: mention-predicates-render
+          - gate: readme-matches-cli
+          - gate: manifests-declare-licence
+          - gate: new-licences-cite-evidence
+          - gate: new-methods-honour-their-terms
+          - gate: manifest-ids-match-filenames
+          - gate: recipes-propose-candidates
+          - gate: no-hardcoded-endpoints
+          - gate: parameterized-sql
+          - gate: print-discipline
+          - gate: modules-have-tests
+          - gate: tests-assert-something
+          - gate: git-hooks-enabled
+          - gate: ai-tropes
+          - gate: ingest-idempotent
+            demo: true
+          - gate: report-render-budget
+            demo: true
+          - gate: ruff-check
+          - gate: ruff-format
+          - gate: pytest
+          - gate: dependency-audit
+    name: check:${{ matrix.gate }}
+    steps:
+      # Full history so the new-manifest licence rule can diff against origin/main.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v5
+      - uses: jdx/mise-action@v2
+
+      - name: Install the project
+        run: uv sync --frozen
+
+      - name: Fetch the demo dataset
+        if: matrix.demo
+        run: mise run fetch-demo-data
+
+      - name: Run the gate
+        run: mise run check:${{ matrix.gate }}
+
+  checks:
+    if: always()
+    needs: [gates]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every quality gate passed
+        run: |
+          result="${{ needs.gates.result }}"
+          if [ "$result" != "success" ]; then
+            echo "::error::one or more quality gates failed"
+            exit 1
+          fi

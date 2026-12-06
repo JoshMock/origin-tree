@@ -1,0 +1,22 @@
+0 HEAD
+1 GEDC
+2 VERS 5.5.1
+0 @I1@ INDI
+1 NAME Hal /Roe/
+0 @I2@ INDI
+1 NAME Ann /Roe/
+0 @I3@ INDI
+1 NAME Cy /Roe/
+0 @I4@ INDI
+1 NAME Di /Roe/
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 CHIL @I3@
+1 CHIL @I4@
+0 @F2@ FAM
+1 WIFE @I2@
+1 CHIL @I9@
+0 @SUBM@ SUBM
+1 NAME Someone
+0 TRLR

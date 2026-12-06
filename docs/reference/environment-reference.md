@@ -1,11 +1,12 @@
 # Environment and configuration reference
 
-Runtime requirements, build configuration, and Makefile targets.
+Runtime requirements, build configuration, and tasks.
 
 ## Requirements
 
 - Python 3.11 or later
 - [uv](https://docs.astral.sh/uv/) package manager
+- [mise](https://mise.jdx.dev/) task runner (for the demo and quality-gate tasks)
 
 ## Dependencies
 
@@ -94,14 +95,17 @@ ignore = [
 testpaths = ["tests"]
 ```
 
-## Makefile targets
+## Tasks
+
+The demo pipeline and the quality gates are mise tasks, defined in `mise.toml`.
+`mise tasks` lists them.
 
 ### demo
 
 Run the full demo pipeline offline and deterministically.
 
 ```bash
-make demo
+mise run demo
 ```
 
 This:
@@ -116,7 +120,7 @@ This:
 Run the demo plus networked cross-dataset beats.
 
 ```bash
-make demo-online
+mise run demo-online
 ```
 
 This runs the offline demo first, then adds:
@@ -130,7 +134,7 @@ Outputs: `demo/report-online.md` and `demo/report-online.html`. Uses a separate 
 Fetch the demo GEDCOM dataset and verify its checksum.
 
 ```bash
-make fetch-demo-data
+mise run fetch-demo-data
 ```
 
 Downloads the Waugh family GEDCOM (GPL-3.0, from the tidygedcom R package) into `.cache/demo/waugh.ged` and verifies its SHA-256 checksum.
@@ -140,7 +144,7 @@ Downloads the Waugh family GEDCOM (GPL-3.0, from the tidygedcom R package) into 
 Fetch the GeoNames bulk dump (US) and admin code files.
 
 ```bash
-make fetch-geonames
+mise run fetch-geonames
 ```
 
 Downloads into `.cache/geonames/`:
@@ -153,7 +157,7 @@ Downloads into `.cache/geonames/`:
 Run the test suite.
 
 ```bash
-make test
+mise run test
 ```
 
 Equivalent to `uv run pytest -q`.
@@ -163,7 +167,7 @@ Equivalent to `uv run pytest -q`.
 Export the derived dataset as a Frictionless Data Package.
 
 ```bash
-make export
+mise run export
 ```
 
 Runs the demo first, then exports to `demo/package/`. Reload with:
@@ -174,30 +178,34 @@ uv run genealogy import-package demo/package --database <fresh.duckdb>
 
 ### check
 
-Run all checks including tests and guardrails.
+Run every quality gate: the Python checks plus ruff, pytest and the dependency audit.
 
 ```bash
-make check
+mise run check
 ```
 
-Runs `uv run pytest -q` and `uv run python scripts/checks.py --full`.
+A single gate is run by name, which is also its CI job:
+
+```bash
+mise run check:parameterized-sql
+```
+
+`mise run check:fast` runs just the fast checks (no network, no database, seconds).
 
 ### clean
 
 Remove generated demo output and data cache.
 
 ```bash
-make clean
+mise run clean
 ```
 
 Removes `.cache/` and `*.duckdb`.
 
-### help
-
-Show available Makefile targets.
+### Listing tasks
 
 ```bash
-make help
+mise tasks
 ```
 
 ## Environment variables
@@ -217,9 +225,10 @@ The database path is specified with `--database` on every command. Common locati
 - `tutorial.duckdb`: a working database for tutorials
 - `genealogy.duckdb`: a production database
 
-## Guardrails
+## Quality gates
 
-Run `uv run python scripts/checks.py` to enforce the repo's invariants mechanically. The `--full` flag adds ruff, pytest, and three checks that rebuild a database.
+Run `mise run check:fast` to enforce the repo's invariants mechanically, or
+`mise run check` for every gate.
 
 The git hooks run the checks automatically:
 
@@ -228,3 +237,8 @@ git config core.hooksPath .githooks
 ```
 
 Fast checks run on commit; the full set runs on push.
+
+The full suite also runs on every pull request in `.github/workflows/checks.yml`, one job
+per gate. The workflow fetches the demo GEDCOM with `mise run fetch-demo-data` first, so
+the two checks that rebuild a database run rather than skip, then runs each
+`mise run check:<name>`.

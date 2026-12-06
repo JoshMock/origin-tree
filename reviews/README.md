@@ -51,7 +51,7 @@ hash when a claim looks wrong — a mismatch means the upstream OCR changed.
 
 ## The check that a claim is about the subject
 
-`check_review_claims_trace_to_subject` (in `scripts/checks.py`) reads every review
+`check_review_claims_trace_to_subject` (in `scripts/checks/`) reads every review
 file and its derived text. A claim whose quote names no part of the subject must
 sit within 40 words after a place where the page does name them; otherwise it is
 reported for a person to read.

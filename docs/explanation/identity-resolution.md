@@ -96,5 +96,5 @@ have the same assertions.
 The candidate tables carry `evidence` (NOT NULL) so a proposal that cannot say why
 it exists is not storable. The link tables carry `source_id` so every link names who
 asserted it. The two tables together make the rule mechanical: matching code writes
-candidates, only `decide` writes links, and the guardrails check that every recipe
-declares `output: candidate` (`scripts/checks.py:142-162`).
+candidates, only `decide` writes links, and the quality gates check that every recipe
+declares `output: candidate` (`scripts/checks/`).

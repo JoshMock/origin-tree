@@ -1,8 +1,8 @@
 # Adapters and manifests
 
 Source endpoints and property maps live in `sources/*.yaml`, never in code. Adding a
-source is a data change (a new YAML file), not a code change. The guardrail
-`check_no_hardcoded_endpoints` (`scripts/checks.py:165-192`) enforces this by
+source is a data change (a new YAML file), not a code change. The quality gate
+`check_no_hardcoded_endpoints` (`scripts/checks/`) enforces this by
 scanning every `.py` file under `src/genealogy/` and refusing any line that contains
 `http://` or `https://` outside a comment. A URL in a module is where the manifest
 layer quietly stops being true.
@@ -27,7 +27,7 @@ Every manifest under `sources/` is a mapping that declares at minimum:
 
 A manifest with `urls: []` is legal, but only with an `acquisition.note` explaining
 why nothing is checkable. An empty list without a note reads as an unfinished entry,
-not a stated fact (`scripts/checks.py:501-514`).
+not a stated fact (`scripts/checks/`).
 
 A manifest declares at most one queryable URL (`api` or `query_endpoint`). With two,
 `query_url()` would return whichever comes first in the list, and that is how the
@@ -45,7 +45,7 @@ field names, envelope) lives in Python. The manifest's `search:` block declares:
   Placeholders are `{name}`, `{row_cap}`, `{year_start}`, `{year_end}`; anything else
   is refused at commit time because an unfilled placeholder is sent literally and the
   API answers zero results, which reads as "no mentions"
-  (`scripts/checks.py:617-687`).
+  (`scripts/checks/`).
 - `response_format` — `json` by default. Set it to `sru` when the endpoint answers
   XML instead of JSON: the engine parses the SRU `searchRetrieveResponse` envelope
   and hands the manifest the same `results_path` / `total_path` shape, so an XML
@@ -76,7 +76,7 @@ list fills with noise.
 ## Why endpoints stay out of code
 
 The manifest layer exists because adding a source should be a YAML file, not a code
-change. A URL in a module is where that quietly stops being true. The guardrail
+change. A URL in a module is where that quietly stops being true. The quality gate
 catches it mechanically, but the reason is not the check: the reason is that a source
 descriptor in code is a source descriptor that drifts from the catalog, and a catalog
 that does not reflect what the code does is a catalog that lies.

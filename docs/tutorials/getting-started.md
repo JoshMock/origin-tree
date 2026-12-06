@@ -25,10 +25,10 @@ This creates a virtual environment and installs the `genealogy` package and its 
 
 ## Step 3: fetch the demo data
 
-The repository includes a Makefile target that fetches the demo GEDCOM and verifies its checksum:
+The repository includes a mise task that fetches the demo GEDCOM and verifies its checksum:
 
 ```bash
-make fetch-demo-data
+mise run fetch-demo-data
 ```
 
 This downloads the Waugh family GEDCOM (GPL-3.0, from the tidygedcom R package) into `.cache/demo/waugh.ged`.

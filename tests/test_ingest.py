@@ -67,7 +67,7 @@ def test_every_fact_has_an_assertion_pointing_at_its_record():
         assert assertion["source_id"] == SOURCE
         record = by_id[assertion["source_record_id"]]
         assert record["source_id"] == SOURCE
-        assert record["record_kind"] == "gedcom_individual"
+        assert record["record_kind"] in ("gedcom_individual", "gedcom_family")
         assert record["record_url"] is None
         assert assertion["method"] == "gedcom_import"
         assert assertion["confidence"] == "asserted"
@@ -75,7 +75,7 @@ def test_every_fact_has_an_assertion_pointing_at_its_record():
 
 
 def test_family_blocks_become_source_records_too():
-    """FAM blocks get rows even though no relationship assertions exist yet."""
+    """FAM blocks get rows, which the relationship assertions point at."""
     result = ingest_file(FIXTURE, SOURCE)
     families = [r for r in result.source_records if r["record_kind"] == "gedcom_family"]
     assert families, "FAM blocks were dropped"
@@ -175,3 +175,41 @@ def test_citations_insert_into_the_canonical_schema():
         conn.close()
     assert rows == 2
     assert joined == 2
+
+
+FAMILY = Path(__file__).parent / "fixtures" / "family.ged"
+
+
+def test_fam_records_become_relationships_traced_to_their_fam():
+    """Edges match the file's own HUSB/WIFE/CHIL totals, and each cites its FAM block."""
+    result = ingest_file(FAMILY, SOURCE)
+    # F1: 1 spouse pair (2 directions) + 2 children x 2 parents; F2: no resolvable child or husband.
+    assert len(result.relationships) == 2 + 2 * 2
+    predicates = sorted(r["predicate"] for r in result.relationships)
+    assert predicates == ["father"] * 2 + ["mother"] * 2 + ["spouse"] * 2
+    by_id = {r["source_record_id"]: r for r in result.source_records}
+    edge_assertions = [
+        a for a in result.assertions if a["predicate"] in ("father", "mother", "spouse")
+    ]
+    assert len(edge_assertions) == len(result.relationships)
+    for assertion in edge_assertions:
+        assert by_id[assertion["source_record_id"]]["record_key"] == "@F1@"
+
+
+def test_dangling_pointer_is_reported_not_linked():
+    result = ingest_file(FAMILY, SOURCE)
+    assert [s["reason"] for s in result.skipped] == ["CHIL points at unknown @I9@"]
+
+
+def test_discarded_level0_records_are_counted():
+    result = ingest_file(FAMILY, SOURCE)
+    assert result.skipped_records == {"HEAD": 1, "SUBM": 1, "TRLR": 1}
+
+
+def test_relationships_insert_idempotently():
+    result = ingest_file(FAMILY, SOURCE)
+    conn = duckdb.connect(":memory:")
+    conn.execute(ddl())
+    insert(conn, result, SOURCE)
+    insert(conn, result, SOURCE)
+    assert conn.execute("SELECT count(*) FROM relationship").fetchone()[0] == 6

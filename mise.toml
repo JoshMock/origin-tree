@@ -1,0 +1,276 @@
+# Quality gates and the demo pipeline as isolated mise tasks.
+#
+#   mise run check:parameterized-sql   # one gate
+#   mise run check:fast                # the fast gates (no network, seconds)
+#   mise run check                     # every gate
+#   mise tasks                         # list every task
+#
+# The task names drive the CI matrix in .github/workflows/checks.yml. The Python gates
+# run through `uv run python -m scripts.checks <name>`; ruff, pytest and the dependency
+# audit are called directly, and the aggregate `check` depends on all of them.
+
+[env]
+DEMO_DB = ".cache/demo/demo.duckdb"
+# demo-online gets its own database. Sharing one meant the networked beats wrote
+# newspaper rows into the offline demo's database, so the "offline" report.md
+# silently gained 38 citations whenever demo-online had run first - a clean
+# clone and a used tree then produced different committed artifacts.
+DEMO_ONLINE_DB = ".cache/demo/demo-online.duckdb"
+DEMO_GED = ".cache/demo/waugh.ged"
+DEMO_URL = "https://raw.githubusercontent.com/R-Computing-Lab/tidygedcom/refs/heads/main/inst/extdata/waugh.ged"
+DEMO_SHA256 = "70f0cbd8b3dacf29fe528671e1772dd06f82d890fc9bba9f0935cdcce69fa8ba"
+DEMO_SUBJECT_QUERY = "SELECT subject_id FROM assertion GROUP BY subject_id ORDER BY count(*) DESC, subject_id LIMIT 1"
+DEMO_ONLINE_QIDS = "Q351865 Q88 Q430328 Q1025995"
+DEMO_ONLINE_PINNED_PAGE = "sn83026170/1820-03-20"
+# A soft expectation, not a pin: LOC re-indexes, so the count moves (38 when this
+# was written, 43 a week later). The verifier warns on a difference and fails only
+# if the pinned page the demo's narrative rests on has disappeared.
+DEMO_ONLINE_EXPECTED_MENTIONS = "38"
+GEONAMES_CACHE = ".cache/geonames"
+GEONAMES_US_ZIP = ".cache/geonames/US.zip"
+GEONAMES_ADMIN1 = ".cache/geonames/admin1CodesASCII.txt"
+GEONAMES_ADMIN2 = ".cache/geonames/admin2Codes.txt"
+GEONAMES_DUMP_BASE = "https://download.geonames.org/export/dump"
+
+[tasks.fetch-demo-data]
+description = "Fetch the demo GEDCOM dataset and verify its checksum"
+run = '''
+set -e
+mkdir -p .cache/demo
+if [ ! -f "$DEMO_GED" ]; then
+  echo "Fetching demo dataset from $DEMO_URL..."
+  curl -sSL -o "$DEMO_GED" "$DEMO_URL"
+fi
+uv run python scripts/verify_demo_data.py "$DEMO_GED" "$DEMO_SHA256"
+'''
+
+[tasks.demo]
+description = "Run the full demo pipeline offline and deterministically"
+depends = ["fetch-demo-data"]
+run = '''
+set -e
+mkdir -p demo
+echo "Initialising database..."
+uv run genealogy init --database "$DEMO_DB" > /dev/null
+echo "Ingesting GEDCOM..."
+uv run genealogy ingest --gedcom "$DEMO_GED" --source-id waugh-ged --database "$DEMO_DB" > /dev/null
+PERSON_ID=$(uv run python -c "import duckdb; conn = duckdb.connect('$DEMO_DB'); print(conn.execute('$DEMO_SUBJECT_QUERY').fetchone()[0]); conn.close()")
+echo "Rendering report for person $PERSON_ID (most assertions)..."
+uv run genealogy report "$PERSON_ID" --database "$DEMO_DB" --out demo/report.md > /dev/null
+uv run genealogy report "$PERSON_ID" --format html --database "$DEMO_DB" --out demo/report.html > /dev/null
+echo ""
+echo "Demo complete. Outputs:"
+echo "  $(pwd)/demo/report.md"
+echo "  $(pwd)/demo/report.html"
+echo ""
+echo "Every line carries the source and record pointer it came from."
+'''
+
+[tasks.demo-online]
+description = "Run the demo plus networked cross-dataset beats (needs network)"
+depends = ["demo"]
+run = '''
+set -e
+mkdir -p demo
+echo "Initialising the online database (separate from the offline one)..."
+uv run genealogy init --database "$DEMO_ONLINE_DB" > /dev/null
+uv run genealogy ingest --gedcom "$DEMO_GED" --source-id waugh-ged --database "$DEMO_ONLINE_DB" > /dev/null
+PERSON_ID=$(uv run python -c "import duckdb; conn = duckdb.connect('$DEMO_ONLINE_DB'); print(conn.execute('$DEMO_SUBJECT_QUERY').fetchone()[0]); conn.close()")
+echo ""
+echo "=== Chronicling America beat ==="
+echo "Searching for newspaper mentions of $PERSON_ID..."
+uv run genealogy chronicling "$PERSON_ID" --database "$DEMO_ONLINE_DB"
+echo ""
+echo "=== Wikidata beat ==="
+echo "Fetching Wikidata entities for place QIDs: $DEMO_ONLINE_QIDS"
+uv run genealogy wikidata $DEMO_ONLINE_QIDS --database "$DEMO_ONLINE_DB"
+echo ""
+echo "Rendering online report for $PERSON_ID..."
+uv run genealogy report "$PERSON_ID" --database "$DEMO_ONLINE_DB" --out demo/report-online.md > /dev/null
+uv run genealogy report "$PERSON_ID" --format html --database "$DEMO_ONLINE_DB" --out demo/report-online.html > /dev/null
+echo ""
+echo "=== Verification ==="
+uv run python scripts/verify_demo_online.py demo/report-online.md "$DEMO_ONLINE_EXPECTED_MENTIONS"
+echo ""
+echo "Demo-online complete. Outputs:"
+echo "  $(pwd)/demo/report-online.md"
+echo "  $(pwd)/demo/report-online.html"
+echo ""
+echo "The online report adds newspaper mentions with clickable LOC URLs and"
+echo "the cross-dataset evidence the offline demo deliberately does not show."
+echo "The Wikidata beat ingested the four place QIDs as place rows with"
+echo "coordinates and parent-place links."
+'''
+
+[tasks.export]
+description = "Export the derived dataset as a Frictionless Data Package"
+depends = ["demo"]
+run = '''
+set -e
+rm -rf demo/package
+uv run genealogy export demo/package --database "$DEMO_DB"
+echo ""
+echo "Package written to demo/package/ (CSVs + datapackage.json + README.md)."
+echo "Reload with: uv run genealogy import-package demo/package --database <fresh.duckdb>"
+'''
+
+[tasks.test]
+description = "Run the test suite"
+run = "uv run pytest -q"
+
+[tasks.fetch-geonames]
+description = "Fetch the GeoNames bulk dump (US) and admin code files"
+run = '''
+set -e
+mkdir -p "$GEONAMES_CACHE"
+if [ ! -f "$GEONAMES_US_ZIP" ]; then
+  echo "Fetching GeoNames US dump from $GEONAMES_DUMP_BASE/US.zip..."
+  curl -sSL -A "origin-tree/0.1 (genealogy data layer; contact: project maintainer)" \
+    -o "$GEONAMES_US_ZIP" "$GEONAMES_DUMP_BASE/US.zip"
+fi
+if [ ! -f "$GEONAMES_ADMIN1" ]; then
+  echo "Fetching GeoNames admin1 codes..."
+  curl -sSL -A "origin-tree/0.1 (genealogy data layer; contact: project maintainer)" \
+    -o "$GEONAMES_ADMIN1" "$GEONAMES_DUMP_BASE/admin1CodesASCII.txt"
+fi
+if [ ! -f "$GEONAMES_ADMIN2" ]; then
+  echo "Fetching GeoNames admin2 codes..."
+  curl -sSL -A "origin-tree/0.1 (genealogy data layer; contact: project maintainer)" \
+    -o "$GEONAMES_ADMIN2" "$GEONAMES_DUMP_BASE/admin2Codes.txt"
+fi
+echo "GeoNames cache ready at $GEONAMES_CACHE"
+'''
+
+[tasks.clean]
+description = "Remove generated demo output and data cache"
+run = "rm -rf .cache *.duckdb"
+
+[tasks."check:schema-tables-registered"]
+description = "Every model is registered in TABLES and the table name follows the class"
+run = "uv run python -m scripts.checks schema-tables-registered"
+
+[tasks."check:search-blocks-declare-contract"]
+description = "A manifest's search: block supplies every key the generic engine reads"
+run = "uv run python -m scripts.checks search-blocks-declare-contract"
+
+[tasks."check:review-claims-trace-to-subject"]
+description = "Every claim in a review file is about the person the file names"
+run = "uv run python -m scripts.checks review-claims-trace-to-subject"
+
+[tasks."check:manifest-references-exist"]
+description = "Every sources/ or joins/ path a module names exists"
+run = "uv run python -m scripts.checks manifest-references-exist"
+
+[tasks."check:manifests-well-formed"]
+description = "Every manifest declares the fields the tooling reads, and its id is unique"
+run = "uv run python -m scripts.checks manifests-well-formed"
+
+[tasks."check:mention-predicates-render"]
+description = "A manifest's mention_predicate has a label the report can render"
+run = "uv run python -m scripts.checks mention-predicates-render"
+
+[tasks."check:readme-matches-cli"]
+description = "Every CLI subcommand appears in README.md or docs/"
+run = "uv run python -m scripts.checks readme-matches-cli"
+
+[tasks."check:manifests-declare-licence"]
+description = "Every manifest declares licence.status (open / restricted / needs-check)"
+run = "uv run python -m scripts.checks manifests-declare-licence"
+
+[tasks."check:new-licences-cite-evidence"]
+description = "A new needs-check manifest quotes its licence or says there is none"
+run = "uv run python -m scripts.checks new-licences-cite-evidence"
+
+[tasks."check:new-methods-honour-their-terms"]
+description = "A new manifest declaring method: scrape must not quote terms forbidding harvesting"
+run = "uv run python -m scripts.checks new-methods-honour-their-terms"
+
+[tasks."check:manifest-ids-match-filenames"]
+description = "A manifest's id matches its filename (hyphens replaced by underscores)"
+run = "uv run python -m scripts.checks manifest-ids-match-filenames"
+
+[tasks."check:recipes-propose-candidates"]
+description = "Every join recipe declares a strategy and output: candidate"
+run = "uv run python -m scripts.checks recipes-propose-candidates"
+
+[tasks."check:no-hardcoded-endpoints"]
+description = "Source endpoints live in manifests, never in source code"
+run = "uv run python -m scripts.checks no-hardcoded-endpoints"
+
+[tasks."check:parameterized-sql"]
+description = "No f-string or .format() reaches SQL without the schema-identifier marker"
+run = "uv run python -m scripts.checks parameterized-sql"
+
+[tasks."check:print-discipline"]
+description = "Library modules return values; only cli.py prints"
+run = "uv run python -m scripts.checks print-discipline"
+
+[tasks."check:modules-have-tests"]
+description = "Every module has tests/test_<module>.py or is in NO_TEST_ALLOWED"
+run = "uv run python -m scripts.checks modules-have-tests"
+
+[tasks."check:tests-assert-something"]
+description = "Every test module asserts behaviour"
+run = "uv run python -m scripts.checks tests-assert-something"
+
+[tasks."check:git-hooks-enabled"]
+description = "git core.hooksPath is set to .githooks"
+run = "uv run python -m scripts.checks git-hooks-enabled"
+
+[tasks."check:ai-tropes"]
+description = "Advisory report of AI writing habits in the pending change"
+run = "uv run python -m scripts.checks ai-tropes"
+
+[tasks."check:ingest-idempotent"]
+description = "Double ingest leaves rows unchanged and the committed reports match a fresh render"
+run = "uv run python -m scripts.checks ingest-idempotent"
+
+[tasks."check:report-render-budget"]
+description = "One demo report render stays inside the 2.0s ceiling"
+run = "uv run python -m scripts.checks report-render-budget"
+
+[tasks."check:ruff-check"]
+description = "ruff check passes"
+run = "uv run ruff check ."
+
+[tasks."check:ruff-format"]
+description = "ruff format --check passes"
+run = "uv run ruff format --check ."
+
+[tasks."check:pytest"]
+description = "The test suite passes"
+run = "uv run pytest -q --tb=line"
+
+[tasks."check:dependency-audit"]
+description = "The locked dependency set has no known advisories"
+run = '''
+set -e
+if ! command -v uvx >/dev/null 2>&1; then
+  echo "dependency audit skipped: uvx not found, so advisories were not checked" >&2
+  exit 0
+fi
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+uv export --no-emit-project --no-hashes -o "$tmp/requirements.txt"
+uvx pip-audit -r "$tmp/requirements.txt"
+'''
+
+[tasks."check:fast"]
+description = "Run the fast gates: no network, no database, seconds"
+run = "uv run python -m scripts.checks --group fast"
+
+[tasks.check]
+description = "Run every quality gate"
+depends = [
+  "check:fast",
+  "check:ingest-idempotent",
+  "check:report-render-budget",
+  "check:ruff-check",
+  "check:ruff-format",
+  "check:pytest",
+  "check:dependency-audit",
+]
+
+[tasks."check:list"]
+description = "List every gate and its mise target"
+run = "uv run python -m scripts.checks --list"
