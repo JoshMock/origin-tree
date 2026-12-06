@@ -32,11 +32,11 @@ for the whole path end to end.
 ```sh
 make demo          # fetch the demo GEDCOM, run the pipeline, render the report (offline)
 make demo-online   # same, plus newspaper mentions and the Wikidata beat (needs network)
-make check         # run the test suite plus every guardrail in scripts/checks.py
+make check         # run the test suite plus every quality gate in scripts/checks/
 ```
 
-Every pull request runs the full guardrail suite
-(`uv run python scripts/checks.py --full`) in
+Every pull request runs the full quality gate suite
+(`uv run python -m scripts.checks --full`) in
 [`.github/workflows/checks.yml`](.github/workflows/checks.yml).
 
 `make demo` is the whole thing as one command: it fetches the Waugh family GEDCOM (GPL-3.0, from
@@ -94,7 +94,7 @@ joins/                join recipes and identifier bridges
 pipelines/            end-to-end pipelines
 examples/             worked examples on public data
 reviews/              extracted claims awaiting a person's accept/reject
-scripts/              guardrails and dev tooling (not part of the package)
+scripts/              quality gates and dev tooling (not part of the package)
 ```
 
 The full layout, including generated and gitignored directories, is in the

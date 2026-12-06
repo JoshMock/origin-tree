@@ -24,7 +24,7 @@ def test_a_well_formed_list_comes_back_with_url_and_type() -> None:
 
 def test_an_empty_list_is_legal_and_empty() -> None:
     # urls: [] is how a source says "these records are only readable in a reading room".
-    # What explains it is acquisition.note, which the guardrail checks, not this module.
+    # What explains it is acquisition.note, which the quality gate checks, not this module.
     assert urls_of(manifest()) == []
 
 
@@ -88,7 +88,7 @@ def test_query_url_accepts_a_query_endpoint() -> None:
 def test_a_manifest_declaring_two_queryable_urls_is_refused() -> None:
     # With two, the endpoint an adapter got would depend on list order - which is how the OHM
     # manifest's second `api` URL slipped past review once already. Refused by the accessor and
-    # reported by the guardrail, from one message.
+    # reported by the quality gate, from one message.
     entries = [
         {"url": "https://example.org/api", "type": "api"},
         {"url": "https://example.org/interpreter", "type": "query_endpoint"},

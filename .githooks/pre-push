@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Full guardrails, on push. Adds ruff and the test suite to the fast checks.
+# Full quality gates, on push. Adds ruff and the test suite to the fast checks.
 #
 # Push is the last gate before work becomes shared, so it is the right place to
 # spend a few seconds on the whole suite. The LLM review step is NOT here: it costs
@@ -12,9 +12,9 @@ root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
 if ! command -v uv >/dev/null 2>&1; then
-    echo "pre-push: uv not found, so the guardrails cannot run." >&2
+    echo "pre-push: uv not found, so the quality gates cannot run." >&2
     echo "pre-push: install uv, or bypass once with --no-verify." >&2
     exit 1
 fi
 
-uv run --quiet python scripts/checks.py --full
+uv run --quiet python -m scripts.checks --full

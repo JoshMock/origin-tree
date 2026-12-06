@@ -1,7 +1,11 @@
 name: checks
 
-# The same `scripts/checks.py --full` aggregate the pre-push hook runs, so every pull
-# request is gated even when the local hooks were never installed.
+# Every quality gate is its own job, driven by the mise tasks in mise.toml. A failing
+# gate is rerun on its own from the PR's checks tab instead of re-running the whole
+# suite. The terminal ``checks`` job depends on all of them and fails if any one failed,
+# so a single required status still means "every gate passed".
+#
+# This mirrors the local pre-push hook: `uv run python -m scripts.checks --full`.
 
 on:
   pull_request:
@@ -15,11 +19,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
+  gates:
     runs-on: ubuntu-latest
     # The pre-push gate takes a few minutes; the ceiling is the probe job's, so a hung
     # dependency audit or GEDCOM fetch ends the job instead of burning the allowance.
     timeout-minutes: 20
+    strategy:
+      # One gate failing must not cancel the others: the PR should show every failure.
+      fail-fast: false
+      matrix:
+        include:
+          - gate: schema-tables-registered
+          - gate: search-blocks-declare-contract
+          - gate: review-claims-trace-to-subject
+          - gate: manifest-references-exist
+          - gate: manifests-well-formed
+          - gate: mention-predicates-render
+          - gate: readme-matches-cli
+          - gate: manifests-declare-licence
+          - gate: new-licences-cite-evidence
+          - gate: manifest-ids-match-filenames
+          - gate: recipes-propose-candidates
+          - gate: no-hardcoded-endpoints
+          - gate: parameterized-sql
+          - gate: print-discipline
+          - gate: modules-have-tests
+          - gate: tests-assert-something
+          - gate: git-hooks-enabled
+          - gate: ai-tropes
+          - gate: ingest-idempotent
+            demo: true
+          - gate: report-render-budget
+            demo: true
+          - gate: ruff-check
+          - gate: ruff-format
+          - gate: pytest
+          - gate: dependency-audit
+    name: check:${{ matrix.gate }}
     steps:
       # Full history so ``origin/main`` exists and the checks that compare this branch
       # against it (the new-manifest licence rule) run rather than fail open.
@@ -28,12 +64,31 @@ jobs:
           fetch-depth: 0
 
       - uses: astral-sh/setup-uv@v5
+      - uses: jdx/mise-action@v2
 
       - name: Install the project
         run: uv sync --frozen
 
       - name: Fetch the demo dataset
+        if: matrix.demo
         run: make fetch-demo-data
 
-      - name: Run every check
-        run: uv run python scripts/checks.py --full
+      - name: Run the gate
+        run: mise run check:${{ matrix.gate }}
+
+  # The aggregate gate: runs even when a matrix job failed, and fails unless every one
+  # succeeded. Keeping the job id ``checks`` preserves the single required status.
+  checks:
+    if: always()
+    needs: [gates]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every quality gate passed
+        run: |
+          result="${{ needs.gates.result }}"
+          echo "gates result: $result"
+          if [ "$result" != "success" ]; then
+            echo "::error::one or more quality gates failed"
+            exit 1
+          fi
+          echo "all quality gates passed"

@@ -56,7 +56,7 @@ The `search:` block must declare `url`, `params`, `results_path`, `record_kind`,
 `fields` with `record_key`, `title`, and a link (`fields.url` or `url_template`). A
 missing key is a `KeyError` after the network request; an unfilled placeholder is
 sent literally and the API answers zero results. `check_search_blocks_declare_contract`
-(`scripts/checks.py:617-687`) enforces this at commit time.
+(`scripts/checks/`) enforces this at commit time.
 
 ## 2. Write the adapter module
 
@@ -65,20 +65,20 @@ into the canonical tables via the `IngestResult` dataclass
 (`src/genealogy/ingest.py:70-102`). The adapter returns an `IngestResult`; the CLI
 calls `insert()` to write the rows.
 
-The adapter must not hardcode a URL. The guardrail `check_no_hardcoded_endpoints`
-(`scripts/checks.py:165-192`) refuses any line in `src/genealogy/*.py` that contains
+The adapter must not hardcode a URL. The quality gate `check_no_hardcoded_endpoints`
+(`scripts/checks/`) refuses any line in `src/genealogy/*.py` that contains
 `http://` or `https://` outside a comment. Read the URL from the manifest via
 `query_url()` (`src/genealogy/manifest.py:121-142`).
 
 The adapter must not print. Library modules return values; only `cli.py` prints.
-`check_print_discipline` (`scripts/checks.py:324-339`) enforces this.
+`check_print_discipline` (`scripts/checks/`) enforces this.
 
 If the adapter asserts a mention (a claim about a record it actually read), set
 `schema.mention_predicate: mentioned_in` in the manifest. If the adapter matches a
 name in the source's index without reading the record, set
 `schema.mention_predicate: name_lead`. A generic search hit is a name lead, not a
 citation; the claim it writes is the weak one, rendered in its own report section.
-`check_mention_predicates_render` (`scripts/checks.py:947-1000`) enforces that the
+`check_mention_predicates_render` (`scripts/checks/`) enforces that the
 predicate is one the report can label.
 
 ## 3. Write the tests
@@ -86,7 +86,7 @@ predicate is one the report can label.
 Create `tests/test_my_source.py`. The test file must assert something: at least one
 `assert`, `pytest.raises`, `pytest.fail`, or `pytest.warns`. A test that asserts
 nothing passes forever and protects nothing. `check_tests_assert_something`
-(`scripts/checks.py:378-399`) enforces this.
+(`scripts/checks/`) enforces this.
 
 Test the adapter against a fixture, not the network. Mock the HTTP layer or use a
 recorded response. The demo idempotency check rebuilds the database twice and
@@ -101,10 +101,10 @@ Add the new subcommand to README.md and docs/ if the adapter introduces one.
 catalog count sentence: counts are deliberately absent from the docs, and the hub's
 registry index is the authoritative record.
 
-## 5. Run the guardrails
+## 5. Run the quality gates
 
 ```bash
-uv run python scripts/checks.py
+uv run python -m scripts.checks
 ```
 
 The fast checks run in seconds. If they pass, commit. The pre-push hook runs the

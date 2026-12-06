@@ -96,10 +96,10 @@ uv run pytest tests/test_golden_path.py -v
 The test walks the report lines and asserts every claim has a source line under it.
 If it passes, the gap is closed.
 
-## 7. Run the guardrails
+## 7. Run the quality gates
 
 ```bash
-uv run python scripts/checks.py --full
+uv run python -m scripts.checks --full
 ```
 
 The demo idempotency check rebuilds the database twice and compares the committed

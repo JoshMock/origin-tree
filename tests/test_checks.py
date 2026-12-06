@@ -1,7 +1,7 @@
-"""Tests for the guardrails that review this repo, starting with the manifest-reference one.
+"""Tests for the quality gates that review this repo, starting with the manifest-reference one.
 
-A guardrail is a claim that the repo is sound, so a guardrail that silently stops checking
-is worse than no guardrail: it passes and the reader believes it. These tests exist because
+A quality gate is a claim that the repo is sound, so a quality gate that silently stops checking
+is worse than no quality gate: it passes and the reader believes it. These tests exist because
 that exact thing nearly shipped - a skip added to silence a false failure was written wide
 enough to swallow a real broken reference too.
 """
@@ -21,7 +21,7 @@ import checks  # noqa: E402
 
 @pytest.fixture
 def fake_module(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """Point the guardrail at a scratch repo containing one module and one manifest."""
+    """Point the quality gate at a scratch repo containing one module and one manifest."""
 
     def build(module_text: str, *, manifests: tuple[str, ...] = ()) -> None:
         src = tmp_path / "src" / "genealogy"
@@ -89,14 +89,14 @@ def test_the_signals_are_a_raw_prefix_or_a_backslash(fake_module) -> None:
     assert checks._is_pattern_not_path(plain, checks.MANIFEST_REFERENCE_RE.search(plain)) is False
 
 
-def test_this_repo_passes_the_guardrail_it_ships() -> None:
+def test_this_repo_passes_the_quality gate_it_ships() -> None:
     """Integration, unpatched: the real module set, including the new manifest-path scanner."""
     checks.check_manifest_references_exist()
 
 
 @pytest.fixture
 def fake_sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """Point the manifest guardrails at a scratch sources/ directory."""
+    """Point the manifest quality gates at a scratch sources/ directory."""
 
     def build(*manifests: tuple[str, str]) -> list[Path]:
         written = []

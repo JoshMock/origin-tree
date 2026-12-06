@@ -1,6 +1,6 @@
-# Run and satisfy the guardrails
+# Run and satisfy the quality gates
 
-The guardrails are mechanical checks that enforce the repo's invariants. They run on
+The quality gates are mechanical checks that enforce the repo's invariants. They run on
 every commit (fast checks), every push (full suite), and every pull request in CI. A
 fresh clone has to enable the hooks once with `git config core.hooksPath .githooks`.
 
@@ -12,12 +12,12 @@ git config core.hooksPath .githooks
 
 Without this, the commit-msg, pre-commit and pre-push hooks do not run, and the
 review protocol is silently bypassed. `check_git_hooks_enabled`
-(`scripts/checks.py:362-375`) warns if the hooks are not enabled.
+(`scripts/checks/`) warns if the hooks are not enabled.
 
 ## Run the fast checks
 
 ```bash
-uv run python scripts/checks.py
+uv run python -m scripts.checks
 ```
 
 The fast checks run in seconds. They cover:
@@ -39,14 +39,14 @@ The fast checks run in seconds. They cover:
 - Git hooks enabled (`check_git_hooks_enabled`)
 - AI tropes (advisory, never fatal)
 
-If all pass, the output ends with `all guardrails passed`. If any fail, the output
+If all pass, the output ends with `all quality gates passed`. If any fail, the output
 names the check and says what the fix is. Fix what fails; do not reach for
 `--no-verify`.
 
 ## Run the full suite
 
 ```bash
-uv run python scripts/checks.py --full
+uv run python -m scripts.checks --full
 ```
 
 The full suite adds:
@@ -66,12 +66,12 @@ GEDCOM is not cached; run `make demo` once to create it.
 
 `.github/workflows/checks.yml` runs the full suite on every pull request. It installs
 the project, fetches the demo GEDCOM with `make fetch-demo-data`, and then runs
-`uv run python scripts/checks.py --full` — the same command as the pre-push hook. It
+`uv run python -m scripts.checks --full` — the same command as the pre-push hook. It
 fetches the dataset but deliberately does not run `make demo`, because that would rewrite
 the committed reports and hide the drift the reproducibility check exists to catch.
 
 The workflow calls the aggregate command on purpose, so a check added to
-`scripts/checks.py` runs in CI without a second edit. A check that lives anywhere else —
+`scripts/checks/` runs in CI without a second edit. A check that lives anywhere else —
 a new linter, a new script — is added to the workflow in the same commit (see AGENTS.md,
 "Rules no check can enforce").
 
@@ -93,7 +93,7 @@ make test
 make check
 ```
 
-This runs pytest and then `scripts/checks.py --full`.
+This runs pytest and then `scripts/checks/ --full`.
 
 ## Satisfy a failing check
 
@@ -108,7 +108,7 @@ Each failure names the file, line, and fix. Common failures:
   `# SQL_SCHEMA_IDENTIFIERS: <reason>` on the line before.
 - **Print discipline**: return the data instead; formatting belongs in `cli.py`.
 - **Modules have tests**: add `tests/test_<module>.py`, or add the module to
-  `NO_TEST_ALLOWED` in `scripts/checks.py:40` with a reason.
+  `NO_TEST_ALLOWED` in `scripts/checks/:40` with a reason.
 - **Tests assert something**: add at least one `assert`, `pytest.raises`,
   `pytest.fail`, or `pytest.warns`.
 - **README matches CLI**: add the subcommand to README.md and `docs/`. Catalog counts

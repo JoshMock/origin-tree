@@ -21,7 +21,7 @@ Two rules from `sources/README.md`:
 1. A descriptor never vendors the data. It points at the data and records the licence.
 2. Nothing reaches the canonical tables except through a descriptor.
 
-The validator in `scripts/checks.py` enforces one field above all others: **`licence.status` must be
+The validator in `scripts/checks/` enforces one field above all others: **`licence.status` must be
 present and must be one of `open`, `restricted`, or `needs-check`**. An unstated status is the one
 answer that is always wrong.
 
@@ -243,7 +243,7 @@ Before considering a descriptor done:
    empty columns.
 5. `joins.via` describes signals, not identities. No automatic `person_link`.
 6. `provenance.record_pointer` names a real field or URL. If it is absent, the descriptor says so.
-7. Run `uv run python scripts/checks.py` — the manifest licence check must pass.
+7. Run `uv run python -m scripts.checks` — the manifest licence check must pass.
 8. For a `search:` block: a live request with the declared parameters resolved both `results_path`
    and `total_path`, and at least one returned hit survived `post_filter`. If no hit survived, say so
    in a comment — a mapping that has never produced a row is untested, not working.
@@ -272,6 +272,6 @@ These produce a descriptor that looks valid and behaves wrongly:
 
 ## Validation
 
-`scripts/checks.py` recurses into `sources/` with `rglob("*.yaml")`, so nested paths
+`scripts/checks/` recurses into `sources/` with `rglob("*.yaml")`, so nested paths
 (`sources/<country>/<kind>/<source>.yaml`) are covered by the licence check. A descriptor
 placed in any subdirectory is still validated.

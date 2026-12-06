@@ -111,9 +111,8 @@ export: demo  ## Export the derived dataset as a Frictionless Data Package
 	@echo "Package written to demo/package/ (CSVs + datapackage.json + README.md)."
 	@echo "Reload with: uv run genealogy import-package demo/package --database <fresh.duckdb>"
 
-check:  ## Run all checks including tests and guardrails
-	uv run pytest -q
-	uv run python scripts/checks.py --full
+check:  ## Run every quality gate (fast checks, ruff, pytest, demo, audit)
+	uv run python -m scripts.checks --full
 
 clean:  ## Remove generated demo output and data cache
 	rm -rf .cache *.duckdb

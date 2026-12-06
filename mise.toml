@@ -1,0 +1,119 @@
+# Quality gates as isolated mise tasks.
+#
+# Every gate is one task, so a failure is reproduced and rerun on its own:
+#
+#   mise run check:parameterized-sql   # one gate
+#   mise run check:fast                # the fast gates (no network, seconds)
+#   mise run check                     # every gate
+#   mise ls                            # list the tasks
+#
+# The same names drive the CI matrix in .github/workflows/checks.yml. The runner behind
+# every task is `uv run python -m scripts.checks <name>`; `--list` prints the catalogue.
+
+[tasks."check:schema-tables-registered"]
+description = "Every model is registered in TABLES and the table name follows the class"
+run = "uv run python -m scripts.checks schema-tables-registered"
+
+[tasks."check:search-blocks-declare-contract"]
+description = "A manifest's search: block supplies every key the generic engine reads"
+run = "uv run python -m scripts.checks search-blocks-declare-contract"
+
+[tasks."check:review-claims-trace-to-subject"]
+description = "Every claim in a review file is about the person the file names"
+run = "uv run python -m scripts.checks review-claims-trace-to-subject"
+
+[tasks."check:manifest-references-exist"]
+description = "Every sources/ or joins/ path a module names exists"
+run = "uv run python -m scripts.checks manifest-references-exist"
+
+[tasks."check:manifests-well-formed"]
+description = "Every manifest declares the fields the tooling reads, and its id is unique"
+run = "uv run python -m scripts.checks manifests-well-formed"
+
+[tasks."check:mention-predicates-render"]
+description = "A manifest's mention_predicate has a label the report can render"
+run = "uv run python -m scripts.checks mention-predicates-render"
+
+[tasks."check:readme-matches-cli"]
+description = "Every CLI subcommand appears in README.md or docs/"
+run = "uv run python -m scripts.checks readme-matches-cli"
+
+[tasks."check:manifests-declare-licence"]
+description = "Every manifest declares licence.status (open / restricted / needs-check)"
+run = "uv run python -m scripts.checks manifests-declare-licence"
+
+[tasks."check:new-licences-cite-evidence"]
+description = "A new needs-check manifest quotes its licence or says there is none"
+run = "uv run python -m scripts.checks new-licences-cite-evidence"
+
+[tasks."check:manifest-ids-match-filenames"]
+description = "A manifest's id matches its filename (hyphens replaced by underscores)"
+run = "uv run python -m scripts.checks manifest-ids-match-filenames"
+
+[tasks."check:recipes-propose-candidates"]
+description = "Every join recipe declares a strategy and output: candidate"
+run = "uv run python -m scripts.checks recipes-propose-candidates"
+
+[tasks."check:no-hardcoded-endpoints"]
+description = "Source endpoints live in manifests, never in source code"
+run = "uv run python -m scripts.checks no-hardcoded-endpoints"
+
+[tasks."check:parameterized-sql"]
+description = "No f-string or .format() reaches SQL without the schema-identifier marker"
+run = "uv run python -m scripts.checks parameterized-sql"
+
+[tasks."check:print-discipline"]
+description = "Library modules return values; only cli.py prints"
+run = "uv run python -m scripts.checks print-discipline"
+
+[tasks."check:modules-have-tests"]
+description = "Every module has tests/test_<module>.py or is in NO_TEST_ALLOWED"
+run = "uv run python -m scripts.checks modules-have-tests"
+
+[tasks."check:tests-assert-something"]
+description = "Every test module asserts behaviour"
+run = "uv run python -m scripts.checks tests-assert-something"
+
+[tasks."check:git-hooks-enabled"]
+description = "git core.hooksPath is set to .githooks"
+run = "uv run python -m scripts.checks git-hooks-enabled"
+
+[tasks."check:ai-tropes"]
+description = "Advisory report of AI writing habits in the pending change"
+run = "uv run python -m scripts.checks ai-tropes"
+
+[tasks."check:ingest-idempotent"]
+description = "Double ingest leaves rows unchanged and the committed reports match a fresh render"
+run = "uv run python -m scripts.checks ingest-idempotent"
+
+[tasks."check:report-render-budget"]
+description = "One demo report render stays inside the 2.0s ceiling"
+run = "uv run python -m scripts.checks report-render-budget"
+
+[tasks."check:ruff-check"]
+description = "ruff check passes"
+run = "uv run python -m scripts.checks ruff-check"
+
+[tasks."check:ruff-format"]
+description = "ruff format --check passes"
+run = "uv run python -m scripts.checks ruff-format"
+
+[tasks."check:pytest"]
+description = "The test suite passes"
+run = "uv run python -m scripts.checks pytest"
+
+[tasks."check:dependency-audit"]
+description = "The locked dependency set has no known advisories"
+run = "uv run python -m scripts.checks dependency-audit"
+
+[tasks."check:fast"]
+description = "Run the fast gates: no network, no database, seconds"
+run = "uv run python -m scripts.checks --group fast"
+
+[tasks.check]
+description = "Run every quality gate"
+run = "uv run python -m scripts.checks --all"
+
+[tasks."check:list"]
+description = "List every gate and its mise target"
+run = "uv run python -m scripts.checks --list"

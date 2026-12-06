@@ -5,7 +5,7 @@
 # make skipping one a deliberate act: you must write the trailer by hand, and it names
 # the reviewer in the log for anyone who looks. The mechanical half of the review (ruff,
 # pytest, the dependency audit, the trope report) is not attestable because it runs on
-# its own, in checks.py, and cannot be skipped at all.
+# its own, in the quality-gate suite, and cannot be skipped at all.
 #
 #   git commit -m "feat: thing" -m "Reviewed-by: qwen3.7-plus (delegated subagent review)"
 #   docs-only commit: no trailer needed, the path filter lets it through

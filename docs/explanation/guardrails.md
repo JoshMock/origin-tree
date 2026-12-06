@@ -1,6 +1,6 @@
-# What the guardrails exist to prevent
+# What the quality gates exist to prevent
 
-`scripts/checks.py` enforces the repo's invariants mechanically. The checks exist
+`scripts/checks/` enforces the repo's invariants mechanically. The checks exist
 because the failures they catch are silent rather than loud: a model with no table
 loses its rows without an error, and an assertion without a source looks exactly like
 one with a source.
@@ -9,7 +9,7 @@ one with a source.
 
 A Pydantic model that exists in `src/genealogy/models.py` but is not registered in
 `TABLES` has no table. The insert path iterates `TABLES`, so its rows vanish with no
-error. `check_tables_registered` (`scripts/checks.py:79-114`) imports the schema and
+error. `check_tables_registered` (`scripts/checks/`) imports the schema and
 compares real objects against `TABLES`. It also checks that every table name is the
 snake_case of its class name, so the mapping is never a second thing to remember.
 
@@ -17,7 +17,7 @@ A table with no primary key silently duplicates rows on re-run. `ON CONFLICT DO
 NOTHING` needs the key to exist to conflict with anything. `PRIMARY_KEYS` in
 `src/genealogy/schema.py:54-76` is the one place to look; a table absent from it gets
 no key and stays as it was. The demo idempotency check
-(`scripts/checks.py:801-886`) rebuilds the demo twice and compares row counts; a
+(`scripts/checks/`) rebuilds the demo twice and compares row counts; a
 double ingest that duplicates rows passes every other check because nothing else
 re-runs a pipeline and looks.
 
@@ -33,7 +33,7 @@ documents is a feature nobody can find.
 ## Injection
 
 SQL is parameterized; never an f-string or `.format()`. `check_parameterized_sql`
-(`scripts/checks.py:195-321`) walks the AST and refuses any f-string or `.format()`
+(`scripts/checks/`) walks the AST and refuses any f-string or `.format()`
 that reaches `execute()`, including interpolation into a local variable that later
 reaches execute. A regex that only looks at the call site misses the second case,
 which is how `package.py`'s schema-sourced identifiers (table names, column names)
@@ -48,12 +48,12 @@ line, and fix.
 ## Orphan modules
 
 Every module has `tests/test_<module>.py`, or is in `NO_TEST_ALLOWED` with a reason.
-`check_modules_have_tests` (`scripts/checks.py:342-359`) enforces this. Not a
+`check_modules_have_tests` (`scripts/checks/`) enforces this. Not a
 coverage claim — a discoverability one: the next change to a module knows where its
 tests live.
 
 Every test module asserts something. `check_tests_assert_something`
-(`scripts/checks.py:378-399`) walks the AST and counts `assert` statements and
+(`scripts/checks/`) walks the AST and counts `assert` statements and
 `pytest.raises`/`pytest.fail`/`pytest.warns` calls. A test file that imports the
 module and asserts nothing passes forever and hides the thing it was written to
 protect.
@@ -70,7 +70,7 @@ that names nobody attests to nothing. A `discovery/*` branch may carry
 A fresh clone has to enable the hooks once with `git config core.hooksPath .githooks`.
 Without it, the commit-msg, pre-commit and pre-push hooks do not run, and the review
 protocol is silently bypassed. `check_git_hooks_enabled`
-(`scripts/checks.py:362-375`) warns if the hooks are not enabled. The same full suite also
+(`scripts/checks/`) warns if the hooks are not enabled. The same full suite also
 runs on every pull request in `.github/workflows/checks.yml`, so the mechanical gate does
 not depend on a contributor having installed the hooks locally.
 

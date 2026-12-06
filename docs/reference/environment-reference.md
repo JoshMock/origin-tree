@@ -174,13 +174,13 @@ uv run genealogy import-package demo/package --database <fresh.duckdb>
 
 ### check
 
-Run all checks including tests and guardrails.
+Run all checks including tests and quality gates.
 
 ```bash
 make check
 ```
 
-Runs `uv run pytest -q` and `uv run python scripts/checks.py --full`.
+Runs `uv run pytest -q` and `uv run python -m scripts.checks --full`.
 
 ### clean
 
@@ -217,9 +217,9 @@ The database path is specified with `--database` on every command. Common locati
 - `tutorial.duckdb`: a working database for tutorials
 - `genealogy.duckdb`: a production database
 
-## Guardrails
+## Quality gates
 
-Run `uv run python scripts/checks.py` to enforce the repo's invariants mechanically. The `--full` flag adds ruff, pytest, and three checks that rebuild a database.
+Run `uv run python -m scripts.checks` to enforce the repo's invariants mechanically. The `--full` flag adds ruff, pytest, and three checks that rebuild a database.
 
 The git hooks run the checks automatically:
 
@@ -231,5 +231,5 @@ Fast checks run on commit; the full set runs on push.
 
 The full suite also runs on every pull request in `.github/workflows/checks.yml`. The
 workflow fetches the demo GEDCOM with `make fetch-demo-data` first, so the two checks
-that rebuild a database run rather than skip, then calls `uv run python scripts/checks.py
+that rebuild a database run rather than skip, then calls `uv run python -m scripts.checks
 --full`.

@@ -570,7 +570,7 @@ def review_lead(
     if conn is None:
         return 1
     # Both statements are spelled out rather than built from a shared fragment:
-    # SQL assembled by string interpolation is exactly what the SQL guardrail
+    # SQL assembled by string interpolation is exactly what the SQL quality gate
     # exists to prevent, and a two-line duplication is cheaper than an exemption.
     #
     # Both decisions are predicate rewrites, never a delete. ``assertion_id`` is
