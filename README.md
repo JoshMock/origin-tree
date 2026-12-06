@@ -64,7 +64,8 @@ uv run genealogy report <id>                      # evidence-linked timeline (Ma
 ## Documentation
 
 Start at [`docs/index.md`](docs/index.md), which splits the documentation into a user track and a
-contributor track.
+contributor track. The same pages are published at <https://joshmock.github.io/origin-tree/>
+(built with `mise run docs`, deployed by `.github/workflows/docs.yml`).
 
 | Track | Start here |
 |-------|-----------|

@@ -29,6 +29,7 @@ The fast checks run in seconds. They cover:
 - Manifests well formed (`check_manifests_well_formed`)
 - Mention predicates render (`check_mention_predicates_render`)
 - README matches CLI (`check_readme_matches_cli`)
+- Docs site (`check_docs_site`)
 - Manifests declare licence (`check_manifests_declare_licence`)
 - Recipes propose candidates (`check_recipes_propose_candidates`)
 - No hardcoded endpoints (`check_no_hardcoded_endpoints`)
@@ -112,6 +113,9 @@ Each failure names the file, line, and fix. Common failures:
   `pytest.fail`, or `pytest.warns`.
 - **README matches CLI**: add the subcommand to README.md and `docs/`. Catalog counts
   are deliberately not stated in prose; the hub's registry index is the authority.
+- **Docs site**: add the page to `nav` in `mkdocs.yml`; MkDocs builds a page it is not
+  told about but the published site cannot reach it. A nav entry pointing at a missing
+  file fails the same gate.
 - **Recipes propose candidates**: add `output: candidate` to the recipe YAML.
 - **Manifests well formed**: declare `id`, `title`, `kind`, `provider`,
   `acquisition.method`, `acquisition.urls`, `licence`, and ensure the `id` is unique.

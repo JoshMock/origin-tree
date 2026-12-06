@@ -30,6 +30,15 @@ the moment a manifest lands, so the hub's registry index is the only authoritati
 construction and asserts every one appears in README.md and docs/. A subcommand nobody
 documents is a feature nobody can find.
 
+## Unreachable documentation pages
+
+The documentation site is built with MkDocs and published to GitHub Pages. MkDocs
+builds a page that is absent from `mkdocs.yml`'s `nav` and logs it at INFO level, so
+`mkdocs build --strict` stays green while a reader browsing the site cannot reach the
+page. `check_docs_site` reads the nav and fails on any page under `docs/` it does not
+name, then runs `mkdocs build --strict` to catch a nav entry pointing at a file that no
+longer exists. A page nobody links to is a page nobody reads.
+
 ## Injection
 
 SQL is parameterized; never an f-string or `.format()`. `check_parameterized_sql`
