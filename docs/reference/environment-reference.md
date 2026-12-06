@@ -22,6 +22,7 @@ From `pyproject.toml`:
 
 | Package | Version | Purpose |
 |---------|---------|---------|
+| `mkdocs` | >=1.6.1 | Builds the documentation site from `docs/` |
 | `pytest` | >=8.0 | Test runner |
 | `ruff` | >=0.17.2 | Linter and formatter |
 
@@ -161,6 +162,18 @@ mise run test
 ```
 
 Equivalent to `uv run pytest -q`.
+
+### docs
+
+Build the documentation site from `docs/` into `site/` with MkDocs.
+
+```bash
+mise run docs
+```
+
+Equivalent to `uv run mkdocs build --strict`. `mise run docs-serve` serves the site at
+`http://127.0.0.1:8000` and reloads on edit. The site itself is deployed to GitHub Pages
+by `.github/workflows/docs.yml`; see the [published site](https://joshmock.github.io/origin-tree/).
 
 ### export
 

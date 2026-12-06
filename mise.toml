@@ -118,6 +118,14 @@ echo "Reload with: uv run genealogy import-package demo/package --database <fres
 description = "Run the test suite"
 run = "uv run pytest -q"
 
+[tasks.docs]
+description = "Build the documentation site into site/"
+run = "uv run mkdocs build --strict"
+
+[tasks."docs-serve"]
+description = "Serve the documentation site at http://127.0.0.1:8000"
+run = "uv run mkdocs serve"
+
 [tasks.fetch-geonames]
 description = "Fetch the GeoNames bulk dump (US) and admin code files"
 run = '''
@@ -172,6 +180,10 @@ run = "uv run python -m scripts.checks mention-predicates-render"
 [tasks."check:readme-matches-cli"]
 description = "Every CLI subcommand appears in README.md or docs/"
 run = "uv run python -m scripts.checks readme-matches-cli"
+
+[tasks."check:docs-site"]
+description = "Every docs page is in the mkdocs nav and the site builds"
+run = "uv run python -m scripts.checks docs-site"
 
 [tasks."check:manifests-declare-licence"]
 description = "Every manifest declares licence.status (open / restricted / needs-check)"
