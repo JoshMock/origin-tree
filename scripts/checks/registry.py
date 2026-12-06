@@ -15,6 +15,7 @@ from . import (
     check_manifest_ids_match_filenames,
     check_manifest_references_exist,
     check_new_licences_cite_evidence,
+    check_new_manifests_match_declared_method,
 )
 from .demo import check_ingest_is_idempotent_and_reports_reproduce, check_report_render_budget
 from .docs import check_readme_matches_cli
@@ -107,6 +108,12 @@ CHECKS: tuple[QualityGate, ...] = (
         "new licences cite evidence",
         "a new needs-check manifest quotes its licence or says there is none",
         check_new_licences_cite_evidence,
+    ),
+    QualityGate(
+        "new-methods-honour-their-terms",
+        "new methods honour their terms",
+        "a new manifest declaring method: scrape must not quote terms forbidding harvesting",
+        check_new_manifests_match_declared_method,
     ),
     QualityGate(
         "manifest-ids-match-filenames",

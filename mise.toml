@@ -181,6 +181,10 @@ run = "uv run python -m scripts.checks manifests-declare-licence"
 description = "A new needs-check manifest quotes its licence or says there is none"
 run = "uv run python -m scripts.checks new-licences-cite-evidence"
 
+[tasks."check:new-methods-honour-their-terms"]
+description = "A new manifest declaring method: scrape must not quote terms forbidding harvesting"
+run = "uv run python -m scripts.checks new-methods-honour-their-terms"
+
 [tasks."check:manifest-ids-match-filenames"]
 description = "A manifest's id matches its filename (hyphens replaced by underscores)"
 run = "uv run python -m scripts.checks manifest-ids-match-filenames"

@@ -1,0 +1,55 @@
+# DigitalNC - North Carolina's digital heritage, a statewide digitisation programme run
+# by the North Carolina Digital Heritage Center at UNC, covering newspapers, yearbooks,
+# city directories, images and memorabilia from institutions across all 100 counties.
+#
+# This manifest is the source descriptor. It declares where the data lives and how a
+# claim maps into the canonical tables. The adapter reads this file and does the work;
+# nothing here hardcodes a URL in code.
+#
+# Access choice: manual search at https://www.digitalnc.org/ with the collection browser
+# at https://lib.digitalnc.org/; an item page is addressable and is what a report cites.
+id: digitalnc
+title: DigitalNC
+kind: source
+provider: North Carolina Digital Heritage Center (UNC)
+acquisition:
+  method: manual
+  urls:
+    - url: https://www.digitalnc.org/
+      type: landing_page
+  auth: none
+  size_estimate: materials describing 1,870 locations across all 100 North Carolina counties, in 586 material types as of 2026-11-09
+  refresh: continuous
+coverage:
+  dates: 1700s-2000s (strongest 1800s-1900s)
+  places: North Carolina, United States
+  entities: [newspaper_page, yearbook, city_directory, photograph, memorabilia]
+licence:
+  status: needs-check
+  url: https://www.digitalnc.org/about/policies/terms-of-service/
+  note: >-
+    "DigitalNC.org, created and managed by the North Carolina Digital Heritage Center,
+    provides fee-free and public access to materials from cultural heritage institutions
+    throughout North Carolina", whose contributing organizations "are providing these
+    files for non-profit research and educational use"; the terms add that "If you
+    scrape, sell, or license files from DigitalNC.org without written permission from
+    Digital Heritage Center staff you are fully liable for any damages that arise". A
+    non-profit research scope and an explicit ban on scraping conflict with an open
+    catalog, so the status is needs-check until a human rules on it.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: county, type: string}
+    - {name: collection, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the item's record id and landing_url, carried as the assertion's
+    source_record_id so the citation names the item it came from

@@ -1,0 +1,66 @@
+# Connecticut State Library Digital Collections - the digital collections portal
+# of the Connecticut State Library, Museum of Connecticut History, and Connecticut
+# State Archives, hosted on OCLC CONTENTdm. Holds state publications, aerial
+# photographs, law and legislation documents, WPA architectural survey (census
+# of old buildings 1934-1937), genealogy and vital records, newspapers, and more.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+id: connecticut_state_library
+title: Connecticut State Library Digital Collections
+kind: source
+provider: Connecticut State Library / Connecticut State Archives
+acquisition:
+  method: manual
+  urls:
+    # The CONTENTdm advanced search endpoint.
+    # Probed 2026-11-30: HTTP 200, returns search form; a query returns results.
+    # The bare URL answers with the search form, so it is typed `query_endpoint`.
+    - url: https://cslib.contentdm.oclc.org/digital/search/advanced
+      type: query_endpoint
+    # The digital collections homepage, for a person.
+    # Probed 2026-11-30: HTTP 200.
+    - url: https://cslib.contentdm.oclc.org/
+      type: landing_page
+    # The library's digital collections overview page.
+    # Probed 2026-11-30: HTTP 200.
+    - url: https://ctstatelibrary.org/collections/digital-collections/
+      type: landing_page
+  auth: none
+  size_estimate: tens of thousands of digitised items across multiple collections
+  refresh: intermittent (new collections added as digitisation projects complete)
+coverage:
+  dates: 1600s-present (colonial records, WPA survey 1934-1937, state publications, newspapers)
+  places: Connecticut, United States
+  entities: [state_publication, aerial_photograph, law_legislation, wpa_architectural_survey, vital_record, newspaper, condolence_archive]
+licence:
+  status: needs-check
+  url: https://ctstatelibrary.org/about/policies/disclaimers-and-permissions/
+  note: >-
+    "Copies may be used by individuals for private purposes and research. Any
+    reproduction must include a source statement: 'From the Connecticut State
+    Library website'. To obtain permission to reproduce information for any
+    commercial purpose, see Reproduction and Publication of Connecticut State
+    Library Collections." (Disclaimers and Permissions, Connecticut State
+    Library, read 2026-11-30). Personal/research use is permitted with
+    attribution; commercial reuse requires written permission. A human must read
+    the reproduction policy before any recipe names this source.
+schema:
+  entity:
+    - {name: collection, type: string}
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: description, type: string}
+    - {name: place, type: string}
+    - {name: digital_image_url, type: string}
+    - {name: reference, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place from vital records, WPA survey, or newspapers. A hit
+      is a candidate, not an identity. A person_link row records the equivalence
+      and names who asserted it.
+provenance:
+  required: true
+  record_pointer: CONTENTdm record URL, carried as the assertion's
+    source_record_id so the citation is clickable

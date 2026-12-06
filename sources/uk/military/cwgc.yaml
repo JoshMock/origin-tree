@@ -1,0 +1,61 @@
+# CWGC (Commonwealth War Graves Commission) - the Commission's casualty database
+# of the 1.7 million men and women of the Commonwealth who died in the First and
+# Second World Wars, with the commemoration location of each.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+#
+# Access choice: the public war-dead search interface a person uses. The CWGC does
+# not publish a bulk-download or open-data route, so this is a manual-lookup,
+# link-and-cite source until a human reads the terms against the redistribution
+# model (see licence.note).
+id: cwgc
+title: Commonwealth War Graves Commission casualty database
+kind: source
+provider: Commonwealth War Graves Commission
+acquisition:
+  method: manual
+  urls:
+    # The war-dead search interface.
+    # probed 2026-11-23: HTTP 403 (bot challenge), so gated but alive.
+    - url: https://www.cwgc.org/find-records/find-war-dead/
+      type: landing_page
+  auth: none
+  size_estimate: a few KB per casualty record; 1.7 million records in total
+  refresh: continuous (records added and revised)
+coverage:
+  dates: 1914-1921 and 1939-1947 (casualties of the two world wars)
+  places: worldwide (Commonwealth war graves and memorials)
+  entities: [casualty_record, commemoration, cemetery]
+licence:
+  status: needs-check
+  url: https://www.cwgc.org/terms-and-conditions/
+  note: >-
+    "The Site is for your personal and non-commercial use only" (clause 2.1). The terms
+    define "Personal Use" as "use for your own personal and private research purposes, or
+    inclusion in your own academic work (with an appropriate reference) only", expressly
+    excluding "any commercial or charitable purpose, publication in any format ... or use
+    on a website". That non-commercial clause bears directly on this repo's redistribution
+    model, so a human must read it before any recipe names this source.
+schema:
+  entity:
+    - {name: casualty_id, type: string}
+    - {name: name, type: string}
+    - {name: rank, type: string}
+    - {name: service_number, type: string}
+    - {name: regiment, type: string}
+    - {name: date_of_death, type: string}
+    - {name: age, type: string}
+    - {name: cemetery_or_memorial, type: string}
+    - {name: grave_reference, type: string}
+    - {name: record_url, type: string}
+  # Date of death is occasionally given as a range or as a year alone; the field
+  # stays a string so the adapter does not have to invent a precision.
+joins:
+  - target: gedcom
+    via: >-
+      name + date of death + regiment or place. A record fact, never a person_link:
+      a casualty record is not proof that it is the same individual as a tree entry.
+provenance:
+  required: true
+  record_pointer: CWGC casualty record URL, carried as the assertion's source_record_id

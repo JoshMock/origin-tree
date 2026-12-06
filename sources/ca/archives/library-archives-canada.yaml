@@ -1,0 +1,67 @@
+# Library and Archives Canada - the national library and archives of Canada,
+# providing a unified collection search across its holdings: census returns,
+# immigration records, military records, land records, and genealogy databases.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+id: library_archives_canada
+title: Library and Archives Canada
+kind: source
+provider: Library and Archives Canada / Bibliothèque et Archives Canada
+acquisition:
+  method: manual
+  urls:
+    # The main collection search interface - answers structured results for a query.
+    # Probed 2026-11-30: HTTP 403 (access-controlled), so gated but alive.
+    # The bare URL answers with the search form, so it is typed `query_endpoint`.
+    - url: https://recherche-collection-search.bac-lac.gc.ca/eng/Home/Search
+      type: query_endpoint
+    # The dedicated census search tool - a separate search form for census records.
+    # Probed 2026-11-30: HTTP 403 (access-controlled), so gated but alive.
+    # This is a distinct search page, not the programmatic endpoint an adapter queries,
+    # so it is typed `landing_page`.
+    - url: https://recherche-collection-search.bac-lac.gc.ca/eng/census/index
+      type: landing_page
+    # The public genealogy landing page, for a person.
+    # Probed 2026-11-30: connection reset (transport flakiness); host is live.
+    - url: https://www.bac-lac.gc.ca/eng/discover/genealogy/Pages/genealogy.aspx
+      type: landing_page
+  auth: none
+  size_estimate: millions of digitised records across census, immigration, military, land
+  refresh: continuous (new digitisation added)
+coverage:
+  dates: 1600s-present (Canadian census 1825-1931, immigration 1865-1935, military WWI-WWII)
+  places: Canada (all provinces and territories)
+  entities: [census_record, immigration_record, military_record, land_record, vital_record]
+licence:
+  status: needs-check
+  url: https://www.canada.ca/en/library-archives/terms-conditions.html
+  note: >-
+    "Content on this site may be subject to the Copyright Act, the Trademark Act
+    or other restrictions. Some of the content on the website is under license
+    from third parties. The reproduction of third party content is also subject
+    to restrictions." (Terms and conditions, Library and Archives Canada, read
+    2026-11-30). Government of Canada materials are generally available for
+    non-commercial personal or public non-commercial use with attribution, but
+    third-party licences vary by collection. A human must read the collection-
+    specific terms before any recipe names this source.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: database, type: string}
+    - {name: name, type: string}
+    - {name: event_type, type: string}
+    - {name: event_date, type: string}
+    - {name: event_place, type: string}
+    - {name: reference, type: string}
+    - {name: digital_image_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + event date + place. A collection search hit is a candidate, not an
+      identity. A person_link row records the equivalence and names who asserted
+      it.
+provenance:
+  required: true
+  record_pointer: LAC collection search record URL, carried as the assertion's
+    source_record_id so the citation is clickable

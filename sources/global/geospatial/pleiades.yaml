@@ -1,0 +1,50 @@
+# Pleiades - a community-built gazetteer and graph of ancient places, run by
+# the Institute for the Study of the Ancient World (NYU).
+#
+# Use to this project: a dated, place-level authority file for the ancient
+# world, the complement to OpenHistoricalMap for the pre-modern period. Place
+# resolution, not person records.
+id: pleiades
+title: Pleiades
+kind: source
+provider: Institute for the Study of the Ancient World (New York University)
+acquisition:
+  method: manual
+  urls:
+    - url: https://pleiades.stoa.org/
+      type: landing_page
+  auth: none
+  size_estimate: per-place JSON at /places/<id>/json; whole dataset published as static files
+  refresh: continuous
+coverage:
+  dates: ancient world (bronze age to late antiquity)
+  places: Mediterranean, Near East, and beyond
+  entities: [place]
+licence:
+  status: needs-check
+  url: https://pleiades.stoa.org/
+  note: >-
+    "Pleiades content is governed by the copyrights of the individual contributors
+    responsible for its creation. Some rights are reserved. All content is distributed
+    under the terms of a Creative Commons Attribution license (cc-by)." The place page
+    confirms "Sharing and remixing permitted under terms of the Creative Commons
+    Attribution 3.0 License (cc-by)". CC-BY is attribution-only and compatible with a
+    CC0 catalogue, but redistribution must carry the attribution.
+schema:
+  entity:
+    - {name: place_id, type: string}
+    - {name: title, type: string}
+    - {name: name_variants, type: string}
+    - {name: description, type: string}
+    - {name: representative_point, type: string}
+    - {name: place_types, type: string}
+    - {name: date_range, type: string}
+    - {name: url, type: string}
+joins:
+  - target: place
+    via: >-
+      place name + coordinate proximity. A place_candidate, never a place_link: a
+      machine proposes, a human decides.
+provenance:
+  required: true
+  record_pointer: Pleiades place URL, carried as the assertion's source_record_id

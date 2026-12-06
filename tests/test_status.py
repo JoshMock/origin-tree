@@ -53,6 +53,9 @@ def git(repo: Path, *args: str) -> None:
         ],
         capture_output=True,
         text=True,
+        # A throwaway repo must not inherit the caller's git context: see
+        # status._clean_env.
+        env=status._clean_env(),
     )
     if result.returncode:
         output = (result.stdout + result.stderr).strip()
@@ -74,7 +77,12 @@ def make_repo(tmp_path: Path, name: str = "work") -> Path:
 def add_remote(repo: Path, tmp_path: Path, push: bool) -> None:
     bare = tmp_path / "origin.git"
     if not bare.exists():
-        subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True, capture_output=True)
+        subprocess.run(
+            ["git", "init", "-q", "--bare", str(bare)],
+            check=True,
+            capture_output=True,
+            env=status._clean_env(),
+        )
         git(bare, "symbolic-ref", "HEAD", "refs/heads/main")
     git(repo, "remote", "add", "origin", str(bare))
     if push:

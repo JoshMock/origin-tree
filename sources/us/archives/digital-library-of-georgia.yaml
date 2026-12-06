@@ -1,0 +1,64 @@
+# Digital Library of Georgia - a GALILEO/University of Georgia portal that
+# aggregates digitised material from Georgia libraries, archives and museums.
+#
+# Access choice: the read-only JSON API (`/records.json`), which is keyless and
+# returns Dublin Core metadata for items, collections and serials. Probed
+# 2026-11-16: a bare GET answered 200 with a JSON document of records.
+id: digital_library_of_georgia
+title: Digital Library of Georgia
+kind: source
+provider: Digital Library of Georgia (University of Georgia Libraries)
+acquisition:
+  method: api
+  urls:
+    # The catalogue search endpoint. Answers a bare request with JSON records;
+    # use ?q=...&api_version=2 for targeted searches.
+    - url: https://dlg.usg.edu/records.json
+      type: api
+    - url: https://dlg.usg.edu/
+      type: landing_page
+  params:
+    api_version: 2
+    format: json
+  auth: none
+  size_estimate: a few KB per search response; full text and IIIF manifests fetched per record
+  refresh: continuous
+coverage:
+  dates: all (strongest 19th-20th century Georgia material)
+  places: Georgia, United States
+  entities: [newspaper_article, photograph, manuscript, archival_record, oral_history]
+licence:
+  status: needs-check
+  url: https://dlg.usg.edu/teach/using-materials
+  note: >-
+    "The digital reproductions included in the Digital Library of Georgia have been
+    made available for use in research, teaching (including distribution to classes),
+    and private study. For these purposes you may reproduce ... materials from this web
+    site without prior permission." But reproduction "for publication, broadcast, or
+    commercial use requires written permission of the institution holding the physical
+    item from which the digital version is derived". DLG aggregates many holding
+    institutions, each with its own rights; not reviewed against this repo's CC0
+    derived-data model.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: title, type: string}
+    - {name: description, type: string}
+    - {name: date, type: string}
+    - {name: creator, type: string}
+    - {name: subject, type: string}
+    - {name: spatial, type: string}
+    - {name: collection, type: string}
+    - {name: url, type: string}
+    - {name: landing_url, type: string}
+  # Dates are often partial or a range; the field stays a string so the adapter
+  # never invents a day.
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. A record fact, never a person_link: this source asserts,
+      a human decides whether two ids are one individual.
+provenance:
+  required: true
+  record_pointer: DLG record identifier and landing URL, carried as the assertion's
+    source_record_id so the citation is clickable

@@ -1,0 +1,69 @@
+# Portal de Archivos Españoles (PARES) - the Spanish state archives portal,
+# providing unified search across the Archivo Histórico Nacional, Archivo de la
+# Corona de Aragón, Archivo General de Indias, Archivo General de la Administración,
+# Archivo de la Real Chancillería de Valladolid, and other state archives.
+# Holds parish registers, civil registration, notarial records, military records,
+# Catastro de Ensenada, and censuses.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+id: pares
+title: Portal de Archivos Españoles (PARES)
+kind: source
+provider: Ministerio de Cultura / Subdirección General de los Archivos Estatales
+acquisition:
+  method: manual
+  urls:
+    # The advanced search endpoint for archival descriptions - the main programmatic
+    # query interface an adapter would use.
+    # Probed 2026-11-30: HTTP timeout (transport flakiness); host is live (landing
+    # page returns 429). Typed `query_endpoint` because a bare request returns a
+    # search form (HTTP 200/400) rather than records directly.
+    - url: http://pares.mcu.es/ParesBusquedas20/catalogo/search
+      type: query_endpoint
+    # The authority records search (persons, families, corporate bodies) - a
+    # separate search form, not the primary endpoint an adapter queries.
+    # Probed 2026-11-30: HTTP timeout.
+    - url: http://pares.mcu.es/ParesBusquedas20/catalogo/autsearch
+      type: landing_page
+    # The public portal homepage, for a person.
+    # Probed 2026-11-30: HTTP 429 (rate-limited), so gated but alive.
+    - url: https://pares.mcu.es/
+      type: landing_page
+  auth: none
+  size_estimate: millions of descriptive records; hundreds of thousands of digitised images
+  refresh: continuous (new descriptions and digitisations added)
+coverage:
+  dates: 1200s-present (parish registers from 1300s, civil registration from 1871, Catastro 1750s)
+  places: Spain, plus Spanish colonies (Philippines, Americas via Archivo General de Indias)
+  entities: [parish_register, civil_registration, notarial_record, military_record, census, catastro_ensenada]
+licence:
+  status: needs-check
+  url: https://pares.mcu.es/comunes/aviso-legal.html
+  note: >-
+    "The contents of this portal are protected by intellectual property laws.
+    Reproduction, distribution, public communication and transformation of the
+    contents are prohibited without authorisation, except for the exceptions
+    established by law." (Aviso Legal, PARES, read 2026-11-30). The portal
+    aggregates records from multiple state archives; each archive may apply its
+    own reuse terms to digitised images. A human must read the collection-
+    specific terms before any recipe names this source.
+schema:
+  entity:
+    - {name: reference_code, type: string}
+    - {name: title, type: string}
+    - {name: date_range, type: string}
+    - {name: archive, type: string}
+    - {name: description, type: string}
+    - {name: digital_image_url, type: string}
+    - {name: authority_names, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place from parish/civil records. A PARES hit is a candidate,
+      not an identity. A person_link row records the equivalence and names who
+      asserted it.
+provenance:
+  required: true
+  record_pointer: PARES record URL (from reference_code), carried as the
+    assertion's source_record_id so the citation is clickable

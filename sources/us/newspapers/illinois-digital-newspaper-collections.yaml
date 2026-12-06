@@ -1,0 +1,52 @@
+# Illinois Digital Newspaper Collections - the University of Illinois
+# Urbana-Champaign Library's Veridian-hosted newspaper archive.
+#
+# Access choice: manual lookup, not scraping. The collection's terms of use
+# (linked from its copyright page) state "No unauthorized mass downloading or
+# scraping into any format is permitted from this website", so the declared
+# method is manual: a person reads the page and a report cites it. The terms
+# page is at https://idnc.library.illinois.edu/?a=p&p=terms
+id: illinois_digital_newspaper_collections
+title: Illinois Digital Newspaper Collections
+kind: source
+provider: University of Illinois Urbana-Champaign Library
+acquisition:
+  method: manual
+  urls:
+    # Veridian site; page OCR and metadata are addressable per issue/page.
+    # Probed 2026-11-16: root answered 403 (a bot challenge), gated but alive.
+    - url: https://idnc.library.illinois.edu/
+      type: landing_page
+  auth: none
+  size_estimate: full-text OCR plus page images; millions of pages
+  refresh: continuous
+coverage:
+  dates: 1800s-1900s (Illinois titles, including student and trade papers)
+  places: Illinois, United States
+  entities: [newspaper_article, newspaper_page, trade_journal_article]
+licence:
+  status: needs-check
+  url: https://idnc.library.illinois.edu/?a=p&p=copyright
+  note: >-
+    "This content is made public by the collection-holding institutions for research,
+    noncommercial, and personal use. All newspapers published before January 1, 1923 are
+    in the public domain, meaning there are no restrictions on use. Newspapers published on
+    or after January 1, 1923 are subject to copyright protection ... To use material in
+    this collection dating from January 1, 1923 onward, users must contact the copyright
+    holder."
+schema:
+  entity:
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: lccn, type: string}
+    - {name: issue, type: string}
+    - {name: page, type: string}
+    - {name: ocr_text, type: string}
+    - {name: url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place on a page's OCR text. A record fact, never a person_link.
+provenance:
+  required: true
+  record_pointer: IDNC page URL, carried as the assertion's source_record_id

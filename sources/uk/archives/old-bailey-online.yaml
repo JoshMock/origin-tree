@@ -1,0 +1,63 @@
+# The Proceedings of the Old Bailey - a fully searchable edition of the trial
+# proceedings of London's central criminal court, 1674-1913, plus the Ordinary's
+# Accounts of the lives of executed convicts. Published by the Digital Humanities
+# Institute at the University of Sheffield.
+#
+# This manifest is the source descriptor. It declares where the data lives and how a
+# claim maps into the canonical tables. The adapter reads this file and does the work;
+# nothing here hardcodes a URL in code.
+#
+# Access choice: the site documents a REST API at
+# https://www.dhi.ac.uk/api/data/oldbailey_record that returns JSON records. Verified
+# 2026-11-09: that endpoint answered HTTP 403 both to a bare request and to a real
+# query from this container, so the machine route is unverified and is deliberately
+# NOT declared - the same treatment NYS Historic Newspapers' API received. Trial pages
+# are addressable and are what a report cites.
+id: old_bailey_online
+title: The Proceedings of the Old Bailey, 1674-1913
+kind: source
+provider: Digital Humanities Institute, University of Sheffield
+acquisition:
+  method: manual
+  urls:
+    - url: https://www.oldbaileyonline.org/
+      type: landing_page
+  auth: none
+  size_estimate: 197,752 trials and 475 Ordinary's Accounts as of 2026-11-09; a few KB per trial
+  refresh: static (the editions are closed at 1913)
+coverage:
+  dates: 1674-1913
+  places: London, England
+  entities: [court_record, trial_proceeding, ordinarys_account]
+licence:
+  status: needs-check
+  url: https://www.oldbaileyonline.org/about/legal-info
+  note: >-
+    "Unless otherwise stated, the transcribed texts, XML files, data obtained using the
+    Old Bailey API, any other textual data published by the project, and images of the
+    Proceedings November 1834-1913, are made available for re-use under a Creative
+    Commons Attribution-NonCommercial 4.0 International (CC-BY-NC 4.0) license." The
+    non-commercial term conflicts with an open, redistributable catalog; the page says
+    "use of extracts (which could include a small number of entire trials) in family
+    histories" is permitted with acknowledgement, and copyright in the transcriptions and
+    metadata is held by the University of Sheffield. The status is needs-check until a
+    human rules on the non-commercial clause.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: trial_ref, type: string}
+    - {name: defendant, type: string}
+    - {name: offence, type: string}
+    - {name: verdict, type: string}
+    - {name: punishment, type: string}
+    - {name: session_date, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the trial reference number and landing_url, carried as the
+    assertion's source_record_id so the citation names the trial it came from

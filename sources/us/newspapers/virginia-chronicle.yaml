@@ -1,0 +1,53 @@
+# Virginia Chronicle - the Library of Virginia's free digital newspaper archive,
+# over seven million pages of Virginia newspapers.
+#
+# This manifest is the source descriptor. It declares where the data lives and how
+# a claim maps into the canonical tables. Nothing here hardcodes a URL in code.
+id: virginia_chronicle
+title: Virginia Chronicle
+kind: source
+provider: Library of Virginia
+acquisition:
+  method: manual
+  urls:
+    # The archive's search interface.
+    # probed 2026-11-23: HTTP 403 (bot challenge), so gated but alive.
+    - url: https://www.virginiachronicle.com/
+      type: landing_page
+  auth: none
+  size_estimate: over seven million newspaper pages in total
+  refresh: continuous
+coverage:
+  dates: 1700s-2000s (Virginia newspapers)
+  places: Virginia, United States
+  entities: [newspaper_page]
+licence:
+  status: needs-check
+  url: https://www.virginiachronicle.com/?a=p&p=terms
+  note: >-
+    "Any copyrighted content is made available ... for personal use only." The terms add
+    that "The digital content contained in the collection is not available for copying,
+    re-sale, re-use or incorporation into any databases or commercial product without
+    express, written permission from the owner of the digital collection (Library of
+    Virginia) and when applicable the copyright holder." and "No unauthorized mass
+    downloading or scraping into any format is permitted from this website." The
+    no-database-incorporation and no-scraping clauses bear directly on this repo's model,
+    so a human must read them before any recipe names this source.
+schema:
+  entity:
+    - {name: page_id, type: string}
+    - {name: newspaper_title, type: string}
+    - {name: issue_date, type: string}
+    - {name: page_number, type: string}
+    - {name: ocr_text, type: string}
+    - {name: page_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name mentioned in OCR text + issue date +/- 2 years. Never automatic: a page
+      mention is not an identity, so the adapter records the page URL as the
+      assertion's source_record_id.
+provenance:
+  required: true
+  record_pointer: Virginia Chronicle page URL, carried as the assertion's
+    source_record_id so the citation is clickable

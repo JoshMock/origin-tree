@@ -1,0 +1,52 @@
+# Calisphere - a gateway to more than two million digitised items from California's
+# libraries, archives and museums, managed by the California Digital Library.
+#
+# This manifest is the source descriptor. It declares where the data lives and how a
+# claim maps into the canonical tables. The adapter reads this file and does the work;
+# nothing here hardcodes a URL in code.
+#
+# Access choice: manual search at https://calisphere.org/; an item page is addressable
+# at https://calisphere.org/item/<ark>/ and is what a report cites.
+id: calisphere
+title: Calisphere
+kind: source
+provider: California Digital Library (University of California)
+acquisition:
+  method: manual
+  urls:
+    - url: https://calisphere.org/
+      type: landing_page
+  auth: none
+  size_estimate: over 2,225,000 items across 2,000+ collections as of 2026-11-09
+  refresh: continuous
+coverage:
+  dates: 1800s-1900s (with some 1700s material)
+  places: California, United States
+  entities: [photograph, document, letter, diary, oral_history, map]
+licence:
+  status: needs-check
+  url: https://calisphere.org/terms/
+  note: >-
+    "The content you find on this website, which includes digital items such as images,
+    texts, and sound recordings, have been made publicly available by their contributing
+    institutions for research, teaching, and private study." Research-and-study wording
+    is narrower than a reuse licence and the rights sit with each contributing
+    institution, so the status is needs-check until a human checks it against this repo's
+    redistribution model.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: collection, type: string}
+    - {name: contributing_institution, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the item's ARK identifier and landing_url, carried as the assertion's
+    source_record_id so the citation names the item it came from

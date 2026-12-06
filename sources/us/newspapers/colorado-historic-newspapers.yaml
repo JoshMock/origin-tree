@@ -1,0 +1,53 @@
+# Colorado Historic Newspapers Collection - a service of the Colorado State
+# Library, digitising Colorado newspapers from 1859 on.
+#
+# Access choice: manual lookup, not scraping. The site's terms of use state that
+# "No unauthorized mass downloading or scraping into any format is permitted
+# from this website", and that the digital content may not be incorporated into
+# any database without written permission (see licence.note). A person reads the
+# page and a report cites it.
+id: colorado_historic_newspapers
+title: Colorado Historic Newspapers Collection
+kind: source
+provider: Colorado State Library
+acquisition:
+  method: manual
+  urls:
+    # Veridian site, addressable per issue and page. Probed 2026-11-16: root
+    # answered 403 (a bot challenge), gated but alive.
+    - url: https://www.coloradohistoricnewspapers.org/
+      type: landing_page
+  auth: none
+  size_estimate: full-text OCR plus page images; over 9 million pages
+  refresh: continuous
+coverage:
+  dates: 1859-present
+  places: Colorado, United States
+  entities: [newspaper_article, newspaper_page]
+licence:
+  status: needs-check
+  url: https://www.coloradohistoricnewspapers.org/?a=p&p=terms
+  note: >-
+    "Any copyrighted content is made available on Colorado Historic Newspapers Collection
+    for personal use only. Users of this website are responsible for obtaining the
+    copyright holder's permission before using any of the content for commercial purposes.
+    The digital content contained in the collection is not available for copying, re-sale,
+    re-use or incorporation into any databases or commercial product without express,
+    written permission from the owner of the digital collection (Colorado State Library)
+    and when applicable the copyright holder. No unauthorized mass downloading or scraping
+    into any format is permitted from this website."
+schema:
+  entity:
+    - {name: title, type: string}
+    - {name: date, type: string}
+    - {name: issue, type: string}
+    - {name: page, type: string}
+    - {name: ocr_text, type: string}
+    - {name: url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place on a page's OCR text. A record fact, never a person_link.
+provenance:
+  required: true
+  record_pointer: CHNC page URL, carried as the assertion's source_record_id

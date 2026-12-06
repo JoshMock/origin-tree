@@ -1,0 +1,54 @@
+# Deceased Online - a commercial UK database of burial and cremation register records
+# and their digital images, compiled from local authorities and crematoria.
+#
+# This manifest is the source descriptor. It declares where the data lives and how a
+# claim maps into the canonical tables. The adapter reads this file and does the work;
+# nothing here hardcodes a URL in code.
+#
+# Access choice: search is free, but viewing or downloading a record is pay-per-view
+# after registration. No machine endpoint is documented, so none is declared; the
+# coverage page lists which authorities and crematoria contribute.
+id: deceased_online
+title: Deceased Online
+kind: source
+provider: Deceased Online Limited
+acquisition:
+  method: manual
+  urls:
+    - url: https://www.deceasedonline.com/
+      type: landing_page
+  auth: account
+  size_estimate: burial and cremation records from participating UK authorities; a few KB per record view
+  refresh: continuous
+coverage:
+  dates: 1800s-2000s (varies by contributing authority)
+  places: United Kingdom (with some worldwide)
+  entities: [burial_record, cremation_record, grave_record]
+licence:
+  status: needs-check
+  url: https://www.deceasedonline.com/terms.php
+  note: >-
+    "The Website is a place for you to search for, view and download UK and worldwide
+    burial and cremation register and associated records including digital images
+    (Materials) compiled and maintained by participating contributing parties." The
+    terms grant a personal-use service and no reuse or redistribution right, and viewing
+    a record requires registration and a pay-per-view voucher, so the status is
+    needs-check until a human decides whether a paid, proprietary database is catalogued
+    as restricted.
+schema:
+  entity:
+    - {name: record_id, type: string}
+    - {name: name, type: string}
+    - {name: event_date, type: string}
+    - {name: cemetery, type: string}
+    - {name: authority, type: string}
+    - {name: landing_url, type: string}
+joins:
+  - target: gedcom
+    via: >-
+      name + date + place. Never automatic identity: a record fact, not a link.
+      A person_link row is out of scope here.
+provenance:
+  required: true
+  record_pointer: the burial register and authority named on the record, carried as
+    the assertion's source_record_id so the citation names the record it came from

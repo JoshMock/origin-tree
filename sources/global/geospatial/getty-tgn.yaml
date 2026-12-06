@@ -1,0 +1,52 @@
+# Getty Thesaurus of Geographic Names (TGN) - the J. Paul Getty Trust's
+# structured vocabulary of place names, past and present, with historical
+# names and hierarchical relationships.
+#
+# Use to this project: a place authority file with historical name variants,
+# useful when a source's place string is an obsolete or variant form. Place
+# resolution, not person records.
+id: getty_tgn
+title: Getty Thesaurus of Geographic Names (TGN)
+kind: source
+provider: J. Paul Getty Trust (Getty Research Institute)
+acquisition:
+  method: bulk_download
+  urls:
+    # The vocabularies download centre: monthly XML and relational-table
+    # releases, plus a Linked Open Data endpoint. A bare GET answers 200.
+    - url: http://tgndownloads.getty.edu/
+      type: download
+  auth: none
+  size_estimate: TGN XML release ~3.4 GB compressed; relational table ~416 MB
+  refresh: monthly releases
+coverage:
+  dates: historical through present
+  places: global
+  entities: [place]
+licence:
+  status: needs-check
+  url: http://tgndownloads.getty.edu/
+  note: >-
+    "The data on this site is made available by the J. Paul Getty Trust under the
+    Open Data Commons Attribution License (ODC-By) 1.0. The Getty vocabulary data is
+    compiled from various contributors using published sources, which must be cited
+    along with the J. Paul Getty Trust when the data is displayed." ODC-By is
+    attribution-only. Note the Getty is retiring the XML and relational-table
+    downloads in favour of Linked Open Data, so the acquisition route may move.
+schema:
+  entity:
+    - {name: tgn_id, type: string}
+    - {name: preferred_name, type: string}
+    - {name: name_variants, type: string}
+    - {name: place_type, type: string}
+    - {name: coordinates, type: string}
+    - {name: parent_tgn_id, type: string}
+    - {name: url, type: string}
+joins:
+  - target: place
+    via: >-
+      place name (including historical variants) + coordinate proximity. A
+      place_candidate, never a place_link.
+provenance:
+  required: true
+  record_pointer: TGN subject id, carried as the assertion's source_record_id

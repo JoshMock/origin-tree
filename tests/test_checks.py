@@ -172,6 +172,81 @@ def test_an_existing_manifest_is_not_held_to_the_evidence_rule(fake_sources, mon
     checks.check_new_licences_cite_evidence()
 
 
+def test_a_new_scrape_manifest_quoting_a_scraping_ban_fails(fake_sources, monkeypatch) -> None:
+    """The case the rule exists for: a scrape method beside terms that refuse it."""
+    paths = fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: scrape
+licence:
+  status: needs-check
+  note: "No unauthorized mass downloading or scraping into any format is permitted."
+""",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: paths)
+    with pytest.raises(checks.Failure) as excinfo:
+        checks.check_new_manifests_match_declared_method()
+    assert "forbid harvesting" in str(excinfo.value)
+
+
+def test_a_new_scrape_manifest_quoting_permission_passes(fake_sources, monkeypatch) -> None:
+    """The false finding the rule must not make: "do not prohibit" is a grant, not a ban."""
+    paths = fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: scrape
+licence:
+  status: needs-check
+  note: "The terms do not prohibit crawling; a two-second delay is asked for."
+""",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: paths)
+    checks.check_new_manifests_match_declared_method()
+
+
+def test_a_new_manual_manifest_quoting_a_scraping_ban_passes(fake_sources, monkeypatch) -> None:
+    paths = fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: manual
+licence:
+  status: needs-check
+  note: "No unauthorized mass downloading or scraping into any format is permitted."
+""",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: paths)
+    checks.check_new_manifests_match_declared_method()
+
+
+def test_an_existing_scrape_manifest_is_not_held_to_the_method_rule(
+    fake_sources, monkeypatch
+) -> None:
+    """Only manifests this branch adds are checked; the settled catalog is not rewritten."""
+    fake_sources(
+        (
+            "sources/us/land/old.yaml",
+            """id: old
+acquisition:
+  method: scrape
+licence:
+  status: needs-check
+  note: "No unauthorized scraping."
+""",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: [])
+    checks.check_new_manifests_match_declared_method()
+
+
 def test_an_unanswerable_git_diff_fails_open(monkeypatch) -> None:
     """A checkout without origin/main cannot tell new from settled, so the rule does not fire."""
 
