@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import duckdb
@@ -46,7 +47,8 @@ def test_every_claim_shows_its_source_and_record(conn):
     assert claim_lines, "no source lines in the report"
     for line in claim_lines:
         assert SOURCE in line
-        assert "INDI" in line
+        # A fact cites its INDI block; a family edge cites the FAM block it came from.
+        assert re.search(r"@[A-Z]\d+@", line)
         assert "asserted" in line
 
 
