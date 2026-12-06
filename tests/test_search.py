@@ -7,6 +7,7 @@ test that hits the network is a test that fails when the network does not.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import duckdb
@@ -538,3 +539,42 @@ def test_ingest_person_sru_emits_name_leads(tmp_path, monkeypatch):
         assert result.records[0]["record_url"].startswith("http://resolver.kb.nl/resolve?urn=anp")
     finally:
         conn.close()
+
+
+def test_preview_records_projects_the_declared_fields(ia_manifest):
+    """A preview reads the manifest's own results_path and fields, and writes nothing."""
+
+    def fake_fetch(url, headers, timeout, retries):
+        return json.dumps(IA_RESPONSE)
+
+    result = search_module.preview_records(ia_manifest, "William Waugh", fetch=fake_fetch)
+    assert result["total"] == 2
+    assert len(result["rows"]) == 2
+    assert result["rows"][0]["title"] == "History of William Waugh"
+    assert result["rows"][0]["record_key"] == "book1"
+
+
+def test_preview_records_refuses_a_manifest_without_a_search_block():
+    """There is nothing generic to ask, so it says so rather than fetching the wrong thing."""
+    with pytest.raises(ValueError, match="no search: block"):
+        search_module.preview_records({}, "anyone")
+
+
+def test_preview_records_refuses_an_envelope_reporting_matches_without_them(ia_manifest):
+    """A wrong results_path shows as the manifest's error, not as an empty collection."""
+    empty = json.dumps({"response": {"numFound": 2, "docs": []}})
+
+    def fake_fetch(url, headers, timeout, retries):
+        return empty
+
+    with pytest.raises(ValueError, match="reports 2 match"):
+        search_module.preview_records(ia_manifest, "William Waugh", fetch=fake_fetch)
+
+
+def test_preview_records_refuses_a_form_manifest():
+    """FreeBMD is read through a form, not a URL, so the generic preview must refuse it."""
+    manifest = search_module.load_manifest(
+        Path(__file__).parent.parent / "sources" / "uk" / "vital-records" / "freebmd.yaml"
+    )
+    with pytest.raises(ValueError, match="no url"):
+        search_module.preview_records(manifest, "William Waugh")

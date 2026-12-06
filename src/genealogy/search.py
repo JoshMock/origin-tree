@@ -81,6 +81,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections.abc import Callable
 from pathlib import Path
 
 import duckdb
@@ -668,3 +669,55 @@ def ingest_person(
         hits.extend(filtered)
 
     return normalise(person, manifest, hits)
+
+
+def preview_records(
+    manifest: dict,
+    query: str,
+    *,
+    fetch: Callable[[str, dict, int, int], str] | None = None,
+) -> dict:
+    """Fetch a sample from a manifest's search endpoint, for display.
+
+    The read-only half of :func:`ingest_person`: same manifest contract, same parameter
+    building, same envelope checks, but it writes nothing and projects the records to the
+    fields the manifest already declares. The row count is the manifest's own ``row_cap``,
+    the same number the adapter asks for, so the preview adds no sample size of its own. A
+    manifest with no ``search:`` block, or one whose search is a form rather than a URL
+    (FreeBMD), raises - there is nothing generic to ask, and the caller must say so rather
+    than guess.
+
+    ``fetch`` is injected so a browser test can serve a canned response without a network.
+    """
+    search_block = manifest.get("search") or {}
+    if not search_block:
+        raise ValueError("manifest declares no search: block")
+    if not search_block.get("url"):
+        raise ValueError("manifest's search: block has no url (a source-specific reader is needed)")
+    row_cap = int(search_block.get("row_cap", 100))
+    params = _build_query_params(search_block, query, None, row_cap)
+    headers = {"User-Agent": USER_AGENT}
+    _apply_auth(search_block, params, headers)
+    url = _build_url(search_block, params)
+    # The manifest's own timeout governs; a preview has no deadline of its own to impose.
+    timeout = int(search_block.get("timeout_seconds", 60))
+    body = (fetch or _fetch_body)(url, headers, timeout, 0)
+    response_format = str(search_block.get("response_format", "json")).strip().lower()
+    payload = _parse_sru(body) if response_format == "sru" else json.loads(body)
+    results_path = search_block.get("results_path", "")
+    results = _resolve_dotted_path(payload, results_path)
+    if not isinstance(results, list):
+        raise ValueError(f"response lacks a list at results_path: {results_path}")
+    _reject_silent_empty(payload, results, search_block, query)
+    total_path = search_block.get("total_path")
+    total = _first_value(_resolve_dotted_path(payload, total_path)) if total_path else None
+    source_id = str(manifest.get("id") or "")
+    rows: list[dict] = []
+    for result in results[:row_cap]:
+        try:
+            rows.append(_record_row(result, search_block, source_id))
+        except ValueError:
+            # A result without the declared key is skipped rather than failing the preview,
+            # the same way a run skips it. The skip is visible in the row count.
+            continue
+    return {"url": url, "query": query, "total": total, "rows": rows}

@@ -70,6 +70,7 @@ contributor track. The same pages are published at <https://joshmock.github.io/o
 | Track | Start here |
 |-------|-----------|
 | Using the `genealogy` CLI | [Tutorial: from checkout to cited person](docs/tutorials/getting-started.md) |
+| Browsing every catalogued source | [How-to: browse the source catalog](docs/how-to/user-browse-sources.md) |
 | Every command and flag | [CLI reference](docs/reference/cli-reference.md) |
 | Canonical tables and columns | [Schema reference](docs/reference/schema-reference.md) |
 | Changing the codebase | [Contributing guide](docs/CONTRIBUTING.md) |
