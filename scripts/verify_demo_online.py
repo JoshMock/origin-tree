@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 #: The LOC page id the demo narrative depends on. Pinned here so a drift is
-#: visible in one place rather than scattered across the Makefile and docs.
+#: visible in one place rather than scattered across mise.toml and docs.
 PINNED_PAGE_ID = "sn83026170/1820-03-20"
 
 #: The observed mention count from the probe run on 2026-10-27. LOC re-indexes

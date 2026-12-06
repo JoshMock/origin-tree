@@ -68,7 +68,7 @@ def urls_of(manifest: dict) -> list[dict]:
     manifest that caused it. The failure belongs at the manifest.
 
     ``urls: []`` is legal and returns ``[]``; ``acquisition.note`` is what explains it, and the
-    guardrail checks that pairing, not this function.
+    quality gate checks that pairing, not this function.
     """
     acquisition = manifest.get("acquisition")
     if not isinstance(acquisition, dict):
@@ -105,7 +105,7 @@ def urls_of(manifest: dict) -> list[dict]:
 def _ambiguous_query(entries: list[dict]) -> str | None:
     """The refusal sentence for a manifest declaring two queryable URLs, or ``None``.
 
-    One message, used by both the accessor that has to choose and the guardrail that has to say
+    One message, used by both the accessor that has to choose and the quality gate that has to say
     so before a commit - the rule is one rule.
     """
     queryable = [e for e in entries if e["type"] in QUERY_TYPES]

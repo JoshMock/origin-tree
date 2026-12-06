@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify a file's sha256 against an expected value.
 
-The demo dataset is fetched rather than vendored, so the Makefile pins the URL
+The demo dataset is fetched rather than vendored, so mise.toml pins the URL
 and its sha256. This script is the loud failure when the bytes on disk do not
 match: a silently swapped dataset would defeat the whole point of pinning.
 """

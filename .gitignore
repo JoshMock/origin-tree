@@ -6,7 +6,7 @@ __pycache__/
 /data
 .cache/
 catalog/index.json
-# GeoNames bulk dump cache (71 MB for US.zip); fetched by `make fetch-geonames`.
+# GeoNames bulk dump cache (71 MB for US.zip); fetched by `mise run fetch-geonames`.
 # Never committed - the licence requires attribution, not redistribution of the raw dump.
 .cache/geonames/
 site/

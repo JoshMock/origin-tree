@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Fast guardrails, on every commit. Seconds, no network, no model.
+# Fast quality gates, on every commit. Seconds, no network, no model.
 #
 # These are the invariants that fail silently if a human has to remember them: an
 # unregistered model has no table and its rows vanish without an error. Keep this
@@ -12,10 +12,10 @@ set -e
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
-if ! command -v uv >/dev/null 2>&1; then
-    echo "pre-commit: uv not found, so the guardrails cannot run." >&2
-    echo "pre-commit: install uv, or bypass once with --no-verify." >&2
+if ! command -v mise >/dev/null 2>&1; then
+    echo "pre-commit: mise not found, so the quality gates cannot run." >&2
+    echo "pre-commit: install mise, or bypass once with --no-verify." >&2
     exit 1
 fi
 
-uv run --quiet python scripts/checks.py
+mise run check:fast

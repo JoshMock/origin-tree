@@ -81,7 +81,7 @@ def _is_url(value: object) -> bool:
     """True when a source record is a link a reader can click.
 
     Parsed rather than string-matched so the scheme list lives in one place and
-    the endpoint guardrail does not trip on a literal in this module.
+    the endpoint quality gate does not trip on a literal in this module.
     """
     return urlparse(str(value or "")).scheme in {"http", "https"}
 

@@ -39,7 +39,7 @@ class MyNewTable(BaseModel):
 
 Add the model to `TABLES` at the bottom of `src/genealogy/models.py:334-349`. The
 table name must be the snake_case of the class name: `MyNewTable` becomes
-`my_new_table`. `check_tables_registered` (`scripts/checks.py:79-114`) enforces
+`my_new_table`. `check_tables_registered` (`scripts/checks/`) enforces
 this. A model that exists but is not registered has no table, and the insert path
 iterates `TABLES`, so its rows vanish with no error.
 
@@ -93,10 +93,10 @@ file must assert something. Test:
 - The insert path writes rows and re-running is a no-op.
 - The primary key prevents duplicates.
 
-## 6. Run the guardrails
+## 6. Run the quality gates
 
 ```bash
-uv run python scripts/checks.py
+mise run check:fast
 ```
 
 The fast checks run in seconds. `check_tables_registered` asserts the model is in

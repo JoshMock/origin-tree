@@ -96,15 +96,15 @@ uv run pytest tests/test_golden_path.py -v
 The test walks the report lines and asserts every claim has a source line under it.
 If it passes, the gap is closed.
 
-## 7. Run the guardrails
+## 7. Run the quality gates
 
 ```bash
-uv run python scripts/checks.py --full
+mise run check
 ```
 
 The demo idempotency check rebuilds the database twice and compares the committed
 report byte-for-byte. If the report changed (because a claim now has a source line),
-the check fails. Re-run `make demo` and commit the updated artifact in the same
+the check fails. Re-run `mise run demo` and commit the updated artifact in the same
 commit as the fix.
 
 ## Common causes

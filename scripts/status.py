@@ -7,7 +7,7 @@ Reads real state, invents nothing:
 * the plan -- task table parsed from ``llm-wiki/genealogy/plan/mvp-plan.md``
 * the catalog -- every ``sources/**/*.yaml`` manifest, counted by licence status
 * the nightly probe -- ``probe/index.json`` from the ``probe`` branch
-* tests and guardrails -- by running them, unless ``--fast`` says not to
+* tests and quality gates -- by running them, unless ``--fast`` says not to
 
 Output is a single self-contained file: no fonts, no scripts, no network. Read it on a
 phone.
@@ -17,7 +17,7 @@ Usage::
     python3 scripts/status.py                    # writes site/status.html
     python3 scripts/status.py --out /tmp/x.html
     python3 scripts/status.py --json             # print the data, no HTML
-    python3 scripts/status.py --fast             # skip pytest and checks.py
+    python3 scripts/status.py --fast             # skip pytest and the quality gates
 """
 
 from __future__ import annotations
@@ -465,7 +465,7 @@ def collect_probe() -> dict:
 
 
 def collect_checks(fast: bool) -> dict:
-    """Test count and guardrail state, by running them."""
+    """Test count and quality-gate state, by running them."""
     if fast:
         return {"skipped": True}
 
@@ -478,14 +478,14 @@ def collect_checks(fast: bool) -> dict:
     if not tests["summary"]:
         tests["summary"] = "pytest produced no summary line"
 
-    code, out = run(["uv", "run", "python", "scripts/checks.py"], timeout=300)
-    checks = {"ok": code == 0, "lines": []}
+    code, out = run(["uv", "run", "python", "-m", "scripts.checks"], timeout=300)
+    gates = {"ok": code == 0, "lines": []}
     for line in out.splitlines():
         stripped = line.strip()
         if stripped.startswith("ok ") or stripped.startswith("FAIL") or stripped.startswith("warn"):
-            checks["lines"].append(stripped[:110])
-    checks["ok"] = code == 0 and bool(checks["lines"])
-    return {"skipped": False, "tests": tests, "guardrails": checks}
+            gates["lines"].append(stripped[:110])
+    gates["ok"] = code == 0 and bool(gates["lines"])
+    return {"skipped": False, "tests": tests, "quality_gates": gates}
 
 
 def collect(fast: bool = False) -> dict:
@@ -581,10 +581,10 @@ def render(data: dict) -> str:
 
     if checks.get("skipped"):
         tests_pill = pill("not run (--fast)", "mute")
-        guard_pill = pill("not run (--fast)", "mute")
+        gates_pill = pill("not run (--fast)", "mute")
     else:
         tests_pill = pill("pass", "good") if checks["tests"]["ok"] else pill("FAIL", "bad")
-        guard_pill = pill("pass", "good") if checks["guardrails"]["ok"] else pill("FAIL", "bad")
+        gates_pill = pill("pass", "good") if checks["quality_gates"]["ok"] else pill("FAIL", "bad")
 
     total_tasks = plan.get("total") or 0
     done_tasks = plan.get("done") or 0
@@ -661,11 +661,11 @@ def render(data: dict) -> str:
     add('<div class="card">')
     add(
         f"<div>sync {sync} &nbsp; tree {dirty_pill} &nbsp; tests {tests_pill} "
-        f"&nbsp; guardrails {guard_pill}</div>"
+        f"&nbsp; quality gates {gates_pill}</div>"
     )
     if not checks.get("skipped"):
         add(f'<div class="note mono">{esc(checks["tests"]["summary"])}</div>')
-        failed = [ln for ln in checks["guardrails"]["lines"] if not ln.startswith("ok ")]
+        failed = [ln for ln in checks["quality_gates"]["lines"] if not ln.startswith("ok ")]
         if failed:
             add('<ul class="note">' + "".join(f"<li>{esc(x)}</li>" for x in failed) + "</ul>")
     add("</div>")
@@ -820,7 +820,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Render the repo status page.")
     parser.add_argument("--out", default=str(ROOT / "site" / "status.html"))
     parser.add_argument("--json", action="store_true", help="print data as JSON")
-    parser.add_argument("--fast", action="store_true", help="skip pytest and guardrails")
+    parser.add_argument("--fast", action="store_true", help="skip pytest and the quality gates")
     args = parser.parse_args(argv)
 
     data = collect(fast=args.fast)

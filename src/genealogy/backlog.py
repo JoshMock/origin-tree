@@ -88,7 +88,7 @@ def adapter_coverage(manifests_root: Path, src_root: Path) -> dict[str, str]:
     """Map resolved manifest path to the adapter module that names it.
 
     Derived by scanning the modules for manifest paths rather than from a registry: a
-    registry would be a second place to forget, and the guardrail already requires every
+    registry would be a second place to forget, and the quality gate already requires every
     path a module names to exist. Paths are resolved against the repo root, inferred from
     the module's own location, so a relative ``--root`` cannot silently match nothing.
 

@@ -27,7 +27,7 @@ output: candidate
 ```
 
 `output: candidate` is required. `check_recipes_propose_candidates`
-(`scripts/checks.py:142-162`) refuses any recipe that does not declare it. A recipe
+(`scripts/checks/`) refuses any recipe that does not declare it. A recipe
 that emits a merged identity directly breaks the rule that a machine proposes and a
 person decides.
 
@@ -98,10 +98,10 @@ silently re-proposed on the next run.
 Test that the recipe does not write a link. Assert that `person_link` (or
 `place_link`) is empty after running the recipe.
 
-## 4. Run the guardrails
+## 4. Run the quality gates
 
 ```bash
-uv run python scripts/checks.py
+mise run check:fast
 ```
 
 The fast checks run in seconds. `check_recipes_propose_candidates` asserts every

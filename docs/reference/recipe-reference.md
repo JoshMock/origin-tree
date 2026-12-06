@@ -149,7 +149,7 @@ uv run genealogy place-candidates --propose --database <path>
 
 ## Adding a new recipe
 
-Create a YAML file in `joins/identity/` or `joins/place/` following the structure above. The guardrail checks validate that:
+Create a YAML file in `joins/identity/` or `joins/place/` following the structure above. The quality gate checks validate that:
 
 - Every recipe declares a `strategy`
 - Every recipe declares `output: candidate`

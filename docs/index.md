@@ -28,7 +28,7 @@ This documentation has two tracks. The **user track** covers using the `genealog
 | [Reference: canonical schema](reference/schema-reference.md) | Tables, columns, and primary keys |
 | [Reference: source manifests](reference/manifest-reference.md) | Fields and structure of `sources/*.yaml` |
 | [Reference: join recipes](reference/recipe-reference.md) | Format of `joins/identity/*.yaml` and `joins/place/*.yaml` |
-| [Reference: environment and configuration](reference/environment-reference.md) | `pyproject.toml`, `Makefile`, and runtime requirements |
+| [Reference: environment and configuration](reference/environment-reference.md) | `pyproject.toml`, `mise.toml`, and runtime requirements |
 
 ## Contributor track
 
@@ -37,11 +37,11 @@ This documentation has two tracks. The **user track** covers using the `genealog
 | [Explanation: the provenance spine](explanation/provenance-spine.md) | How every claim traces to its source |
 | [Explanation: identity resolution](explanation/identity-resolution.md) | How person matching works |
 | [Explanation: adapters and manifests](explanation/adapters-and-manifests.md) | How source adapters read manifests |
-| [Explanation: guardrails](explanation/guardrails.md) | The mechanical checks that enforce invariants |
+| [Explanation: quality gates](explanation/quality-gates.md) | The mechanical checks that enforce invariants |
 | [How-to: add a canonical model](how-to/contributor-add-canonical-model.md) | Add a new table to the schema |
 | [How-to: add a join recipe](how-to/contributor-add-join-recipe.md) | Write a new identity or place recipe |
 | [How-to: add a source adapter](how-to/contributor-add-source-adapter.md) | Write an adapter for a new source |
 | [How-to: debug a provenance gap](how-to/contributor-debug-provenance-gap.md) | Find and fix missing provenance |
 | [How-to: review a change](how-to/contributor-review-protocol.md) | The review protocol before pushing |
-| [How-to: run the guardrails](how-to/contributor-run-guardrails.md) | Run the mechanical checks |
+| [How-to: run the quality gates](how-to/contributor-run-quality-gates.md) | Run the mechanical checks |
 | [Contributing guide](CONTRIBUTING.md) | Overview for contributors |
