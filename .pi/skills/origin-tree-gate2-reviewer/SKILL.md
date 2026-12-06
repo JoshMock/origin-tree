@@ -1,6 +1,6 @@
 ---
 name: origin-tree-gate2-reviewer
-description: Gate 2 reviewer for Origin Tree's weekly source-discovery run. Reviews the discovery branch, applies fixes, and attests with a Reviewed-by trailer. Use after a discovery run pushes a branch.
+description: Gate 2 reviewer for an Origin Tree source-discovery run. Reviews the discovery branch, applies fixes, and attests with a Reviewed-by trailer. Use after a discovery run pushes a branch.
 ---
 # Origin Tree Gate 2 Reviewer
 
@@ -8,12 +8,11 @@ This skill performs the judgement gate (Gate 2) for a source-discovery run. The 
 
 ## When to use
 
-- After the weekly discovery job pushes a `discovery/<ISO-week>` branch
+- After a discovery run pushes a `discovery/<ISO-week>` branch
 - Manual review of a discovery branch
 
 ## Inputs
 
-- Repo: `/opt/data/home/Code/origin-tree`
 - Discovery run's digest (injected as context)
 - Branch: `origin/discovery/<ISO-week>` matching the digest
 
@@ -39,7 +38,7 @@ This skill performs the judgement gate (Gate 2) for a source-discovery run. The 
    - Cite file and line for each finding
 
 4. **Advisory trope findings**
-   - Run `uv run python scripts/checks.py` and deal with each trope finding
+   - Run `mise run check:ai-tropes` and deal with each trope finding
 
 5. **Cleanup pass**
    - Correctness: claim traces to source record; licence sentence was fetched; URL typed honestly
@@ -54,12 +53,12 @@ This skill performs the judgement gate (Gate 2) for a source-discovery run. The 
 
 7. **Apply fixes**
    - Edit files directly
-   - Re-run `uv run python scripts/checks.py --full`; must pass
+   - Re-run `mise run check`; must pass
 
 8. **Commit and push**
    - Commit to the same discovery branch with trailer:
      ```
-     Reviewed-by: <your model name> (chained Gate 2 review job)
+     Reviewed-by: <your model name> (Gate 2 review)
      ```
    - Push to origin
    - Never merge to main, never open PR yourself
@@ -70,9 +69,3 @@ This skill performs the judgement gate (Gate 2) for a source-discovery run. The 
 - What you left alone
 - What needs a human decision (licence calls, thresholds, anything customer-facing)
 - Branch name and whether a PR exists
-
-## Notes
-
-- The scheduled job runs Monday 10:15am, chained after the discovery job (`context_from` the discovery job id)
-- Loads `genealogy-data-project` skill with `web` + `terminal` toolsets
-- Delivers to the Matrix room

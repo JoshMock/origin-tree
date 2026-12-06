@@ -1,20 +1,19 @@
 ---
 name: origin-tree-weekly-source-discovery
-description: Run the weekly source-discovery job for Origin Tree. Finds NEW genealogical/historical record sources, verifies them, writes manifests, and pushes a discovery branch. Use when you want to run a discovery cycle manually.
+description: Run a source-discovery cycle for Origin Tree. Finds NEW genealogical/historical record sources, verifies them, writes manifests, and pushes a discovery branch. Use when you want to run a discovery cycle manually.
 ---
 # Origin Tree Weekly Source Discovery
 
-This skill runs a full source-discovery cycle: finds new sources, writes manifests, runs guardrails, and pushes a branch.
+This skill runs a full source-discovery cycle: finds new sources, writes manifests, runs the quality gates, and pushes a branch.
 
 ## When to use
 
-- Manual discovery run (the scheduled job runs every Monday 9am)
+- Manual discovery run
 - Testing the discovery workflow
 - Adding sources from a specific search session
 
 ## Inputs
 
-- Repo: `/opt/data/home/Code/origin-tree`
 - Existing manifests: `sources/**/*.yaml`
 - Budget: hard cap of 60 web fetches and 45 minutes
 
@@ -52,10 +51,10 @@ This skill runs a full source-discovery cycle: finds new sources, writes manifes
    - `licence.note` = short quoted excerpt OR explicit sentence naming absence of one
    - If can't fetch licence page, drop the source rather than guessing
 
-6. **Run guardrails**
-   - `uv run python scripts/checks.py --full` and fast checks
+6. **Run quality gates**
+   - `mise run check` (or `mise run check:fast` while iterating)
    - Fix anything flagged (manifest schema, licence-evidence, README/CLI drift)
-   - Do not commit while a guardrail is red
+   - Do not commit while a gate is red
 
 7. **Commit and push**
    - Branch: `discovery/<ISO-week>` (e.g., `discovery/2026-W49`)
@@ -72,6 +71,5 @@ Plus: manifests added, branch name, rejections and why
 
 ## Notes
 
-- The scheduled job loads the `genealogy-data-project` skill and runs with `web` + `terminal` toolsets from `/opt/data/home/Code/origin-tree`
 - `gh` is authenticated as `joshmock-bot`
 - If a PR already exists for the branch, you may comment on it, but opening the PR remains a human step
