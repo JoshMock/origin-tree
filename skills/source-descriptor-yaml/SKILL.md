@@ -132,7 +132,7 @@ provenance:
 **`bulk_download` shape.** When `method: bulk_download`, the manifest declares the files the adapter
 reads from the cache, the cache directory, and any filtering rules. The adapter never hardcodes a
 URL or file path; it reads everything from the manifest. The cache is fetched by an explicit
-`make fetch-<source>` target (never implicitly), gitignored, and the adapter refuses with a clear
+`mise run fetch-<source>` task (never implicitly), gitignored, and the adapter refuses with a clear
 message when the cache is absent. Example (GeoNames):
 
 ```yaml
@@ -153,7 +153,7 @@ acquisition:
 
 The `bulk_dump` block names the files the adapter reads (relative to `cache_dir`), any filtering
 rules (e.g., `feature_classes` to import only populated places and admin divisions), and the cache
-location. The Makefile target downloads the files with a user-agent header and the adapter reads
+location. The mise task downloads the files with a user-agent header and the adapter reads
 from the cache.
 
 ### `coverage`
@@ -243,7 +243,7 @@ Before considering a descriptor done:
    empty columns.
 5. `joins.via` describes signals, not identities. No automatic `person_link`.
 6. `provenance.record_pointer` names a real field or URL. If it is absent, the descriptor says so.
-7. Run `uv run python -m scripts.checks` — the manifest licence check must pass.
+7. Run `mise run check:fast` — the manifest licence check must pass.
 8. For a `search:` block: a live request with the declared parameters resolved both `results_path`
    and `total_path`, and at least one returned hit survived `post_filter`. If no hit survived, say so
    in a comment — a mapping that has never produced a row is untested, not working.

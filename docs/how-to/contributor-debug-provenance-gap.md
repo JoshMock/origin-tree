@@ -99,12 +99,12 @@ If it passes, the gap is closed.
 ## 7. Run the quality gates
 
 ```bash
-uv run python -m scripts.checks --full
+mise run check
 ```
 
 The demo idempotency check rebuilds the database twice and compares the committed
 report byte-for-byte. If the report changed (because a claim now has a source line),
-the check fails. Re-run `make demo` and commit the updated artifact in the same
+the check fails. Re-run `mise run demo` and commit the updated artifact in the same
 commit as the fix.
 
 ## Common causes

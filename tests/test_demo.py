@@ -2,13 +2,14 @@
 
 Tests here do not hit the network. They exercise the offline pipeline against
 the in-repo fixture, assert the determinism claim, assert the citation
-property the product rests on, and guard the Makefile's pinned URL and sha256
+property the product rests on, and guard mise.toml's pinned URL and sha256
 against silent drift.
 """
 
 from __future__ import annotations
 
 import re
+import tomllib
 from pathlib import Path
 
 import duckdb
@@ -20,8 +21,12 @@ from genealogy.schema import ddl
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "sample.ged"
-MAKEFILE = ROOT / "Makefile"
+MISE = ROOT / "mise.toml"
 SOURCE = "demo-test"
+
+
+def _mise() -> dict:
+    return tomllib.loads(MISE.read_text(encoding="utf-8"))
 
 
 @pytest.fixture()
@@ -91,41 +96,37 @@ def test_every_timeline_line_carries_a_citation(database):
         assert "Source:" in lines[i + 1], f"claim without citation: {lines[i]!r}"
 
 
-def test_makefile_pins_the_demo_url_and_sha256():
+def test_mise_pins_the_demo_url_and_sha256():
     """A guard against someone silently swapping the dataset."""
-    text = MAKEFILE.read_text(encoding="utf-8")
+    text = MISE.read_text(encoding="utf-8")
     expected_url = (
         "https://raw.githubusercontent.com/R-Computing-Lab/tidygedcom/"
         "refs/heads/main/inst/extdata/waugh.ged"
     )
-    assert expected_url in text, "Makefile does not pin the demo URL"
-    sha_match = re.search(r"DEMO_SHA256\s*:=\s*([0-9a-f]{64})", text)
-    assert sha_match is not None, "Makefile does not pin a 64-character sha256"
+    assert expected_url in text, "mise.toml does not pin the demo URL"
+    sha_match = re.search(r'DEMO_SHA256\s*=\s*"([0-9a-f]{64})"', text)
+    assert sha_match is not None, "mise.toml does not pin a 64-character sha256"
     assert len(sha_match.group(1)) == 64, "sha256 is not 64 hex characters"
 
 
 def test_demo_online_is_not_a_dependency_of_demo_test_or_check():
-    """demo-online needs the network; it must not be pulled in by offline targets."""
-    text = MAKEFILE.read_text(encoding="utf-8")
-    # demo-online depends on demo, not the other way around.
-    demo_line = next(line for line in text.splitlines() if re.match(r"^demo:", line))
-    assert "demo-online" not in demo_line, "demo must not depend on demo-online"
-    # test and check must not depend on demo-online either.
-    for target in ("test", "check"):
-        target_line = next(
-            (line for line in text.splitlines() if re.match(rf"^{target}:", line)),
-            None,
+    """demo-online needs the network; it must not be pulled in by offline tasks."""
+    tasks = _mise()["tasks"]
+    assert "demo-online" not in tasks["demo"].get("depends", []), (
+        "demo must not depend on demo-online"
+    )
+    for name in ("test", "check"):
+        assert "demo-online" not in tasks[name].get("depends", []), (
+            f"{name} must not depend on demo-online"
         )
-        assert target_line is not None, f"Makefile has no {target} target"
-        assert "demo-online" not in target_line, f"{target} must not depend on demo-online"
 
 
-def test_makefile_pins_the_online_page_id_and_qids():
-    """The pinned page id and the four place QIDs live in the Makefile, not in code."""
-    text = MAKEFILE.read_text(encoding="utf-8")
-    assert "sn83026170/1820-03-20" in text, "Makefile does not pin the online page id"
+def test_mise_pins_the_online_page_id_and_qids():
+    """The pinned page id and the four place QIDs live in mise.toml, not in code."""
+    text = MISE.read_text(encoding="utf-8")
+    assert "sn83026170/1820-03-20" in text, "mise.toml does not pin the online page id"
     for qid in ("Q351865", "Q88", "Q430328", "Q1025995"):
-        assert qid in text, f"Makefile does not list {qid} in DEMO_ONLINE_QIDS"
+        assert qid in text, f"mise.toml does not list {qid} in DEMO_ONLINE_QIDS"
 
 
 def test_verify_demo_online_fails_when_pinned_page_missing(tmp_path):

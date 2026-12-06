@@ -101,7 +101,7 @@ Test that the recipe does not write a link. Assert that `person_link` (or
 ## 4. Run the quality gates
 
 ```bash
-uv run python -m scripts.checks
+mise run check:fast
 ```
 
 The fast checks run in seconds. `check_recipes_propose_candidates` asserts every

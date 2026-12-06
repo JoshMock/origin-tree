@@ -205,9 +205,3 @@ def check_manifest_references_exist() -> None:
 def _run(cmd: list[str]) -> tuple[int, str]:
     proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     return proc.returncode, (proc.stdout + proc.stderr).strip()
-
-
-def _which(name: str) -> bool:
-    import shutil
-
-    return shutil.which(name) is not None

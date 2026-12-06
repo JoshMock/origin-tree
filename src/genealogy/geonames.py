@@ -6,7 +6,7 @@ matching rules, so nothing here hardcodes a URL or a file path.
 
 Access path: the bulk download dumps (keyless, CC-BY-4.0), not the web API.
 The dump is large (~71 MB for US.zip) and is fetched via an explicit
-``make fetch-geonames`` target, never implicitly. The adapter refuses with a
+``mise run fetch-geonames`` task, never implicitly. The adapter refuses with a
 clear message when the cache is absent - it must not silently produce zero results.
 
 v0 scope, deliberately narrow:
@@ -197,13 +197,13 @@ def load_dump(manifest: dict) -> GeoNamesIndex:
     if not cache.exists():
         raise FileNotFoundError(
             f"GeoNames cache directory {cache} does not exist. "
-            f"Run `make fetch-geonames` to download the dump."
+            f"Run `mise run fetch-geonames` to download the dump."
         )
     country_file = cache / _country_file(manifest)
     if not country_file.exists():
         raise FileNotFoundError(
             f"GeoNames dump {country_file} does not exist. "
-            f"Run `make fetch-geonames` to download it."
+            f"Run `mise run fetch-geonames` to download it."
         )
     admin1_file = cache / _admin1_file(manifest)
     admin2_file = cache / _admin2_file(manifest)

@@ -11,10 +11,10 @@ set -e
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
-if ! command -v uv >/dev/null 2>&1; then
-    echo "pre-push: uv not found, so the quality gates cannot run." >&2
-    echo "pre-push: install uv, or bypass once with --no-verify." >&2
+if ! command -v mise >/dev/null 2>&1; then
+    echo "pre-push: mise not found, so the quality gates cannot run." >&2
+    echo "pre-push: install mise, or bypass once with --no-verify." >&2
     exit 1
 fi
 
-uv run --quiet python -m scripts.checks --full
+mise run check

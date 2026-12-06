@@ -38,7 +38,6 @@ from .source_code import (
     check_parameterized_sql,
     check_print_discipline,
 )
-from .tooling import check_dependency_audit, run_pytest, run_ruff_check, run_ruff_format
 
 
 @dataclass(frozen=True)
@@ -176,34 +175,6 @@ CHECKS: tuple[QualityGate, ...] = (
         "report render budget",
         "one demo report render stays inside the 2.0s ceiling",
         check_report_render_budget,
-        group="full",
-    ),
-    QualityGate(
-        "ruff-check",
-        "ruff check",
-        "ruff check passes",
-        run_ruff_check,
-        group="full",
-    ),
-    QualityGate(
-        "ruff-format",
-        "ruff format",
-        "ruff format --check passes",
-        run_ruff_format,
-        group="full",
-    ),
-    QualityGate(
-        "pytest",
-        "pytest",
-        "the test suite passes",
-        run_pytest,
-        group="full",
-    ),
-    QualityGate(
-        "dependency-audit",
-        "dependency audit",
-        "the locked dependency set has no known advisories",
-        check_dependency_audit,
         group="full",
     ),
 )

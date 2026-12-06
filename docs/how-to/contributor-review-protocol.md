@@ -7,7 +7,7 @@ code.
 ## Gate 1: mechanical, automatic, unskippable
 
 ```bash
-uv run python -m scripts.checks --full
+mise run check
 ```
 
 This covers the invariants plus ruff, pytest, the dependency audit and the advisory
@@ -64,7 +64,7 @@ and performance findings belong in the cleanup pass, not this one.
 ### 5. Re-run the quality gates
 
 ```bash
-uv run python -m scripts.checks --full
+mise run check
 ```
 
 It must pass. Report a short bulleted list of what changed and why.
@@ -107,7 +107,7 @@ from. Losing a provenance link is a correctness bug, not a style question.
 Work in this order:
  1. Requirements check — does the change do what the task said? Follow any issue, PR or
     plan reference. Infer from the diff, comments and commit messages otherwise.
- 2. Read the advisory trope findings from `uv run python -m scripts.checks` and deal with
+ 2. Read the advisory trope findings from `mise run check:ai-tropes` and deal with
     each one.
  3. Cleanup pass — correctness and silent failure paths; consistency with the surrounding
     code (naming, layering, error reporting); maintainability and extensibility
@@ -126,7 +126,7 @@ check enforces. Add it to scripts/checks/ and describe it in AGENTS.md.
 
 Do not restructure the architecture, rename public commands, add features, or invent any
 number or threshold — flag those for the human instead. Finish by running
-`uv run python -m scripts.checks --full`; it must pass. Report a short bulleted list of
+`mise run check`; it must pass. Report a short bulleted list of
 what you changed and why, what you left alone, and what needs a human decision.
 ```
 

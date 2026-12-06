@@ -105,7 +105,7 @@ def _order_by_clause(table_name: str) -> str:
     A table without a declared key falls back to every column in declaration
     order, so the sort is still deterministic - storage order is not a promise,
     and a ``LIMIT 1`` without a tie-break is the trap this module exists to
-    avoid (the same trap broke determinism in ``make demo`` once).
+    avoid (the same trap broke determinism in ``mise run demo`` once).
     """
     key = PRIMARY_KEYS.get(table_name)
     if key:

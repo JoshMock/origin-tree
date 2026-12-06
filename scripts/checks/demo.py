@@ -17,7 +17,7 @@ def _genealogy(*args: str) -> tuple[int, str]:
 def _demo_subject_id(db_path: Path) -> str:
     """The person the demo renders: most assertions, tie-broken by id.
 
-    The same query the Makefile uses. Duplicating it is the point - if the two drift, this
+    The same query `mise run demo` uses. Duplicating it is the point - if the two drift, this
     check compares against a report about a different person and fails for the wrong reason.
     """
     import duckdb
@@ -65,14 +65,14 @@ def check_ingest_is_idempotent_and_reports_reproduce() -> None:
     only compares two renders in the same run, so it cannot see either.
 
     Skips with a warning when the GEDCOM is not cached: the file is fetched at build time,
-    never vendored, so a fresh clone without a ``make demo`` has nothing to ingest. The
+    never vendored, so a fresh clone without a ``mise run demo`` has nothing to ingest. The
     demo target runs this path anyway.
     """
     gedcom = ROOT / ".cache" / "demo" / "waugh.ged"
     if not gedcom.exists():
         WARNINGS.append(
             "idempotency/reproducibility check skipped: .cache/demo/waugh.ged is not fetched "
-            "(run `make demo` once to create it)"
+            "(run `mise run demo` once to create it)"
         )
         return
 
@@ -132,13 +132,13 @@ def check_ingest_is_idempotent_and_reports_reproduce() -> None:
             committed = ROOT / "demo" / f"report.{suffix}"
             if not committed.exists():
                 raise Failure(
-                    f"demo/report.{suffix} is missing. Run `make demo` and commit the artifact "
+                    f"demo/report.{suffix} is missing. Run `mise run demo` and commit the artifact "
                     "the README points readers at"
                 )
             if committed.read_bytes() != rendered[suffix].read_bytes():
                 raise Failure(
                     f"demo/report.{suffix} does not match a fresh render, so the committed "
-                    "artifact describes an older repo. Run `make demo` and commit the result in "
+                    "artifact describes an older repo. Run `mise run demo` and commit the result in "
                     "the same commit as the change that altered it"
                 )
 
@@ -153,7 +153,7 @@ def check_report_render_budget() -> None:
     gedcom = ROOT / ".cache" / "demo" / "waugh.ged"
     if not gedcom.exists():
         WARNINGS.append(
-            "performance budget skipped: .cache/demo/waugh.ged is not fetched (run `make demo`)"
+            "performance budget skipped: .cache/demo/waugh.ged is not fetched (run `mise run demo`)"
         )
         return
 

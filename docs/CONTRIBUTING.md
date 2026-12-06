@@ -33,7 +33,7 @@ Two gates, in order. Both are required; neither substitutes for the other.
 ### Gate 1: mechanical, automatic, unskippable
 
 ```bash
-uv run python -m scripts.checks --full
+mise run check
 ```
 
 This covers the invariants plus ruff, pytest, the dependency audit and the advisory
@@ -64,7 +64,7 @@ and does not commit. The protocol:
    `stdlib:`, `native:`, `yagni:`, `shrink:`. End with `net: -<N> lines possible`,
    or `Lean already. Ship.` Correctness, security and performance findings belong in
    the cleanup pass, not this one.
-5. **Re-run `uv run python -m scripts.checks --full`**, then report a short bulleted list of what
+5. **Re-run `mise run check`**, then report a short bulleted list of what
    changed and why.
 
 The full protocol is in `docs/how-to/contributor-review-protocol.md`.
@@ -139,7 +139,9 @@ The quality gates are in `scripts/checks/`. Each check names the fix when it fai
 | `check_mention_predicates_render` | A manifest's `mention_predicate` must be one the report can label. A predicate the renderer has no label for still prints, so the failure is quiet. |
 | `check_review_claims_trace_to_subject` | Every claim in a review file is about the person the file names. A reader can quote a page perfectly and still attach the sentence to the wrong person. |
 | `check_ai_tropes` | Advisory, never fatal. Reports AI writing habits in the pending change (curly quotes, en/em dashes, ellipsis, arrows, non-breaking space, leftover TODO/FIXME/XXX markers, section divider comments). |
-| `check_dependency_audit` | The locked dependency set has no known advisories. Hard check: a known advisory blocks the push. |
+| `check:dependency-audit` | The locked dependency set has no known advisories. Hard check: a known advisory blocks the push. |
+| `check:ruff-check` / `check:ruff-format` | Ruff lint and format pass. |
+| `check:pytest` | The test suite passes. |
 
 ## The one non-negotiable
 

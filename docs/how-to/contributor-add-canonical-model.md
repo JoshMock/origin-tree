@@ -96,7 +96,7 @@ file must assert something. Test:
 ## 6. Run the quality gates
 
 ```bash
-uv run python -m scripts.checks
+mise run check:fast
 ```
 
 The fast checks run in seconds. `check_tables_registered` asserts the model is in

@@ -30,16 +30,15 @@ for the whole path end to end.
 ## Quickstart
 
 ```sh
-make demo          # fetch the demo GEDCOM, run the pipeline, render the report (offline)
-make demo-online   # same, plus newspaper mentions and the Wikidata beat (needs network)
-make check         # run the test suite plus every quality gate in scripts/checks/
+mise run demo          # fetch the demo GEDCOM, run the pipeline, render the report (offline)
+mise run demo-online   # same, plus newspaper mentions and the Wikidata beat (needs network)
+mise run check         # run the test suite plus every quality gate
 ```
 
-Every pull request runs the full quality gate suite
-(`uv run python -m scripts.checks --full`) in
+Every pull request runs one CI job per quality gate (`mise run check:<name>`) in
 [`.github/workflows/checks.yml`](.github/workflows/checks.yml).
 
-`make demo` is the whole thing as one command: it fetches the Waugh family GEDCOM (GPL-3.0, from
+`mise run demo` is the whole thing as one command: it fetches the Waugh family GEDCOM (GPL-3.0, from
 the tidygedcom R package, pinned by URL and sha256), initialises a DuckDB database with the
 canonical schema, ingests the GEDCOM as one assertion per fact, and renders an evidence-linked
 timeline in both Markdown and HTML into `demo/report.md` and `demo/report.html`. No cloud account,
@@ -49,7 +48,8 @@ they deliberately do not.
 
 ## Setup
 
-Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+Requires Python 3.11+, [uv](https://docs.astral.sh/uv/), and
+[mise](https://mise.jdx.dev/) for the demo and quality-gate tasks.
 
 ```sh
 uv sync

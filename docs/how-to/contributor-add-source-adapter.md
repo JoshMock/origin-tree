@@ -104,7 +104,7 @@ registry index is the authoritative record.
 ## 5. Run the quality gates
 
 ```bash
-uv run python -m scripts.checks
+mise run check:fast
 ```
 
 The fast checks run in seconds. If they pass, commit. The pre-push hook runs the

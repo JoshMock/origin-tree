@@ -8,7 +8,7 @@
 # Access choice: the bulk download dumps (keyless, CC-BY-4.0), not the web API
 # (which requires a free account). The adapter resolves place strings to coordinates
 # by matching against the cached dump. The dump is large (~71 MB for US.zip) and
-# is fetched via an explicit `make fetch-geonames` target, never implicitly.
+# is fetched via an explicit `mise run fetch-geonames` task, never implicitly.
 #
 # Matching rules (the adapter refuses to guess when candidates disagree):
 # - Parse the place string into parts: town, county, state, country
@@ -34,7 +34,7 @@ acquisition:
     - url: https://download.geonames.org/export/dump/
       type: download
   # The adapter reads these files from the cache directory declared below.
-  # The Makefile target `fetch-geonames` downloads them.
+  # The `fetch-geonames` mise task downloads them.
   bulk_dump:
     # The country-specific dump (US.zip for the United States). Tab-delimited UTF-8.
     # Columns: geonameid, name, asciiname, alternatenames, latitude, longitude,
@@ -48,7 +48,7 @@ acquisition:
     # Feature classes to import: P (populated places) and A (admin divisions).
     # The dump has 12M+ rows; filtering by feature_class keeps the import tractable.
     feature_classes: [P, A]
-  # Where the cached dump lives. The Makefile target downloads here; the adapter
+  # Where the cached dump lives. The `fetch-geonames` task downloads here; the adapter
   # reads from here. Never committed (see .gitignore).
   cache_dir: .cache/geonames
   auth: none

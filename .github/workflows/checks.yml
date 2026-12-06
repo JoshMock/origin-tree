@@ -1,11 +1,8 @@
 name: checks
 
-# Every quality gate is its own job, driven by the mise tasks in mise.toml. A failing
-# gate is rerun on its own from the PR's checks tab instead of re-running the whole
-# suite. The terminal ``checks`` job depends on all of them and fails if any one failed,
-# so a single required status still means "every gate passed".
-#
-# This mirrors the local pre-push hook: `uv run python -m scripts.checks --full`.
+# One job per quality gate (the mise tasks in mise.toml), so a failed gate is rerun on
+# its own. The terminal `checks` job depends on all of them and preserves the single
+# required status.
 
 on:
   pull_request:
@@ -21,11 +18,9 @@ concurrency:
 jobs:
   gates:
     runs-on: ubuntu-latest
-    # The pre-push gate takes a few minutes; the ceiling is the probe job's, so a hung
-    # dependency audit or GEDCOM fetch ends the job instead of burning the allowance.
     timeout-minutes: 20
     strategy:
-      # One gate failing must not cancel the others: the PR should show every failure.
+      # Report every failure, not just the first.
       fail-fast: false
       matrix:
         include:
@@ -57,8 +52,7 @@ jobs:
           - gate: dependency-audit
     name: check:${{ matrix.gate }}
     steps:
-      # Full history so ``origin/main`` exists and the checks that compare this branch
-      # against it (the new-manifest licence rule) run rather than fail open.
+      # Full history so the new-manifest licence rule can diff against origin/main.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -71,13 +65,11 @@ jobs:
 
       - name: Fetch the demo dataset
         if: matrix.demo
-        run: make fetch-demo-data
+        run: mise run fetch-demo-data
 
       - name: Run the gate
         run: mise run check:${{ matrix.gate }}
 
-  # The aggregate gate: runs even when a matrix job failed, and fails unless every one
-  # succeeded. Keeping the job id ``checks`` preserves the single required status.
   checks:
     if: always()
     needs: [gates]
@@ -86,9 +78,7 @@ jobs:
       - name: Every quality gate passed
         run: |
           result="${{ needs.gates.result }}"
-          echo "gates result: $result"
           if [ "$result" != "success" ]; then
             echo "::error::one or more quality gates failed"
             exit 1
           fi
-          echo "all quality gates passed"

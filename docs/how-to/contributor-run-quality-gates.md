@@ -17,7 +17,7 @@ review protocol is silently bypassed. `check_git_hooks_enabled`
 ## Run the fast checks
 
 ```bash
-uv run python -m scripts.checks
+mise run check:fast
 ```
 
 The fast checks run in seconds. They cover:
@@ -46,7 +46,7 @@ names the check and says what the fix is. Fix what fails; do not reach for
 ## Run the full suite
 
 ```bash
-uv run python -m scripts.checks --full
+mise run check
 ```
 
 The full suite adds:
@@ -60,20 +60,27 @@ The full suite adds:
 
 The full suite runs on pre-push. It takes longer because it rebuilds the database
 and runs the test suite. The demo idempotency check skips with a warning when the
-GEDCOM is not cached; run `make demo` once to create it.
+GEDCOM is not cached; run `mise run demo` once to create it.
+
+## Run one gate
+
+Every gate is its own mise task, so a failure is reproduced and rerun on its own:
+
+```bash
+mise run check:parameterized-sql
+```
 
 ## Run the checks in CI
 
-`.github/workflows/checks.yml` runs the full suite on every pull request. It installs
-the project, fetches the demo GEDCOM with `make fetch-demo-data`, and then runs
-`uv run python -m scripts.checks --full` — the same command as the pre-push hook. It
-fetches the dataset but deliberately does not run `make demo`, because that would rewrite
-the committed reports and hide the drift the reproducibility check exists to catch.
+`.github/workflows/checks.yml` runs one job per gate on every pull request. It installs
+the project, fetches the demo GEDCOM with `mise run fetch-demo-data`, and then runs
+`mise run check:<name>`. It fetches the dataset but deliberately does not run
+`mise run demo`, because that would rewrite the committed reports and hide the drift the
+reproducibility check exists to catch.
 
-The workflow calls the aggregate command on purpose, so a check added to
-`scripts/checks/` runs in CI without a second edit. A check that lives anywhere else —
-a new linter, a new script — is added to the workflow in the same commit (see AGENTS.md,
-"Rules no check can enforce").
+A check added as a mise task runs in CI once its matrix entry is added in the same commit.
+A check that lives anywhere else — a new linter, a new script — is added to the workflow
+in the same commit (see AGENTS.md, "Rules no check can enforce").
 
 ## Run the test suite alone
 
@@ -81,19 +88,11 @@ a new linter, a new script — is added to the workflow in the same commit (see 
 uv run pytest -q
 ```
 
-Or via Make:
+Or as the mise task:
 
 ```bash
-make test
+mise run test
 ```
-
-## Run everything via Make
-
-```bash
-make check
-```
-
-This runs pytest and then `scripts/checks/ --full`.
 
 ## Satisfy a failing check
 
@@ -108,7 +107,7 @@ Each failure names the file, line, and fix. Common failures:
   `# SQL_SCHEMA_IDENTIFIERS: <reason>` on the line before.
 - **Print discipline**: return the data instead; formatting belongs in `cli.py`.
 - **Modules have tests**: add `tests/test_<module>.py`, or add the module to
-  `NO_TEST_ALLOWED` in `scripts/checks/:40` with a reason.
+  `NO_TEST_ALLOWED` in `scripts/checks/__init__.py` with a reason.
 - **Tests assert something**: add at least one `assert`, `pytest.raises`,
   `pytest.fail`, or `pytest.warns`.
 - **README matches CLI**: add the subcommand to README.md and `docs/`. Catalog counts

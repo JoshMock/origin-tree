@@ -89,7 +89,7 @@ def test_the_signals_are_a_raw_prefix_or_a_backslash(fake_module) -> None:
     assert checks._is_pattern_not_path(plain, checks.MANIFEST_REFERENCE_RE.search(plain)) is False
 
 
-def test_this_repo_passes_the_quality gate_it_ships() -> None:
+def test_this_repo_passes_the_quality_gate_it_ships() -> None:
     """Integration, unpatched: the real module set, including the new manifest-path scanner."""
     checks.check_manifest_references_exist()
 

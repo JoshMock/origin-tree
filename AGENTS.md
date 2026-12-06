@@ -14,10 +14,11 @@ record asserted it.
 
 ## Invariants, each enforced by a check
 
-Run `uv run python -m scripts.checks` before you commit. The git hooks run it for you
-(`.githooks/pre-commit` is fast; `.githooks/pre-push` adds ruff and pytest) — but a fresh
-clone has to enable them once with `git config core.hooksPath .githooks`. Do not use
-`--no-verify` to get past a failure you have not understood.
+Run `mise run check:fast` before you commit. The git hooks run it for you
+(`.githooks/pre-commit` is fast; `.githooks/pre-push` runs the whole `mise run check`
+suite) — but a fresh clone has to enable them once with
+`git config core.hooksPath .githooks`. Do not use `--no-verify` to get past a failure
+you have not understood.
 
 | Rule | Why it exists |
 |---|---|
@@ -83,10 +84,10 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
 - **A comment earns its place or it goes.** State what the code cannot — a non-obvious
   reason, a trap, a source's terms. If reading the change already answers it, delete it.
   Two lines is the ceiling, not the target.
-- **Every check runs in CI.** `.github/workflows/checks.yml` runs `uv run python -m scripts.checks --full`
-  on every pull request — the same aggregate the pre-push hook runs. When you add a check,
-  wire it into that command (or add a step to the workflow) in the same commit. A check
-  that runs only on a local clone is a check a pull request can pass without ever running.
+- **Every check runs in CI.** `.github/workflows/checks.yml` runs one job per gate
+  (`mise run check:<name>`) on every pull request. When you add a check, add its mise task
+  and its matrix entry in the same commit. A check that runs only on a local clone is a
+  check a pull request can pass without ever running.
 - **A branch merged into `main` is deleted, locally and remotely, in the session it is
   noticed.** Not kept "in case": the commits are on `main`, and a branch list where merged
   and live work look alike is a list nobody reads. Two traps, both of which have cost a
@@ -108,7 +109,7 @@ clone has to enable them once with `git config core.hooksPath .githooks`. Do not
 
 Two gates, in order. Both are required; neither substitutes for the other.
 
-**Gate 1 — mechanical, automatic, unskippable.** `uv run python -m scripts.checks --full`
+**Gate 1 — mechanical, automatic, unskippable.** `mise run check`
 covers the invariants above plus ruff, pytest, the dependency audit and the advisory
 trope report. The git hooks run it: fast checks on commit, the full set on push. It must
 be green. This is the part of a review a machine can do, so it is not left to anyone's
@@ -141,7 +142,7 @@ protocol, in order:
    `shrink:` same logic, fewer lines. End with `net: -<N> lines possible`, or
    `Lean already. Ship.` Correctness, security and performance findings belong in the
    cleanup pass, not this one.
-5. **Re-run `uv run python -m scripts.checks --full`**, then report a short bulleted list of what changed
+5. **Re-run `mise run check`**, then report a short bulleted list of what changed
    and why.
 
 Then attest it in the commit message — the `commit-msg` hook refuses a code change without
@@ -163,7 +164,7 @@ from. Losing a provenance link is a correctness bug, not a style question.
 Work in this order:
  1. Requirements check — does the change do what the task said? Follow any issue, PR or
     plan reference. Infer from the diff, comments and commit messages otherwise.
- 2. Read the advisory trope findings from `uv run python -m scripts.checks` and deal with
+ 2. Read the advisory trope findings from `mise run check:ai-tropes` and deal with
     each one.
  3. Cleanup pass — correctness and silent failure paths; consistency with the surrounding
     code (naming, layering, error reporting); maintainability and extensibility
@@ -182,7 +183,7 @@ check enforces. Add it to scripts/checks/ and describe it in AGENTS.md.
 
 Do not restructure the architecture, rename public commands, add features, or invent any
 number or threshold — flag those for the human instead. Finish by running
-`uv run python -m scripts.checks --full`; it must pass. Report a short bulleted list of
+`mise run check`; it must pass. Report a short bulleted list of
 what you changed and why, what you left alone, and what needs a human decision.
 ```
 
