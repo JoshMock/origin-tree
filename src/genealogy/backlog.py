@@ -129,12 +129,15 @@ def _generic_search_coverage(manifest: dict) -> bool:
     return bool(manifest.get("search"))
 
 
-def _load_probe_index(path: Path | None) -> dict[str, dict]:
-    """Read the nightly probe's index. Absent or unreadable means 'not probed'."""
-    if path is None or not path.exists():
+def load_probe_index(path: Path | str | None) -> dict[str, dict]:
+    """Read the nightly probe's index as {source id: entry}. Absent or unreadable means {}."""
+    if path is None:
+        return {}
+    index_path = Path(path)
+    if not index_path.exists():
         return {}
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(index_path.read_text(encoding="utf-8"))
     except (ValueError, OSError):
         return {}
     entries = data.get("entries") if isinstance(data, dict) else None
@@ -234,7 +237,7 @@ def build(
 
     manifests_root = manifests_root.resolve()
     coverage = adapter_coverage(manifests_root, src_root)
-    probe = _load_probe_index(probe_index)
+    probe = load_probe_index(probe_index)
     counts = {
         "adapter": 0,
         "generic_search": 0,

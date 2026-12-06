@@ -74,6 +74,22 @@ genealogy backlog [--root ROOT] [--probe PROBE] [--method METHOD] [--limit LIMIT
 | `--method METHOD` | only entries whose manifest declares this acquisition method, e.g. `api` |
 | `--limit LIMIT` | show only the top N entries of the ranked list |
 
+### browse
+
+Serve the source catalog as a local web UI.
+
+```
+genealogy browse [--sources SOURCES] [--host HOST] [--port PORT] [--probe PROBE] [--offline]
+```
+
+| Flag | Description |
+|------|-------------|
+| `--sources SOURCES` | manifest root to read (default: `sources`) |
+| `--host HOST` | address to bind (default: `127.0.0.1`) |
+| `--port PORT` | port to listen on (default: `8765`) |
+| `--probe PROBE` | probe index to read for freshness (default: `catalog/index.json`) |
+| `--offline` | serve the pages but refuse to fetch live previews |
+
 ### ingest
 
 Load a GEDCOM into the canonical tables.

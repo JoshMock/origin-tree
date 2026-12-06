@@ -29,6 +29,7 @@ nav:
   - "How-to: user track":
       - Ingest a GEDCOM: how-to/user-ingest-gedcom.md
       - Query a person: how-to/user-query-a-person.md
+      - Browse the source catalog: how-to/user-browse-sources.md
       - Attach an identifier: how-to/user-attach-identifier.md
       - Propose a person match: how-to/user-propose-person-match.md
       - Propose a place match: how-to/user-propose-place-match.md

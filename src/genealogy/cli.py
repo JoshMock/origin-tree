@@ -121,6 +121,42 @@ def backlog(root: Path, probe_index: Path, limit: int | None, method: str | None
     return 0
 
 
+def browse_cmd(root: Path, host: str, port: int, probe_index: Path, offline: bool) -> int:
+    """Serve the source catalog as a local web UI until interrupted."""
+    from .browse import serve
+
+    if not root.exists():
+        print(f"error: {root} does not exist", file=sys.stderr)
+        return 1
+
+    fetch = None
+    if offline:
+
+        def _refuse(*_args, **_kwargs):
+            raise OSError("offline mode: live previews are disabled; re-run without --offline")
+
+        fetch = _refuse
+
+    def announce(line: str) -> None:
+        print(line, flush=True)
+
+    try:
+        return serve(
+            root,
+            host=host,
+            port=port,
+            project_root=Path.cwd(),
+            probe_index=probe_index,
+            announce=announce,
+            fetch=fetch,
+        )
+    except OSError as exc:
+        # A port already in use is the common failure here, and a traceback says less
+        # about it than one line naming the address.
+        print(f"error: could not serve on {host}:{port}: {exc}", file=sys.stderr)
+        return 1
+
+
 def ingest(gedcom: Path, source_id: str, database: Path) -> int:
     """Load a GEDCOM into the canonical tables, one assertion per fact."""
     if not gedcom.exists():
@@ -1243,6 +1279,27 @@ def main(argv: list[str] | None = None) -> int:
         help="show only the top N entries of the ranked list",
     )
 
+    p_browse = sub.add_parser("browse", help="serve the source catalog as a local web UI")
+    p_browse.add_argument(
+        "--sources",
+        type=Path,
+        default=Path("sources"),
+        help="manifest root to read (default: sources)",
+    )
+    p_browse.add_argument("--host", default="127.0.0.1", help="address to bind")
+    p_browse.add_argument("--port", type=int, default=8765, help="port to listen on")
+    p_browse.add_argument(
+        "--probe",
+        type=Path,
+        default=Path("catalog/index.json"),
+        help="probe index to read for freshness (default: catalog/index.json)",
+    )
+    p_browse.add_argument(
+        "--offline",
+        action="store_true",
+        help="serve the pages but refuse to fetch live previews",
+    )
+
     p_ingest = sub.add_parser("ingest", help="load a GEDCOM into the canonical tables")
     p_ingest.add_argument("--gedcom", type=Path, required=True)
     p_ingest.add_argument(
@@ -1568,6 +1625,8 @@ def _dispatch(args, parser) -> int:
         return probe(args.out, args.dry_run)
     if args.command == "backlog":
         return backlog(args.root, args.probe, args.limit, args.method)
+    if args.command == "browse":
+        return browse_cmd(args.sources, args.host, args.port, args.probe, args.offline)
     if args.command == "ingest":
         return ingest(args.gedcom, args.source_id, args.database)
     if args.command == "person":

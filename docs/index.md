@@ -17,6 +17,7 @@ This documentation has two tracks. The **user track** covers using the `genealog
 |----------|----------------|
 | [Tutorial: from checkout to cited person](tutorials/getting-started.md) | End-to-end walkthrough using the bundled demo data |
 | [How-to: query a person and read its provenance](how-to/user-query-a-person.md) | Read every claim about a person and trace each to its source |
+| [How-to: browse the source catalog](how-to/user-browse-sources.md) | Serve the catalog as a local web UI and see what each source offers |
 | [How-to: ingest a GEDCOM](how-to/user-ingest-gedcom.md) | Load a GEDCOM file into the canonical tables |
 | [How-to: attach an external identifier](how-to/user-attach-identifier.md) | Link a person to a Wikidata, FamilySearch, LOC, or VIAF identifier |
 | [How-to: propose and decide a person match](how-to/user-propose-person-match.md) | Run identity resolution and accept or reject candidates |
