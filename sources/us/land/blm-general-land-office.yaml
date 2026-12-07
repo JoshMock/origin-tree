@@ -2,26 +2,30 @@
 # Land Office, now managed by the Bureau of Land Management.
 #
 # This manifest is the source descriptor. It declares where the data lives and
-# how a claim maps into the canonical tables. The adapter reads this file and
-# does the work; nothing here hardcodes a URL in code.
+# how a claim maps into the canonical tables; no adapter reads it, and that is
+# the honest state of the source.
 #
-# Access choice: the GLO Records website, which provides a searchable interface
-# to the land patents and surveys. The records are US Government work and
-# public domain; the adapter uses the website to locate the patent record and
-# the associated survey plat.
+# Access choice: the GLO Portal is a search interface for people, not a machine
+# endpoint. No API, WSDL, or stable per-record URL is documented, and the
+# per-patent links the old site produced no longer resolve; a person searches
+# the portal, reads the patent, and cites it by accession number, state, and
+# signature date.
 id: blm_general_land_office
 title: BLM General Land Office records
 kind: source
 provider: Bureau of Land Management
 acquisition:
-  method: api
+  method: manual
   urls:
-    # GLO Records search page; the per-patent URL is constructed from the
-    # search results.
+    # GLO Portal search/home page; the probe checks that the page answers.
     # probed 2026-10-27: HTTP 200
     - url: https://glorecords.blm.gov/
       type: landing_page
   auth: none
+  note: >-
+    The portal is a human search interface; no documented API, WSDL, or stable
+    per-record URL is available, so these records are read by a person rather
+    than by an adapter.
   size_estimate: a few KB per record view; no bulk download path documented
   refresh: continuous
 coverage:
@@ -33,8 +37,8 @@ licence:
   url: https://www.archives.gov/open
   note: >-
     US Government work, public domain. The land patents and the GLO Records
-    metadata are public-domain; the adapter records the patent ID so the
-    citation points at the record.
+    metadata are public-domain; a citation records the patent's accession
+    number, state, and signature date rather than a link that can go stale.
 schema:
   entity:
     - {name: patent_id, type: string}
@@ -47,8 +51,8 @@ schema:
     - {name: section, type: string}
     - {name: acres, type: string}
     - {name: document_url, type: string}
-  # Acres are often fractional; the field stays a string so the adapter does
-  # not have to parse it.
+  # Acres are often fractional; the field stays a string so precision is not
+  # lost to a parse.
 joins:
   - target: gedcom
     via: >-
@@ -56,5 +60,6 @@ joins:
       the equivalence and names who asserted it.
 provenance:
   required: true
-  record_pointer: GLO Records patent URL, carried as the assertion's
-    source_record_id so the citation is clickable
+  record_pointer: GLO accession/document number, plus state and signature date,
+    carried as the assertion's source_record_id so the citation names the patent
+    even though no stable per-patent URL exists
