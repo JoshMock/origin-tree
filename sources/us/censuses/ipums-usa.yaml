@@ -1,27 +1,30 @@
 # IPUMS USA - harmonised microdata samples from US censuses and the ACS.
 #
 # This manifest is the source descriptor. It declares where the data lives and
-# how a claim maps into the canonical tables. The adapter reads this file and
-# does the work; nothing here hardcodes a URL in code.
+# how a claim maps into the canonical tables; no adapter reads it, and that is
+# the honest state of the source.
 #
-# Access choice: the IPUMS extract API, which returns a user-built sample of
+# Access choice: the IPUMS extract service, which returns a user-built sample of
 # harmonised person- and household-level variables across every US census from
-# 1850 onward. Registration is required and the licence is not blanket-open,
-# so the adapter must not redistribute the extract; it records the extract ID
-# and re-fetches on demand.
+# 1850 onward. Registration is required and the licence is not blanket-open, so
+# nothing is redistributed here; a person builds the extract and records its ID
+# so the sample can be reproduced without re-fetching.
 id: ipums_usa
 title: IPUMS USA
 kind: source
 provider: University of Minnesota Population Center
 acquisition:
-  method: api
+  method: manual
   urls:
-    # IPUMS developer portal; the authenticated extract API sits behind this
-    # and requires a registered key.
+    # IPUMS developer portal; a person builds the extract here.
     # probed 2026-10-27: HTTP 200
     - url: https://developer.ipums.org/
       type: landing_page
   auth: api_key
+  note: >-
+    The authenticated extract API requires a registered key and its endpoint is
+    not catalogued here, so a person builds the extract in the web interface
+    rather than an adapter reaching it.
   size_estimate: a few MB per extract; full historical samples are larger
   refresh: annual
 coverage:
@@ -49,9 +52,9 @@ schema:
     - {name: birthplace, type: string}
     - {name: relationship_to_head, type: string}
     - {name: occupation, type: string}
-  # IPUMS variable codes (AGE, SEX, RACE, BPL, ...) are the canonical names;
-  # the adapter maps them to the fields above. Fuzzy dates are not present in
-  # IPUMS (age is integer, year is integer), so types stay strict.
+  # IPUMS variable codes (AGE, SEX, RACE, BPL, ...) name the fields above.
+  # Fuzzy dates are not present in IPUMS (age is integer, year is integer), so
+  # types stay strict.
 joins:
   - target: gedcom
     via: >-

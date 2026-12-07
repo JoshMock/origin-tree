@@ -1,27 +1,29 @@
 # BillionGraves - cemetery transcriptions and photos, crowd-sourced.
 #
 # This manifest is the source descriptor. It declares where the data lives and
-# how a claim maps into the canonical tables. The adapter reads this file and
-# does the work; nothing here hardcodes a URL in code.
+# how a claim maps into the canonical tables; no adapter reads it, and that is
+# the honest state of the source.
 #
 # Access choice: the BillionGraves website, which provides a searchable
 # interface to cemetery transcriptions. The transcriptions are volunteer-
 # contributed and the licence terms for redistribution have not been reviewed;
-# the adapter must not cache the transcription content and must record the
-# BillionGraves URL so a reader can revisit the page themselves.
+# a person searches the site, reads the memorial, and cites the BillionGraves
+# URL rather than an adapter caching the content.
 id: billiongraves
 title: BillionGraves
 kind: source
 provider: BillionGraves
 acquisition:
-  method: api
+  method: manual
   urls:
-    # BillionGraves homepage; the per-memorial URL is constructed from the
-    # memorial ID returned by a search.
+    # BillionGraves homepage; a person searches it for a memorial.
     # probed 2026-10-27: HTTP 200 (Range GET fallback; HEAD refused)
     - url: https://billiongraves.com/
       type: landing_page
   auth: account
+  note: >-
+    The site is a human search interface and no machine-readable endpoint is
+    declared for it, so a person reads each memorial rather than an adapter.
   size_estimate: a few KB per memorial view; no bulk download path documented
   refresh: continuous (user-contributed additions)
 coverage:
@@ -47,7 +49,7 @@ schema:
     - {name: memorial_url, type: string}
     - {name: has_photo, type: boolean}
   # Dates are user-contributed and often partial (year only, or "unknown");
-  # the fields stay strings so the adapter does not have to invent a day.
+  # the fields stay strings so precision is not lost to a parse.
 joins:
   - target: gedcom
     via: >-
