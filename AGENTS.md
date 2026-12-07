@@ -35,6 +35,7 @@ you have not understood.
 | A manifest's `id` equals its filename: hyphens in the file, underscores in the id | The CLI addresses a source by id and a reader finds the file by name; when the two disagree, a lookup by id does not find the manifest that carries it |
 | A newly added `needs-check` manifest quotes its licence or states that the provider publishes none | `needs-check` means a person must look before the source is trusted, and a note that only paraphrases gives that person nothing to check against. The rule applies to manifests a branch adds, not the forty already catalogued |
 | A manifest a branch adds that declares `method: scrape` must not quote terms forbidding harvesting | `licence` records what may be done with a source and `method` says how this project reaches it, so the two can contradict each other while every URL still answers. Only manifests a branch adds are held to it, and only the note the manifest carries is read |
+| A manifest that declares `method: api` declares a machine interface — an `api`/`query_endpoint` URL, or a `search:` block that declares a `url` | `method` says how the data is reached and a URL's `type` says what answers; `method: api` beside a source nothing can query wears a true 200 badge for a capability that is false. Checked on every manifest, because a false `api` is a false claim wherever it sits |
 | A manifest declares at most one queryable URL (`api` or `query_endpoint`) | `query_url()` is what an adapter asks for its endpoint, and with two candidates the answer would be decided by list order — how the OHM manifest's second `api` URL slipped past review once already |
 | A declared URL is a bare endpoint, never a template | The probe sends a bare request and a parameterised URL answers 400. On a `landing_page`, `download` or `api` URL that 400 is a wrong URL and demotes; only a URL typed `query_endpoint` is recorded `unchecked` and its source `unknown` — honest, but never a green badge, so the type has to be earned by a live check (bare 400, real query 200), not guessed |
 | Every subcommand in `genealogy --help` appears in README.md or `docs/` | "Docs reflect repo state" is a rule only a script can keep; a command with no page is a feature nobody can find |
@@ -46,6 +47,11 @@ you have not understood.
 
 ## Rules no check can enforce, so hold yourself to them
 
+- **Manifest rules are declared, not hand-coded.** A rule about a manifest belongs on the
+  Pydantic `SourceManifest` in `src/genealogy/manifest.py` — a field carries its type and a
+  cross-field rule is a validator — so a check runs the model instead of re-implementing the
+  rule and a failure reads like a type error. `check_manifests_declare_a_machine_interface`
+  is the worked example; the checks that still loop by hand are the migration backlog in #79.
 - **A provider's terms govern over its observed behaviour.** A manifest's `licence`, `licence.note`,
   `auth` and `acquisition.note` record what the provider **documents**, never what a request happened
   to get away with. An endpoint that answered a keyless query is not evidence that access is granted;

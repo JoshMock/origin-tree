@@ -16,6 +16,10 @@ from __future__ import annotations
 import re
 import subprocess
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pydantic import ValidationError
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 SRC = ROOT / "src" / "genealogy"
@@ -204,6 +208,51 @@ def check_new_manifests_match_declared_method() -> None:
             "declare method: manual and say in the manifest's own comment why the records "
             "are read by a person, or quote the permission that makes scraping lawful"
         )
+
+
+def _pydantic_errors(exc: ValidationError) -> str:
+    """A Pydantic error as one actionable sentence, without its ``Value error,`` wrapper."""
+    parts = []
+    for error in exc.errors():
+        location = ".".join(str(part) for part in error["loc"])
+        message = str(error["msg"]).removeprefix("Value error, ")
+        parts.append(f"{location}: {message}" if location else message)
+    return "; ".join(parts)
+
+
+def check_manifests_declare_a_machine_interface() -> None:
+    """Every manifest declaring ``method: api`` declares something a program can read.
+
+    ``acquisition.method`` says how this project reaches a source, and a URL's ``type`` says
+    what answers. An ``api`` or ``query_endpoint`` entry promises a program structured records,
+    while a ``landing_page`` is a page for a person; a ``search:`` block is the generic
+    engine's queryable endpoint. A manifest declaring ``method: api`` beside none of those
+    contradicts itself: the GLO records host was catalogued that way, the probe saw HTTP 200,
+    the badge was true, and the capability beside it was false.
+
+    The rule is stated on ``SourceManifest`` and checked against every manifest, not only the
+    ones a branch adds: a false ``api`` is a false claim wherever it sits. The fix is to declare
+    the endpoint a program actually queries, or to declare the method a person really uses
+    (``manual``).
+    """
+    import yaml
+    from pydantic import ValidationError
+
+    from genealogy.manifest import SourceManifest
+
+    paths = sorted((ROOT / "sources").rglob("*.yaml"))
+    if not paths:
+        raise Failure("no source manifests found under sources/")
+    for path in paths:
+        rel = path.relative_to(ROOT)
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError as exc:
+            raise Failure(f"{rel}: not valid YAML - {exc}") from exc
+        try:
+            SourceManifest.model_validate(data)
+        except ValidationError as exc:
+            raise Failure(f"{rel}: {_pydantic_errors(exc)}") from exc
 
 
 #: A manifest path a module or docstring names, e.g. ``sources/wikidata.yaml``. The

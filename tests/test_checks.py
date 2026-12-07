@@ -248,6 +248,159 @@ licence:
     checks.check_new_manifests_match_declared_method()
 
 
+def test_an_api_manifest_with_only_a_landing_page_fails(fake_sources) -> None:
+    """The case the rule exists for: method api beside a page written for a person."""
+    fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: api
+  urls:
+    - url: https://example.test/
+      type: landing_page
+""",
+        )
+    )
+    with pytest.raises(checks.Failure) as excinfo:
+        checks.check_manifests_declare_a_machine_interface()
+    assert "declares no machine interface" in str(excinfo.value)
+
+
+def test_an_api_manifest_with_no_urls_fails(fake_sources) -> None:
+    """An api method with nothing declared to query contradicts itself."""
+    fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: api
+  urls: []
+  note: the records are not reachable at a URL
+""",
+        )
+    )
+    with pytest.raises(checks.Failure) as excinfo:
+        checks.check_manifests_declare_a_machine_interface()
+    assert "declares are: none" in str(excinfo.value)
+
+
+def test_an_api_manifest_with_an_api_url_passes(fake_sources) -> None:
+    fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: api
+  urls:
+    - url: https://example.test/api
+      type: api
+""",
+        )
+    )
+    checks.check_manifests_declare_a_machine_interface()
+
+
+def test_an_api_manifest_with_a_query_endpoint_passes(fake_sources) -> None:
+    fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: api
+  urls:
+    - url: https://example.test/search
+      type: query_endpoint
+    - url: https://example.test/
+      type: landing_page
+""",
+        )
+    )
+    checks.check_manifests_declare_a_machine_interface()
+
+
+def test_an_api_manifest_served_by_the_search_engine_passes(fake_sources) -> None:
+    """A search: block is the generic engine's queryable endpoint; the landing page is a person's."""
+    fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: api
+  urls:
+    - url: https://example.test/
+      type: landing_page
+search:
+  url: https://example.test/search
+""",
+        )
+    )
+    checks.check_manifests_declare_a_machine_interface()
+
+
+def test_a_manual_manifest_with_only_a_landing_page_passes(fake_sources) -> None:
+    """A person reads the page; that is what manual means, and the rule does not apply."""
+    fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: manual
+  urls:
+    - url: https://example.test/
+      type: landing_page
+""",
+        )
+    )
+    checks.check_manifests_declare_a_machine_interface()
+
+
+def test_a_settled_manifest_is_also_checked(fake_sources) -> None:
+    """The rule holds every manifest, not only the ones a branch adds.
+
+    The review of the new-manifest version asked for this: a false ``api`` is a false claim
+    wherever it sits, and exempting the settled catalog is how the mislabel persisted.
+    """
+    fake_sources(
+        (
+            "sources/us/land/old.yaml",
+            """id: old
+acquisition:
+  method: api
+  urls:
+    - url: https://example.test/
+      type: landing_page
+""",
+        )
+    )
+    with pytest.raises(checks.Failure):
+        checks.check_manifests_declare_a_machine_interface()
+
+
+def test_a_bad_url_type_is_reported_with_its_location(fake_sources) -> None:
+    """A model shape error names the field it came from, so the failure is actionable."""
+    fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: api
+  urls:
+    - url: https://example.test/api
+      type: api2
+""",
+        )
+    )
+    with pytest.raises(checks.Failure) as excinfo:
+        checks.check_manifests_declare_a_machine_interface()
+    assert "acquisition.urls.0.type" in str(excinfo.value)
+
+
+def test_this_repo_passes_the_machine_interface_gate_it_ships() -> None:
+    """Integration, unpatched: every real manifest declares what its method claims."""
+    checks.check_manifests_declare_a_machine_interface()
+
+
 def test_an_unanswerable_git_diff_fails_open(monkeypatch) -> None:
     """A checkout without origin/main cannot tell new from settled, so the rule does not fire."""
 

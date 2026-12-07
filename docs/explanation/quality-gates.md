@@ -84,6 +84,22 @@ ban stated on a page the manifest merely links to is invisible to it, and it hol
 manifests a branch adds: the settled catalog contains entries the rule would rewrite, and
 rewriting those is a separate, reviewed change.
 
+## A declared method with nothing that can read it
+
+`acquisition.method` says how this project reaches a source, and a URL's `type` says what
+answers. An `api` or `query_endpoint` entry promises a program structured records, while a
+`landing_page` is a page for a person; a `search:` block is the generic engine's queryable
+endpoint. A manifest can declare `method: api` beside none of those and contradict itself:
+the GLO records host was catalogued that way, the probe saw HTTP 200, the badge was true,
+and the capability beside it was false.
+
+`check_manifests_declare_a_machine_interface` (`scripts/checks/`) runs every manifest
+through the Pydantic `SourceManifest`, whose validator refuses `method: api` without a
+machine interface and names the types that were declared. The fix is to declare the endpoint
+a program actually queries, or to declare the method a person really uses (`manual`). It
+holds every manifest, not only the ones a branch adds: a false `api` is a false claim
+wherever it sits.
+
 ## The review protocol
 
 The git hooks enforce the review protocol. `.githooks/pre-commit` runs the fast

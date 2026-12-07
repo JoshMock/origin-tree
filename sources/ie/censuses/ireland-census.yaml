@@ -2,22 +2,21 @@
 # of Ireland, freely searchable online.
 #
 # This manifest is the source descriptor. It declares where the data lives and
-# how a claim maps into the canonical tables. The adapter reads this file and
-# does the work; nothing here hardcodes a URL in code.
+# how a claim maps into the canonical tables; no adapter reads it, and that is
+# the honest state of the source.
 #
 # Access choice: the National Archives of Ireland census search interface,
 # which returns HTML for household returns. The site describes itself as
-# "free to use" but has not published a formal licence; the adapter records
-# the census page URL so a reader can revisit the entry themselves.
+# "free to use" but has not published a formal licence; a person searches the
+# site, reads the return, and records the census page URL themselves.
 id: ireland_census
 title: Ireland Census 1901 & 1911
 kind: source
 provider: National Archives of Ireland
 acquisition:
-  method: api
+  method: manual
   urls:
-    # Census search interface; the per-household URL is constructed from the
-    # DED and townland returned by a search.
+    # Census search interface; a person searches it for a household return.
     # probed 2026-10-27: no response. The connection times out after 20 s from
     # this machine, on both http:// and https://. The site is real, so this is
     # a reachability problem rather than a wrong URL - but the probe cannot
@@ -27,6 +26,10 @@ acquisition:
     - url: http://www.census.nationalarchives.ie/search/
       type: landing_page
   auth: none
+  note: >-
+    The site is a human search interface and no machine-readable endpoint is
+    declared for it, so a person reads each household return rather than an
+    adapter.
   size_estimate: a few KB per household return; no bulk download path
   refresh: one-off (historical records, 1901 and 1911)
 coverage:
@@ -60,7 +63,7 @@ schema:
     - {name: irish_language, type: string}
     - {name: record_url, type: string}
   # Ages are often given as exact numbers but occasionally "over 80"; the
-  # field stays a string so the adapter does not have to invent precision.
+  # field stays a string so precision is not lost to a parse.
 joins:
   - target: gedcom
     via: >-

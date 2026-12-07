@@ -68,7 +68,7 @@ calls `insert()` to write the rows.
 The adapter must not hardcode a URL. The quality gate `check_no_hardcoded_endpoints`
 (`scripts/checks/`) refuses any line in `src/genealogy/*.py` that contains
 `http://` or `https://` outside a comment. Read the URL from the manifest via
-`query_url()` (`src/genealogy/manifest.py:121-142`).
+`query_url()` (`src/genealogy/manifest.py:192-213`).
 
 The adapter must not print. Library modules return values; only `cli.py` prints.
 `check_print_discipline` (`scripts/checks/`) enforces this.

@@ -31,6 +31,7 @@ The fast checks run in seconds. They cover:
 - README matches CLI (`check_readme_matches_cli`)
 - Docs site (`check_docs_site`)
 - Manifests declare licence (`check_manifests_declare_licence`)
+- Manifests declare a machine interface (`check_manifests_declare_a_machine_interface`)
 - Recipes propose candidates (`check_recipes_propose_candidates`)
 - No hardcoded endpoints (`check_no_hardcoded_endpoints`)
 - Parameterized SQL (`check_parameterized_sql`)

@@ -2,26 +2,29 @@
 # soldiers and sailors, maintained by the National Park Service.
 #
 # This manifest is the source descriptor. It declares where the data lives and
-# how a claim maps into the canonical tables. The adapter reads this file and
-# does the work; nothing here hardcodes a URL in code.
+# how a claim maps into the canonical tables; no adapter reads it, and that is
+# the honest state of the source.
 #
 # Access choice: the NPS Civil War database website, which provides a
 # searchable interface to the soldier and sailor records. The licence has not
-# been reviewed against this repo's redistribution model; the adapter must not
-# cache the record content and must record the NPS URL so a reader can revisit
-# the page themselves.
+# been reviewed against this repo's redistribution model; a person searches the
+# site, reads the record, and cites the NPS URL rather than an adapter caching
+# the content.
 id: civil_war_soldiers_sailors
 title: Civil War Soldiers and Sailors System
 kind: source
 provider: National Park Service
 acquisition:
-  method: api
+  method: manual
   urls:
-    # NPS Civil War database page; the search interface sits behind this.
+    # NPS Civil War database page; a person searches it for a record.
     # probed 2026-10-27: HTTP 200
     - url: https://www.nps.gov/civilwar/soldiers-and-sailors-database.htm
       type: landing_page
   auth: none
+  note: >-
+    The site is a human search interface and no machine-readable endpoint is
+    declared for it, so a person reads each record rather than an adapter.
   size_estimate: a few KB per record view; no bulk download path documented
   refresh: continuous
 coverage:
@@ -44,8 +47,8 @@ schema:
     - {name: regiment, type: string}
     - {name: state, type: string}
     - {name: branch, type: string}
-  # Ranks and regiments are free-text; the fields stay strings so the adapter
-  # does not have to normalise them.
+  # Ranks and regiments are free-text; the fields stay strings so no
+  # normalisation is baked in.
 joins:
   - target: gedcom
     via: >-

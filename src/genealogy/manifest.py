@@ -48,16 +48,87 @@ says what its words mean.
 
 from __future__ import annotations
 
+from typing import Literal, get_args
 from urllib.parse import urlsplit
 
-#: The closed set of URL kinds. See the module docstring for what each one promises.
-URL_TYPES = ("api", "query_endpoint", "download", "landing_page")
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+#: The closed set of URL kinds, declared once as a ``Literal`` so the runtime accessor below
+#: and the Pydantic manifest model cannot disagree about what a type is. See the module
+#: docstring for what each one promises.
+UrlType = Literal["api", "query_endpoint", "download", "landing_page"]
+URL_TYPES = get_args(UrlType)
 
 #: The kinds a program can query. At most one may appear in a manifest.
 QUERY_TYPES = ("api", "query_endpoint")
 
 #: The keys every URL entry declares.
 URL_KEYS = ("url", "type")
+
+
+class UrlEntry(BaseModel):
+    """One ``acquisition.urls`` entry: a URL and the kind of thing that answers it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    url: str
+    type: UrlType
+
+    @field_validator("url")
+    @classmethod
+    def _http_only(cls, value: str) -> str:
+        if urlsplit(value).scheme not in ("http", "https"):
+            raise ValueError(f"no http(s) url: {value!r}")
+        return value
+
+
+class SearchBlock(BaseModel):
+    """The ``search:`` block the generic engine reads; only the endpoint matters here."""
+
+    model_config = ConfigDict(extra="allow")
+
+    url: str | None = None
+
+
+class Acquisition(BaseModel):
+    """How the project reaches a source: the method and the URLs the probe checks."""
+
+    model_config = ConfigDict(extra="allow")
+
+    method: str | None = None
+    urls: list[UrlEntry] = Field(default_factory=list)
+
+
+class SourceManifest(BaseModel):
+    """A source manifest as a model, so a rule about it is declared instead of hand-coded.
+
+    A field carries its type and a cross-field rule is a validator, so a quality gate runs the
+    model and reports its errors rather than re-implementing the rule. ``urls_of`` and
+    ``query_url`` stay the runtime primitives an adapter calls; they raise ``ValueError`` where
+    this raises ``ValidationError``. Only the fields a declared rule reads are modelled -
+    ``extra="allow"`` lets the rest through, because the other gates own them for now.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    acquisition: Acquisition
+    search: SearchBlock | None = None
+
+    @model_validator(mode="after")
+    def _api_declares_a_machine_interface(self) -> SourceManifest:
+        if self.acquisition.method != "api":
+            return self
+        if any(entry.type in QUERY_TYPES for entry in self.acquisition.urls):
+            return self
+        if self.search and self.search.url:
+            return self
+        declared = ", ".join(sorted({entry.type for entry in self.acquisition.urls})) or "none"
+        raise ValueError(
+            "acquisition.method is api but the manifest declares no machine interface "
+            f"(the urls it declares are: {declared}). An api source promises a program "
+            "structured records; declare a queryable url with type api or query_endpoint, "
+            "or declare the method a person really uses (manual)"
+        )
 
 
 def urls_of(manifest: dict) -> list[dict]:
