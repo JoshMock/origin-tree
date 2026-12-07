@@ -28,8 +28,6 @@ TESTS = ROOT / "tests"
 #: Modules that legitimately need no test file of their own.
 NO_TEST_ALLOWED = {"__init__", "__main__", "cli"}
 
-LICENCE_STATUSES = {"open", "restricted", "needs-check"}
-
 #: Only these modules may write to stdout. Library code returns values; it does not
 #: print, so that a caller (the CLI, a report renderer, a test) decides the format.
 PRINT_ALLOWED = {"cli.py"}
@@ -91,85 +89,44 @@ def check_manifest_ids_match_filenames() -> None:
     """A manifest's ``id`` is its filename: hyphens in the file, underscores in the id.
 
     The CLI addresses a source by id and a reader finds the file by name; when the two
-    disagree, searching for the id does not find the manifest that carries it.
+    disagree, searching for the id does not find the manifest that carries it. The rule is on
+    ``ManifestIdentity``, which takes the filename through the validation context.
     """
-    import yaml
+    from pydantic import ValidationError
+
+    from genealogy.manifest import ManifestIdentity
 
     for path in sorted((ROOT / "sources").rglob("*.yaml")):
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        expected = path.stem.replace("-", "_")
-        actual = str(data.get("id") or "")
-        if actual != expected:
-            raise Failure(
-                f"{path.relative_to(ROOT)}: id is {actual!r} but the filename implies "
-                f"{expected!r}. The id must match the filename with hyphens replaced by "
-                "underscores so a lookup by id finds the manifest"
-            )
-
-
-#: Ways a note can say the provider publishes no licence, as opposed to paraphrasing one.
-_NO_LICENCE = re.compile(
-    r"\b(?:no (?:explicit )?licen[cs]e|not (?:stated|published)|none (?:stated|published)"
-    r"|unpublished|unstated|absent|missing)\b",
-    re.I,
-)
+        rel = path.relative_to(ROOT)
+        data = _load_manifest(path)
+        try:
+            ManifestIdentity.model_validate(data, context={"filename": path.stem})
+        except ValidationError as exc:
+            raise Failure(f"{rel}: {_pydantic_errors(exc)}") from exc
 
 
 def check_new_licences_cite_evidence() -> None:
     """A newly added ``needs-check`` manifest quotes its licence or says there is none.
 
     ``needs-check`` means a person must look before the source is trusted; a note that only
-    paraphrases gives that person nothing to check against. The rule applies to manifests this
-    branch *adds*, not the forty already catalogued: rewriting settled entries is a separate,
-    reviewed change. A quoted excerpt starts with a quotation mark.
+    paraphrases gives that person nothing to check against. The rule is on ``NewLicence`` and
+    applies to manifests this branch *adds*, not the ones already catalogued: rewriting
+    settled entries is a separate, reviewed change.
     """
-    import yaml
+    from pydantic import ValidationError
+
+    from genealogy.manifest import NewLicence
 
     for path in _manifests_added_since_main():
         rel = path.relative_to(ROOT)
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        licence = data.get("licence") or {}
-        if licence.get("status") != "needs-check":
+        data = _load_manifest(path)
+        licence = data.get("licence") if isinstance(data, dict) else None
+        if not isinstance(licence, dict) or licence.get("status") != "needs-check":
             continue
-        note = " ".join(str(licence.get("note") or "").split())
-        if note.startswith(('"', "'", "\u201c")) or _NO_LICENCE.search(note):
-            continue
-        raise Failure(
-            f"{rel}: licence.status is needs-check but licence.note neither quotes the "
-            "licence nor says it is absent. Quote a short excerpt of the terms you fetched, "
-            "or state in words that the provider publishes none"
-        )
-
-
-#: Words for machine harvesting. Paired with a prohibition below, because either half
-#: alone says nothing: "no" opens half the clauses of a terms-of-use page, and "scraping"
-#: appears in the clauses that allow it as readily as in the ones that ban it.
-_HARVESTING = r"(?:scrap\w*|crawl\w*|harvest\w*|mass[- ]download\w*)"
-
-#: A prohibition on harvesting, in the orders English puts it: "No unauthorized mass
-#: downloading or scraping into any format", and "mass downloading ... is not permitted".
-#: Only verbs that assert a prohibition are listed, never bare "not", because a note may
-#: say "could not be crawled" about a probe rather than about the terms. "unauthorized" is
-#: deliberately absent too: it opens a sentence that refuses harvesting and one that grants
-#: it with a key, while "No unauthorized ..." is caught by the "no" in front of it.
-_PROHIBITS_HARVESTING = re.compile(
-    rf"\b(?:no|never|without|must not|may not|cannot|shall not"
-    rf"|do(?:es|did)? not|prohibit\w*|forbid\w*|forbidden|ban\w*)"
-    rf"\s+(?:\w+\s+){{0,3}}{_HARVESTING}\b"
-    rf"|\b{_HARVESTING}\b(?:\s+\w+){{0,4}}\s+(?:is|are|may be|was|were|must be)\s+"
-    rf"(?:not\s+(?:permitted|allowed)|prohibited|forbidden|banned|restricted)",
-    re.I,
-)
-
-#: The same words read the other way: "the terms do not prohibit crawling" grants what the
-#: pattern above refuses, and the two share every word they match on. Removed before that
-#: pattern runs so permission is never reported as a prohibition.
-_PERMITS_HARVESTING = re.compile(
-    r"\b(?:do|does|did)\s+not\s+(?:prohibit|forbid|ban)\w*"
-    r"|\b(?:do|does|did) n't\s+(?:prohibit|forbid|ban)\w*"
-    r"|\bnot\s+(?:prohibited|forbidden|banned)\b",
-    re.I,
-)
+        try:
+            NewLicence.model_validate(licence)
+        except ValidationError as exc:
+            raise Failure(f"{rel}: {_pydantic_errors(exc)}") from exc
 
 
 def check_new_manifests_match_declared_method() -> None:
@@ -188,26 +145,28 @@ def check_new_manifests_match_declared_method() -> None:
     What it cannot see: a ban stated on a page the manifest only links to. It reads the note
     the manifest itself carries, which is the copy a reviewer is shown.
     """
-    import yaml
+    from pydantic import ValidationError
+
+    from genealogy.manifest import NewSourceManifest
 
     for path in _manifests_added_since_main():
         rel = path.relative_to(ROOT)
+        data = _load_manifest(path)
         try:
-            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        except yaml.YAMLError as exc:
-            raise Failure(f"{rel}: not valid YAML - {exc}") from exc
-        acquisition = data.get("acquisition") or {}
-        if str(acquisition.get("method") or "") != "scrape":
-            continue
-        note = " ".join(str((data.get("licence") or {}).get("note") or "").split())
-        if not _PROHIBITS_HARVESTING.search(_PERMITS_HARVESTING.sub("", note)):
-            continue
-        raise Failure(
-            f"{rel}: acquisition.method is scrape but licence.note quotes terms that "
-            "forbid harvesting. The terms govern over what a request gets away with: "
-            "declare method: manual and say in the manifest's own comment why the records "
-            "are read by a person, or quote the permission that makes scraping lawful"
-        )
+            NewSourceManifest.model_validate(data)
+        except ValidationError as exc:
+            raise Failure(f"{rel}: {_pydantic_errors(exc)}") from exc
+
+
+def _load_manifest(path: Path) -> object:
+    """Read one manifest, turning a YAML error into a gate failure that names the file."""
+    import yaml
+
+    rel = path.relative_to(ROOT)
+    try:
+        return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        raise Failure(f"{rel}: not valid YAML - {exc}") from exc
 
 
 def _pydantic_errors(exc: ValidationError) -> str:
@@ -235,7 +194,6 @@ def check_manifests_declare_a_machine_interface() -> None:
     the endpoint a program actually queries, or to declare the method a person really uses
     (``manual``).
     """
-    import yaml
     from pydantic import ValidationError
 
     from genealogy.manifest import SourceManifest
@@ -245,10 +203,7 @@ def check_manifests_declare_a_machine_interface() -> None:
         raise Failure("no source manifests found under sources/")
     for path in paths:
         rel = path.relative_to(ROOT)
-        try:
-            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        except yaml.YAMLError as exc:
-            raise Failure(f"{rel}: not valid YAML - {exc}") from exc
+        data = _load_manifest(path)
         try:
             SourceManifest.model_validate(data)
         except ValidationError as exc:

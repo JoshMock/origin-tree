@@ -117,7 +117,9 @@ is that someone can ask who reviewed this and why.
 
 ## What each quality gate asserts
 
-The quality gates are in `scripts/checks/`. Each check names the fix when it fails.
+The quality gates are in `scripts/checks/`. Each check names the fix when it fails. A rule
+about a manifest is declared on the Pydantic models in `src/genealogy/manifest.py`; the gate
+runs the model that carries its rule and reports the model's error.
 
 | Check | What it asserts |
 |---|---|

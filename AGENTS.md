@@ -48,10 +48,10 @@ you have not understood.
 ## Rules no check can enforce, so hold yourself to them
 
 - **Manifest rules are declared, not hand-coded.** A rule about a manifest belongs on the
-  Pydantic `SourceManifest` in `src/genealogy/manifest.py` — a field carries its type and a
-  cross-field rule is a validator — so a check runs the model instead of re-implementing the
-  rule and a failure reads like a type error. `check_manifests_declare_a_machine_interface`
-  is the worked example; the checks that still loop by hand are the migration backlog in #79.
+  Pydantic model in `src/genealogy/manifest.py` — a field carries its type and a cross-field rule
+  is a validator — so a check runs the model instead of re-implementing the rule and a failure
+  reads like a type error. `check_manifests_declare_a_machine_interface` is the worked example;
+  every manifest rule now runs a model, and a gate keeps only its scope and its message.
 - **A provider's terms govern over its observed behaviour.** A manifest's `licence`, `licence.note`,
   `auth` and `acquisition.note` record what the provider **documents**, never what a request happened
   to get away with. An endpoint that answered a keyless query is not evidence that access is granted;

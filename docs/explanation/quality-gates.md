@@ -81,8 +81,8 @@ the method beside it recorded work the terms forbid.
 scraping", "mass downloading ... is not permitted"), while reading "the terms do not
 prohibit crawling" as the grant it is. It reads only the note the manifest carries, so a
 ban stated on a page the manifest merely links to is invisible to it, and it holds only
-manifests a branch adds: the settled catalog contains entries the rule would rewrite, and
-rewriting those is a separate, reviewed change.
+manifests a branch adds: a check written after the catalog was built does not retroactively
+re-judge a settled entry, and correcting one is a separate, reviewed change.
 
 ## A declared method with nothing that can read it
 
@@ -99,6 +99,12 @@ machine interface and names the types that were declared. The fix is to declare 
 a program actually queries, or to declare the method a person really uses (`manual`). It
 holds every manifest, not only the ones a branch adds: a false `api` is a false claim
 wherever it sits.
+
+Every other rule a manifest must satisfy is declared on the model that reads its fields:
+`WellFormedManifest`, `SearchBlock`, `Licence`, `ManifestIdentity`, `MentionRule`, and the
+`NewSourceManifest`/`NewLicence` pair for the two rules that hold only manifests a branch
+adds. A gate runs its model instead of hand-coding the rule, so there is one statement of the
+rule and a failure reads like a type error.
 
 ## The review protocol
 
