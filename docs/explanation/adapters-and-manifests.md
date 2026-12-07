@@ -20,7 +20,7 @@ Every manifest under `sources/` is a mapping that declares at minimum:
   `api` (answers a program with structured records), `query_endpoint` (answers only
   when asked a question), `download` (serves files for bulk retrieval), or
   `landing_page` (a page written for a person). The set is closed
-  (`src/genealogy/manifest.py:54`); a free-text field would collect "search page",
+  (`src/genealogy/manifest.py:59`); a free-text field would collect "search page",
   "API", and "endpoint" for the same thing, and a consumer cannot branch on prose.
 - `licence.status` — one of `open`, `restricted`, `needs-check`. The catalog records
   why a source is unusable rather than pretending it does not exist.
@@ -32,7 +32,7 @@ not a stated fact (`scripts/checks/`).
 A manifest declares at most one queryable URL (`api` or `query_endpoint`). With two,
 `query_url()` would return whichever comes first in the list, and that is how the
 OHM manifest's second `api` URL slipped past review once already
-(`src/genealogy/manifest.py:105-118`).
+(`src/genealogy/manifest.py:176-189`).
 
 ## The generic search engine
 

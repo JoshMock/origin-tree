@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from . import (
     check_manifest_ids_match_filenames,
     check_manifest_references_exist,
+    check_manifests_declare_a_machine_interface,
     check_new_licences_cite_evidence,
-    check_new_manifests_declare_a_machine_interface,
     check_new_manifests_match_declared_method,
 )
 from .demo import check_ingest_is_idempotent_and_reports_reproduce, check_report_render_budget
@@ -123,10 +123,10 @@ CHECKS: tuple[QualityGate, ...] = (
         check_new_manifests_match_declared_method,
     ),
     QualityGate(
-        "new-manifests-declare-machine-interface",
-        "new manifests declare a machine interface",
-        "a new manifest declaring method: api must declare a queryable URL",
-        check_new_manifests_declare_a_machine_interface,
+        "manifests-declare-machine-interface",
+        "manifests declare a machine interface",
+        "a manifest declaring method: api must declare a queryable URL",
+        check_manifests_declare_a_machine_interface,
     ),
     QualityGate(
         "manifest-ids-match-filenames",

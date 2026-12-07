@@ -16,6 +16,10 @@ from __future__ import annotations
 import re
 import subprocess
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pydantic import ValidationError
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 SRC = ROOT / "src" / "genealogy"
@@ -206,47 +210,49 @@ def check_new_manifests_match_declared_method() -> None:
         )
 
 
-def check_new_manifests_declare_a_machine_interface() -> None:
-    """A manifest the branch adds that declares ``method: api`` declares a queryable URL.
+def _pydantic_errors(exc: ValidationError) -> str:
+    """A Pydantic error as one actionable sentence, without its ``Value error,`` wrapper."""
+    parts = []
+    for error in exc.errors():
+        location = ".".join(str(part) for part in error["loc"])
+        message = str(error["msg"]).removeprefix("Value error, ")
+        parts.append(f"{location}: {message}" if location else message)
+    return "; ".join(parts)
+
+
+def check_manifests_declare_a_machine_interface() -> None:
+    """Every manifest declaring ``method: api`` declares something a program can read.
 
     ``acquisition.method`` says how this project reaches a source, and a URL's ``type`` says
-    what answers. An ``api`` or ``query_endpoint`` entry promises a program structured
-    records, while a ``landing_page`` is a page for a person. A manifest declaring
-    ``method: api`` beside only a landing page contradicts itself: the GLO records host was
-    catalogued that way, the probe saw HTTP 200, the badge was true, and the capability
-    beside it was false.
+    what answers. An ``api`` or ``query_endpoint`` entry promises a program structured records,
+    while a ``landing_page`` is a page for a person; a ``search:`` block is the generic
+    engine's queryable endpoint. A manifest declaring ``method: api`` beside none of those
+    contradicts itself: the GLO records host was catalogued that way, the probe saw HTTP 200,
+    the badge was true, and the capability beside it was false.
 
-    Only manifests the branch adds are held to the rule. A handful of settled entries carry
-    the same mislabel, and correcting one means verifying that provider's real interface,
-    which is a separate, reviewed change. The fix for a new manifest is to declare the
-    endpoint a program actually queries, or to declare the method a person really uses.
+    The rule is stated on ``SourceManifest`` and checked against every manifest, not only the
+    ones a branch adds: a false ``api`` is a false claim wherever it sits. The fix is to declare
+    the endpoint a program actually queries, or to declare the method a person really uses
+    (``manual``).
     """
     import yaml
+    from pydantic import ValidationError
 
-    from genealogy.manifest import QUERY_TYPES, urls_of
+    from genealogy.manifest import SourceManifest
 
-    for path in _manifests_added_since_main():
+    paths = sorted((ROOT / "sources").rglob("*.yaml"))
+    if not paths:
+        raise Failure("no source manifests found under sources/")
+    for path in paths:
         rel = path.relative_to(ROOT)
         try:
             data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         except yaml.YAMLError as exc:
             raise Failure(f"{rel}: not valid YAML - {exc}") from exc
-        acquisition = data.get("acquisition") or {}
-        if str(acquisition.get("method") or "") != "api":
-            continue
         try:
-            entries = urls_of(data)
-        except ValueError as exc:
-            raise Failure(f"{rel}: {exc}") from exc
-        if any(entry["type"] in QUERY_TYPES for entry in entries):
-            continue
-        declared = ", ".join(sorted({entry["type"] for entry in entries})) or "none"
-        raise Failure(
-            f"{rel}: acquisition.method is api but the manifest declares no queryable URL "
-            f"(it declares: {declared}). An api source promises a program structured "
-            "records; a landing_page promises a person a page. Declare the endpoint with "
-            "type api or query_endpoint, or declare the method a person really uses (manual)."
-        )
+            SourceManifest.model_validate(data)
+        except ValidationError as exc:
+            raise Failure(f"{rel}: {_pydantic_errors(exc)}") from exc
 
 
 #: A manifest path a module or docstring names, e.g. ``sources/wikidata.yaml``. The

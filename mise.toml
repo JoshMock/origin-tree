@@ -197,9 +197,9 @@ run = "uv run python -m scripts.checks new-licences-cite-evidence"
 description = "A new manifest declaring method: scrape must not quote terms forbidding harvesting"
 run = "uv run python -m scripts.checks new-methods-honour-their-terms"
 
-[tasks."check:new-manifests-declare-machine-interface"]
-description = "A new manifest declaring method: api must declare a queryable URL"
-run = "uv run python -m scripts.checks new-manifests-declare-machine-interface"
+[tasks."check:manifests-declare-machine-interface"]
+description = "A manifest declaring method: api must declare a queryable URL"
+run = "uv run python -m scripts.checks manifests-declare-machine-interface"
 
 [tasks."check:manifest-ids-match-filenames"]
 description = "A manifest's id matches its filename (hyphens replaced by underscores)"

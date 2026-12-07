@@ -88,16 +88,17 @@ rewriting those is a separate, reviewed change.
 
 `acquisition.method` says how this project reaches a source, and a URL's `type` says what
 answers. An `api` or `query_endpoint` entry promises a program structured records, while a
-`landing_page` is a page for a person. A manifest can declare `method: api` beside only a
-landing page and contradict itself: the GLO records host was catalogued that way, the probe
-saw HTTP 200, the badge was true, and the capability beside it was false.
+`landing_page` is a page for a person; a `search:` block is the generic engine's queryable
+endpoint. A manifest can declare `method: api` beside none of those and contradict itself:
+the GLO records host was catalogued that way, the probe saw HTTP 200, the badge was true,
+and the capability beside it was false.
 
-`check_new_manifests_declare_a_machine_interface` (`scripts/checks/`) refuses a manifest
-a branch adds that declares `method: api` without an `api` or `query_endpoint` URL, naming
-the types it did declare. The fix is to declare the endpoint a program actually queries,
-or to declare the method a person really uses (`manual`). It holds only manifests a branch
-adds: a handful of settled entries carry the same mislabel, and correcting one means
-verifying that provider's real interface, which is a separate, reviewed change.
+`check_manifests_declare_a_machine_interface` (`scripts/checks/`) runs every manifest
+through the Pydantic `SourceManifest`, whose validator refuses `method: api` without a
+machine interface and names the types that were declared. The fix is to declare the endpoint
+a program actually queries, or to declare the method a person really uses (`manual`). It
+holds every manifest, not only the ones a branch adds: a false `api` is a false claim
+wherever it sits.
 
 ## The review protocol
 
