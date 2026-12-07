@@ -248,6 +248,119 @@ licence:
     checks.check_new_manifests_match_declared_method()
 
 
+def test_a_new_api_manifest_with_only_a_landing_page_fails(fake_sources, monkeypatch) -> None:
+    """The case the rule exists for: method api beside a page written for a person."""
+    paths = fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: api
+  urls:
+    - url: https://example.test/
+      type: landing_page
+""",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: paths)
+    with pytest.raises(checks.Failure) as excinfo:
+        checks.check_new_manifests_declare_a_machine_interface()
+    assert "declares no queryable URL" in str(excinfo.value)
+
+
+def test_a_new_api_manifest_with_no_urls_fails(fake_sources, monkeypatch) -> None:
+    """An api method with nothing declared to query contradicts itself."""
+    paths = fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: api
+  urls: []
+  note: the records are not reachable at a URL
+""",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: paths)
+    with pytest.raises(checks.Failure) as excinfo:
+        checks.check_new_manifests_declare_a_machine_interface()
+    assert "declares: none" in str(excinfo.value)
+
+
+def test_a_new_api_manifest_with_an_api_url_passes(fake_sources, monkeypatch) -> None:
+    paths = fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: api
+  urls:
+    - url: https://example.test/api
+      type: api
+""",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: paths)
+    checks.check_new_manifests_declare_a_machine_interface()
+
+
+def test_a_new_api_manifest_with_a_query_endpoint_passes(fake_sources, monkeypatch) -> None:
+    paths = fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: api
+  urls:
+    - url: https://example.test/search
+      type: query_endpoint
+    - url: https://example.test/
+      type: landing_page
+""",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: paths)
+    checks.check_new_manifests_declare_a_machine_interface()
+
+
+def test_a_new_manual_manifest_with_only_a_landing_page_passes(fake_sources, monkeypatch) -> None:
+    """A person reads the page; that is what manual means, and the rule does not apply."""
+    paths = fake_sources(
+        (
+            "sources/us/land/new.yaml",
+            """id: new
+acquisition:
+  method: manual
+  urls:
+    - url: https://example.test/
+      type: landing_page
+""",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: paths)
+    checks.check_new_manifests_declare_a_machine_interface()
+
+
+def test_an_existing_api_manifest_is_not_held_to_the_machine_interface_rule(
+    fake_sources, monkeypatch
+) -> None:
+    """Only manifests this branch adds are checked; the settled catalog is not rewritten."""
+    fake_sources(
+        (
+            "sources/us/land/old.yaml",
+            """id: old
+acquisition:
+  method: api
+  urls:
+    - url: https://example.test/
+      type: landing_page
+""",
+        )
+    )
+    monkeypatch.setattr(checks, "_manifests_added_since_main", lambda: [])
+    checks.check_new_manifests_declare_a_machine_interface()
+
+
 def test_an_unanswerable_git_diff_fails_open(monkeypatch) -> None:
     """A checkout without origin/main cannot tell new from settled, so the rule does not fire."""
 

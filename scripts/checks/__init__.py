@@ -206,6 +206,49 @@ def check_new_manifests_match_declared_method() -> None:
         )
 
 
+def check_new_manifests_declare_a_machine_interface() -> None:
+    """A manifest the branch adds that declares ``method: api`` declares a queryable URL.
+
+    ``acquisition.method`` says how this project reaches a source, and a URL's ``type`` says
+    what answers. An ``api`` or ``query_endpoint`` entry promises a program structured
+    records, while a ``landing_page`` is a page for a person. A manifest declaring
+    ``method: api`` beside only a landing page contradicts itself: the GLO records host was
+    catalogued that way, the probe saw HTTP 200, the badge was true, and the capability
+    beside it was false.
+
+    Only manifests the branch adds are held to the rule. A handful of settled entries carry
+    the same mislabel, and correcting one means verifying that provider's real interface,
+    which is a separate, reviewed change. The fix for a new manifest is to declare the
+    endpoint a program actually queries, or to declare the method a person really uses.
+    """
+    import yaml
+
+    from genealogy.manifest import QUERY_TYPES, urls_of
+
+    for path in _manifests_added_since_main():
+        rel = path.relative_to(ROOT)
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError as exc:
+            raise Failure(f"{rel}: not valid YAML - {exc}") from exc
+        acquisition = data.get("acquisition") or {}
+        if str(acquisition.get("method") or "") != "api":
+            continue
+        try:
+            entries = urls_of(data)
+        except ValueError as exc:
+            raise Failure(f"{rel}: {exc}") from exc
+        if any(entry["type"] in QUERY_TYPES for entry in entries):
+            continue
+        declared = ", ".join(sorted({entry["type"] for entry in entries})) or "none"
+        raise Failure(
+            f"{rel}: acquisition.method is api but the manifest declares no queryable URL "
+            f"(it declares: {declared}). An api source promises a program structured "
+            "records; a landing_page promises a person a page. Declare the endpoint with "
+            "type api or query_endpoint, or declare the method a person really uses (manual)."
+        )
+
+
 #: A manifest path a module or docstring names, e.g. ``sources/wikidata.yaml``. The
 #: backticked form in a docstring counts: an adapter's docstring saying "driven by X" is a
 #: claim about the repo, and a renamed manifest leaves it pointing at nothing.

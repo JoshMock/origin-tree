@@ -35,6 +35,7 @@ jobs:
           - gate: manifests-declare-licence
           - gate: new-licences-cite-evidence
           - gate: new-methods-honour-their-terms
+          - gate: new-manifests-declare-machine-interface
           - gate: manifest-ids-match-filenames
           - gate: recipes-propose-candidates
           - gate: no-hardcoded-endpoints
