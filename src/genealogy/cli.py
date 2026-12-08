@@ -183,6 +183,9 @@ def ingest(gedcom: Path, source_id: str, database: Path) -> int:
         print(f"skipped level-0 records: {skipped}")
     if result.skipped:
         print(f"skipped {len(result.skipped)} item(s) with a reason (unresolved or missing xref)")
+    if result.unparsed_dates:
+        values = ", ".join(sorted({item["value"] for item in result.unparsed_dates}))
+        print(f"{len(result.unparsed_dates)} date(s) kept raw and flagged unparsed: {values}")
     return 0
 
 

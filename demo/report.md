@@ -6,11 +6,11 @@ male · born 28 April 1775 · died 14 Aug 1852
 
 ## Timeline
 
-- **28 April 1775** - Birth - Adams County, Pennsylvania, USA
+- **1775-04-28** - Birth - Adams County, Pennsylvania, USA
   - Source: `waugh-ged` `@I1@ INDI` (asserted, gedcom_import)
-- **21 Mar 1820** - Enslavement Article for Runaway/Fugitive - Alexandria, Virginia, USA
+- **1820-03-21** - Enslavement Article for Runaway/Fugitive - Alexandria, Virginia, USA
   - Source: `waugh-ged` `@I1@ INDI` (asserted, gedcom_import)
-- **14 Aug 1852** - Death - Wilkes County, North Carolina, USA
+- **1852-08-14** - Death - Wilkes County, North Carolina, USA
   - Source: `waugh-ged` `@I1@ INDI` (asserted, gedcom_import)
 - **undated** - Burial - Wilkesboro, Wilkes, North Carolina, USA
   - Source: `waugh-ged` `@I1@ INDI` (asserted, gedcom_import)

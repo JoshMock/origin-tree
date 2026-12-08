@@ -31,6 +31,7 @@ def _seed(conn: duckdb.DuckDBPyConnection) -> None:
                 "type": "Enslavement Article for Runaway/Fugitive",
                 "date_start": "21 Mar 1820",
                 "date_end": None,
+                "date_precision": "day",
                 "place_id": "pl1",
             },
             {
@@ -38,6 +39,7 @@ def _seed(conn: duckdb.DuckDBPyConnection) -> None:
                 "type": "DEAT",
                 "date_start": "14 Aug 1852",
                 "date_end": None,
+                "date_precision": "day",
                 "place_id": "pl2",
             },
         ],
@@ -88,6 +90,13 @@ def test_date_key_orders_gedcom_dates():
     assert date_key("Feb 1880") < date_key("2 January 1963")
     assert date_key("Aft. Oct 1896")[0] == 1896
     assert date_key(None) == (9999, 0, 0)
+
+
+def test_date_key_orders_iso_dates_by_day():
+    """Ingest now writes ISO values; the sort key must keep their month and day."""
+    assert date_key("1852-09") < date_key("1852-10-01")
+    assert date_key("1852-09-08") < date_key("1852-09-09")
+    assert date_key("1852") < date_key("1853-01-01")
 
 
 def test_markdown_puts_events_in_date_order():

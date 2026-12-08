@@ -38,9 +38,9 @@ William Pitt /Waugh/ (male, born 28 April 1775, died 14 Aug 1852)
 person_id 6b2d288711e6ac23
 
 Claims
-  event        Death - 14 Aug 1852 - Wilkes County, North Carolina, USA
+  event        Death - 1852-08-14 - Wilkes County, North Carolina, USA
       source waugh-ged @I1@ INDI (asserted, gedcom_import)
-  event        Birth - 28 April 1775 - Adams County, Pennsylvania, USA
+  event        Birth - 1775-04-28 - Adams County, Pennsylvania, USA
       source waugh-ged @I1@ INDI (asserted, gedcom_import)
   name         William Pitt /Waugh/
       source waugh-ged @I1@ INDI (asserted, gedcom_import)

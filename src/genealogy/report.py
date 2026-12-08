@@ -5,10 +5,10 @@ source and record pointer that row names. A claim whose citation cannot be
 printed is not rendered at all, because a report that hides its evidence is the
 one thing this project exists to avoid.
 
-Dates stay strings in the database (GEDCOM dates are fuzzy), so the timeline
-sorts them with :func:`date_key`, which extracts a year, month and day without
-pretending to parse every GEDCOM date form. An unparseable date sorts last
-rather than first, so a bad date cannot masquerade as the earliest event.
+Dates are ISO-ish strings in ``event.date_start`` (``YYYY``, ``YYYY-MM``, ``YYYY-MM-DD``)
+after the GEDCOM parser normalised them, so the timeline sorts them with :func:`date_key`,
+which reads both that form and the older free-text GEDCOM spellings. An unparseable date
+sorts last rather than first, so a bad date cannot masquerade as the earliest event.
 
 No new dependency: HTML is generated directly from the same rows as the
 Markdown, with every value escaped. A Markdown-to-HTML library would be a
@@ -42,22 +42,29 @@ _MONTHS = {
 }
 
 _YEAR_RE = re.compile(r"\b(\d{4})\b")
+_ISO_RE = re.compile(r"^\s*(\d{4})-(\d{2})(?:-(\d{2}))?")
 _DAY_RE = re.compile(r"^\s*(\d{1,2})\s")
 _MONTH_RE = re.compile(r"\b([A-Za-z]{3,9})\.?\b")
 
 
 def date_key(date: str | None) -> tuple[int, int, int]:
-    """Sort key for a GEDCOM-ish date string. Unparseable dates sort last.
+    """Sort key for an ISO-ish or GEDCOM date string. Unparseable dates sort last.
 
-    Handles the shapes the demo actually contains: ``14 Aug 1852``,
-    ``28 April 1775``, ``Feb 1880``, ``2 January 1963`` and ``Aft. Oct 1896``.
-    A range (``BET 1850 AND 1860``) sorts on its first year. This is a sort key,
-    not a date parser: it deliberately does not try to resolve ambiguity, and it
-    never invents a month or day that the source did not record.
+    Ingest writes ``event.date_start`` as ``YYYY``, ``YYYY-MM`` or ``YYYY-MM-DD``, so an
+    ISO value is read directly. The GEDCOM-name fallback stays for dates written before
+    that parser existed, for ``person.birth_date`` (still the original text) and for
+    adapter rows: ``14 Aug 1852``, ``28 April 1775``, ``Feb 1880``, ``Aft. Oct 1896``.
+    A range sorts on its first year. This is a sort key, not a date parser: it never
+    invents a month or day the source did not record.
     """
     if not date:
         return (9999, 0, 0)
     text = str(date)
+    iso = _ISO_RE.match(text)
+    if iso:
+        year, month, day = int(iso.group(1)), int(iso.group(2)), int(iso.group(3) or 0)
+        if 1 <= month <= 12 and 0 <= day <= 31:
+            return (year, month, day)
     year_match = _YEAR_RE.search(text)
     if not year_match:
         return (9999, 0, 0)

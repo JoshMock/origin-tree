@@ -42,7 +42,8 @@ def test_custom_even_type_survives_ingestion():
     types = [e["type"] for e in result.events]
     assert "Enslavement Article for Runaway/Fugitive" in types
     custom = next(e for e in result.events if e["type"].startswith("Enslavement"))
-    assert custom["date_start"] == "21 MAR 1820"
+    assert custom["date_start"] == "1820-03-21"
+    assert custom["date_precision"] == "day"
     assert custom["place_id"] is not None
 
 
@@ -105,6 +106,52 @@ def test_ids_are_stable_across_runs():
     }
 
 
+def test_gedcom_dates_are_parsed_with_precision():
+    """The ingest normalises the form the parser knows and flags how complete it was."""
+    result = ingest_file(FIXTURE, SOURCE)
+    starts = {e["date_start"] for e in result.events}
+    assert {"1900-01-01", "1970-02-02", "1820-03-21", "1905"} <= starts
+    assert (
+        next(e for e in result.events if e["date_start"] == "1900-01-01")["date_precision"] == "day"
+    )
+    assert next(e for e in result.events if e["date_start"] == "1905")["date_precision"] == "about"
+
+
+def test_reingesting_leaves_parsed_dates_stable():
+    """A second insert must not move a parsed value, or a rebuild would change claims."""
+    conn = duckdb.connect(":memory:")
+    try:
+        conn.execute(ddl())
+        insert(conn, ingest_file(FIXTURE, SOURCE), SOURCE)
+        first = conn.execute(
+            "SELECT event_id, date_start, date_end, date_precision FROM event ORDER BY event_id"
+        ).fetchall()
+        insert(conn, ingest_file(FIXTURE, SOURCE), SOURCE)
+        second = conn.execute(
+            "SELECT event_id, date_start, date_end, date_precision FROM event ORDER BY event_id"
+        ).fetchall()
+    finally:
+        conn.close()
+    assert first == second
+    assert {row[3] for row in first} == {"day", "about"}
+
+
+def test_unparseable_date_is_preserved_raw_and_flagged(tmp_path):
+    """An unsupported DATE reaches the event row raw, flagged, and is reported."""
+    gedcom = tmp_path / "odd-date.ged"
+    gedcom.write_text(
+        "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Odd /Date/\n"
+        "1 BIRT\n2 DATE Aft. Oct 1896\n0 TRLR\n",
+        encoding="utf-8",
+    )
+    result = ingest_file(gedcom, "odd-date")
+    event = result.events[0]
+    assert event["date_start"] == "Aft. Oct 1896"
+    assert event["date_end"] is None
+    assert event["date_precision"] == "unparsed"
+    assert result.unparsed_dates == [{"event_id": event["event_id"], "value": "Aft. Oct 1896"}]
+
+
 def test_rows_insert_into_the_canonical_schema():
     result = ingest_file(FIXTURE, SOURCE)
     conn = duckdb.connect(":memory:")
@@ -121,7 +168,7 @@ def test_rows_insert_into_the_canonical_schema():
         conn.close()
     assert people == 2
     assert assertions == len(result.assertions)
-    assert custom == ("Enslavement Article for Runaway/Fugitive", "21 MAR 1820")
+    assert custom == ("Enslavement Article for Runaway/Fugitive", "1820-03-21")
 
 
 def test_families_do_not_become_people():
