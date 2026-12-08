@@ -55,7 +55,7 @@ def test_every_claim_shows_its_source_and_record(conn):
 def test_events_are_resolved_to_type_date_place(conn):
     report = person_report(conn, _john(conn))
     assert "Birth" in report
-    assert "1 JAN 1900" in report
+    assert "1900-01-01" in report
     assert "Colchester" in report
 
 
@@ -63,7 +63,7 @@ def test_custom_event_is_visible_in_the_report(conn):
     """The newspaper event is the reason the demo exists; it must show up in the answer."""
     report = person_report(conn, _john(conn))
     assert "Enslavement Article for Runaway/Fugitive" in report
-    assert "21 MAR 1820" in report
+    assert "1820-03-21" in report
 
 
 def test_unknown_id_returns_none(conn):

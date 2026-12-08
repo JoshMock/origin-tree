@@ -60,7 +60,7 @@ def test_ingest_then_query_returns_a_cited_answer(database):
     person_id = _person_with_custom_event(database)
     report = _report(database, person_id)
     assert "Enslavement Article for Runaway/Fugitive" in report
-    assert "21 MAR 1820" in report
+    assert "1820-03-21" in report
     assert "Alexandria" in report
     assert SOURCE in report
     assert "@I1@ INDI" in report

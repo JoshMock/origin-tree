@@ -4,7 +4,7 @@ The canonical schema is authored as Pydantic models in `src/genealogy/models.py`
 
 ## Design principles
 
-- **Dates are strings.** GEDCOM dates are fuzzy (`ABT 1820`, `BET 1850 AND 1860`). Parsing them is its own task. Storing the original text keeps the evidence intact.
+- **Dates carry their precision.** `event.date_start` / `date_end` hold ISO-ish values (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`) and `event.date_precision` records the form the source used. An unrecognised GEDCOM form is kept verbatim in `date_start` and flagged `unparsed`, never silently read as ISO. `person.birth_date` / `death_date` stay the original text, because a person's row is an assembly of claims rather than a parsed fact.
 - **Person and Event are derived.** Neither carries a `source_id`. Provenance lives on `Assertion`, always. This is what makes multi-source merging possible.
 - **Time windows are part of the key.** `person_name` and `relationship` carry `valid_from` / `valid_to` and both columns sit in their primary keys, so the same name or edge recorded for two different periods stays two rows.
 - **Empty string means unknown.** A non-nullable text field with a default of `""` means "unknown or unbounded". An empty string is a value the key can hold, where NULL could not be part of a key at all.
@@ -243,8 +243,9 @@ Something that happened.
 |--------|------|----------|-------------|
 | `event_id` | TEXT | NOT NULL | Stable identifier |
 | `type` | TEXT | NOT NULL | GEDCOM tag or custom type text, e.g. `BIRT`, `MARR`, `Enslavement Article` |
-| `date_start` | TEXT | nullable | Start of the date window |
-| `date_end` | TEXT | nullable | End of the date window |
+| `date_start` | TEXT | nullable | ISO-ish start (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`), or the raw text when `date_precision` is `unparsed` |
+| `date_end` | TEXT | nullable | ISO-ish end of a range; NULL for a single date or an open end |
+| `date_precision` | TEXT | nullable | `day`, `month`, `year`, `range`, `about`, `calculated`, `estimated`, `before`, `after`, or `unparsed` |
 | `place_id` | TEXT | nullable | Where the event happened |
 
 Primary key: `event_id`

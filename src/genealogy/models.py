@@ -1,9 +1,10 @@
 """Canonical schema v0, authored as Pydantic models.
 
 Mirrors the canonical tables in ``genealogy/architecture/canonical-schema.md``.
-Dates are strings on purpose: GEDCOM dates are fuzzy ("ABT 1820", "BET 1850 AND
-1860"), and parsing them is its own task with its own failure modes. Storing the
-original text keeps the evidence intact until the parser exists.
+``Event.date_start`` / ``date_end`` are ISO-ish strings (``YYYY``, ``YYYY-MM``,
+``YYYY-MM-DD``) and ``Event.date_precision`` records how complete the source form was;
+``Person.birth_date`` / ``death_date`` stay the original text, because a person's row is
+an assembly of claims rather than a parsed fact. See :mod:`genealogy.dates`.
 
 ``Person`` and ``Event`` are deliberately *derived*: they carry no ``source_id``
 and no single owner. A person is an assembly of assertions about them, so the
@@ -75,7 +76,14 @@ class Place(BaseModel):
 
 
 class Event(BaseModel):
-    """Something that happened. Custom GEDCOM event types land here as ``type``."""
+    """Something that happened. Custom GEDCOM event types land here as ``type``.
+
+    ``date_start`` / ``date_end`` are ISO-ish (``YYYY``, ``YYYY-MM``, ``YYYY-MM-DD``)
+    when the parser recognised the form, and the raw text when it did not. ``date_precision``
+    says which: ``day``, ``month``, ``year``, ``range``, ``about``, ``calculated``,
+    ``estimated``, ``before``, ``after`` or ``unparsed``. An unparsed form is kept verbatim
+    in ``date_start`` and flagged, never silently read as ISO.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -85,6 +93,13 @@ class Event(BaseModel):
     )
     date_start: str | None = None
     date_end: str | None = None
+    date_precision: str | None = Field(
+        default=None,
+        description=(
+            "How the date was recorded: day, month, year, range, or a qualifier "
+            "(about, calculated, estimated, before, after), or unparsed."
+        ),
+    )
     place_id: str | None = None
 
 

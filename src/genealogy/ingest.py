@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from .dates import parse_gedcom_date
 from .gedcom import Node, records
 
 #: Event tags with a known meaning. Anything else arriving as ``EVEN`` keeps its own type text.
@@ -91,6 +92,10 @@ class IngestResult:
     assertions: list[dict] = field(default_factory=list)
     #: Citation edges: which source block supports which assertion, and where in it.
     citations: list[dict] = field(default_factory=list)
+    #: Events whose ``DATE`` value the parser did not recognise. The raw text stays on the
+    #: event row flagged ``date_precision="unparsed"``; this list lets the CLI report the
+    #: count, so an unsupported form is visible rather than discovered later.
+    unparsed_dates: list[dict] = field(default_factory=list)
     skipped_tags: dict[str, int] = field(default_factory=dict)
     #: Level-0 records read and not turned into rows, counted by tag.
     skipped_records: dict[str, int] = field(default_factory=dict)
@@ -282,6 +287,7 @@ def _event_rows(
     for event_node in _person_events(record):
         event_type = _event_type(event_node)
         date = event_node.child("DATE")
+        parsed = parse_gedcom_date(date.value) if date and date.value.strip() else None
         place = event_node.child("PLAC")
         place_id = None
         if place and place.value.strip():
@@ -295,11 +301,14 @@ def _event_rows(
             {
                 "event_id": event_id,
                 "type": event_type,
-                "date_start": date.value.strip() if date and date.value.strip() else None,
-                "date_end": None,
+                "date_start": parsed.start if parsed else None,
+                "date_end": parsed.end if parsed else None,
+                "date_precision": parsed.precision if parsed else None,
                 "place_id": place_id,
             }
         )
+        if parsed and parsed.precision == "unparsed":
+            result.unparsed_dates.append({"event_id": event_id, "value": parsed.raw})
         result.participations.append(
             {"event_id": event_id, "person_id": person_id, "role": "principal"}
         )

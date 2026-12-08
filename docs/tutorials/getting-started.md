@@ -59,6 +59,7 @@ Output:
 
 ```
 ingested waugh.ged as waugh-ged: 8 people, 8 names, 8 places, 18 events, 18 participations, 26 assertions
+1 date(s) kept raw and flagged unparsed: Aft. Oct 1896
 ```
 
 Every fact in the GEDCOM becomes one or more assertions, each carrying the source record it came from.
@@ -101,11 +102,11 @@ William Pitt /Waugh/ (male, born 28 April 1775, died 14 Aug 1852)
 person_id 6b2d288711e6ac23
 
 Claims
-  event        Death - 14 Aug 1852 - Wilkes County, North Carolina, USA
+  event        Death - 1852-08-14 - Wilkes County, North Carolina, USA
       source waugh-ged @I1@ INDI (asserted, gedcom_import)
-  event        Enslavement Article for Runaway/Fugitive - 21 Mar 1820 - Alexandria, Virginia, USA
+  event        Enslavement Article for Runaway/Fugitive - 1820-03-21 - Alexandria, Virginia, USA
       source waugh-ged @I1@ INDI (asserted, gedcom_import)
-  event        Birth - 28 April 1775 - Adams County, Pennsylvania, USA
+  event        Birth - 1775-04-28 - Adams County, Pennsylvania, USA
       source waugh-ged @I1@ INDI (asserted, gedcom_import)
   event        Burial - Wilkesboro, Wilkes, North Carolina, USA
       source waugh-ged @I1@ INDI (asserted, gedcom_import)
@@ -136,11 +137,11 @@ male · born 28 April 1775 · died 14 Aug 1852
 
 ## Timeline
 
-- **28 April 1775** - Birth - Adams County, Pennsylvania, USA
+- **1775-04-28** - Birth - Adams County, Pennsylvania, USA
   - Source: `waugh-ged` `@I1@ INDI` (asserted, gedcom_import)
-- **21 Mar 1820** - Enslavement Article for Runaway/Fugitive - Alexandria, Virginia, USA
+- **1820-03-21** - Enslavement Article for Runaway/Fugitive - Alexandria, Virginia, USA
   - Source: `waugh-ged` `@I1@ INDI` (asserted, gedcom_import)
-- **14 Aug 1852** - Death - Wilkes County, North Carolina, USA
+- **1852-08-14** - Death - Wilkes County, North Carolina, USA
   - Source: `waugh-ged` `@I1@ INDI` (asserted, gedcom_import)
 - **undated** - Burial - Wilkesboro, Wilkes, North Carolina, USA
   - Source: `waugh-ged` `@I1@ INDI` (asserted, gedcom_import)
