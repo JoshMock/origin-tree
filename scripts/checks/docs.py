@@ -72,6 +72,29 @@ def check_readme_matches_cli() -> None:
         )
 
 
+def check_date_precision_vocabulary() -> None:
+    """Every date precision the parser can emit is listed in the schema reference.
+
+    ``dates.PRECISIONS`` is the code's vocabulary; ``docs/reference/schema-reference.md``
+    repeats it for a reader. A value added to one and not the other is a claim nobody can
+    look up, and the event table is the only place the full set is shown. Mirrors
+    ``check_readme_matches_cli``: the document is the contract, so a machine keeps them equal.
+    """
+    from genealogy.dates import PRECISIONS
+
+    page = (ROOT / "docs" / "reference" / "schema-reference.md").read_text(encoding="utf-8")
+    row = next((line for line in page.splitlines() if line.startswith("| `date_precision`")), "")
+    if not row:
+        raise Failure("docs/reference/schema-reference.md has no `date_precision` row to check")
+    missing = sorted(value for value in PRECISIONS if f"`{value}`" not in row)
+    if missing:
+        raise Failure(
+            "docs/reference/schema-reference.md does not list these date_precision values: "
+            + ", ".join(missing)
+            + ". Add them to the event table's date_precision row in the same commit"
+        )
+
+
 def _nav_paths(nav: object) -> set[str]:
     """Every documentation path a nav tree names.
 

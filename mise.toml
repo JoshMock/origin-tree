@@ -181,6 +181,10 @@ run = "uv run python -m scripts.checks mention-predicates-render"
 description = "Every CLI subcommand appears in README.md or docs/"
 run = "uv run python -m scripts.checks readme-matches-cli"
 
+[tasks."check:date-precision-vocabulary"]
+description = "Every date_precision the parser emits is listed in the schema reference"
+run = "uv run python -m scripts.checks date-precision-vocabulary"
+
 [tasks."check:docs-site"]
 description = "Every docs page is in the mkdocs nav and the site builds"
 run = "uv run python -m scripts.checks docs-site"

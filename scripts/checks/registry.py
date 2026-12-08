@@ -19,7 +19,7 @@ from . import (
     check_new_manifests_match_declared_method,
 )
 from .demo import check_ingest_is_idempotent_and_reports_reproduce, check_report_render_budget
-from .docs import check_docs_site, check_readme_matches_cli
+from .docs import check_date_precision_vocabulary, check_docs_site, check_readme_matches_cli
 from .manifests import (
     check_manifests_declare_licence,
     check_manifests_well_formed,
@@ -97,6 +97,12 @@ CHECKS: tuple[QualityGate, ...] = (
         "readme matches cli",
         "every CLI subcommand appears in README.md or docs/",
         check_readme_matches_cli,
+    ),
+    QualityGate(
+        "date-precision-vocabulary",
+        "date precision vocabulary",
+        "every date_precision the parser emits is listed in the schema reference",
+        check_date_precision_vocabulary,
     ),
     QualityGate(
         "docs-site",

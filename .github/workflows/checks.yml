@@ -31,6 +31,7 @@ jobs:
           - gate: manifests-well-formed
           - gate: mention-predicates-render
           - gate: readme-matches-cli
+          - gate: date-precision-vocabulary
           - gate: docs-site
           - gate: manifests-declare-licence
           - gate: new-licences-cite-evidence
