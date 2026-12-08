@@ -554,3 +554,20 @@ genealogy freebmd [--manifest MANIFEST] [--timeout TIMEOUT] [--database DATABASE
 | `--manifest MANIFEST` | path to the manifest |
 | `--timeout TIMEOUT` | override the manifest timeout |
 | `--database DATABASE` | path to the DuckDB database |
+
+### usgenweb
+
+Search the USGenWeb Archives for transcription pages naming one person. The search returns
+a link and a title, not the burial line the name sits in, so each hit is written as a
+`name_lead`: a page to open and read, never a citation.
+
+```
+genealogy usgenweb [--manifest MANIFEST] [--timeout TIMEOUT] [--database DATABASE] person_id
+```
+
+| Argument/Flag | Description |
+|---------------|-------------|
+| `person_id` | the person to search for (positional, required) |
+| `--manifest MANIFEST` | path to the manifest |
+| `--timeout TIMEOUT` | override the manifest timeout |
+| `--database DATABASE` | path to the DuckDB database |

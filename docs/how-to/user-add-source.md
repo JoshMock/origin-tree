@@ -46,6 +46,7 @@ Different sources have different adapters:
 - **OpenHistoricalMap**: `uv run genealogy ohm "<place>" --date <year> --bbox <bbox> --database <path>`
 - **NYC Hart Island burials**: `uv run genealogy nyc-burials <person_id> --database <path>`
 - **FreeBMD**: `uv run genealogy freebmd <person_id> --database <path>`
+- **USGenWeb Cemeteries**: `uv run genealogy usgenweb <person_id> --database <path>`
 
 Sources with a `search:` block in their manifest work through the generic search engine:
 
