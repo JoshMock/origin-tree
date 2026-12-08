@@ -1204,6 +1204,49 @@ def freebmd(person_id: str, manifest: Path, database: Path, timeout: int | None)
     return 0
 
 
+def usgenweb(person_id: str, manifest: Path, database: Path, timeout: int | None) -> int:
+    """Search the USGenWeb Archives for transcriptions naming one person and load them."""
+    from .ingest import insert
+    from .usgenweb import ingest_person
+
+    if not manifest.exists():
+        print(f"error: manifest {manifest} does not exist", file=sys.stderr)
+        return 1
+    if not database.exists():
+        print(
+            f"error: {database} does not exist; run `genealogy init --database {database}` first",
+            file=sys.stderr,
+        )
+        return 1
+    conn = _connect(database)
+    try:
+        try:
+            result = ingest_person(conn, person_id, manifest, timeout)
+        except Exception as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        try:
+            insert(conn, result, "usgenweb_cemeteries")
+        except Exception as exc:
+            print(f"error: inserting rows failed: {exc}", file=sys.stderr)
+            return 1
+    finally:
+        conn.close()
+    counts = ", ".join(f"{n} {table}" for table, n in result.counts.items() if n)
+    if not counts:
+        print(f"no USGenWeb transcriptions found for {person_id}")
+        return 0
+    print(
+        f"usgenweb archives leads for {person_id}: {counts}. These are name leads, not "
+        f"citations; review with `genealogy leads --person {person_id} --source usgenweb_cemeteries`"
+    )
+    if result.skipped:
+        for skip in result.skipped:
+            if skip.get("reason") == "row_cap_exceeded":
+                print(f"  warning: row cap exceeded (cap={skip['cap']}, hits={skip['hits']})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="genealogy",
@@ -1604,6 +1647,18 @@ def main(argv: list[str] | None = None) -> int:
     p_fb.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
     p_fb.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
 
+    p_usgw = sub.add_parser(
+        "usgenweb", help="search the USGenWeb Archives for transcriptions naming one person"
+    )
+    p_usgw.add_argument("person_id")
+    p_usgw.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path("sources/us/cemeteries/usgenweb-cemeteries.yaml"),
+    )
+    p_usgw.add_argument("--timeout", type=int, default=None, help="override the manifest timeout")
+    p_usgw.add_argument("--database", type=Path, default=Path("genealogy.duckdb"))
+
     args = parser.parse_args(argv)
     try:
         return _dispatch(args, parser)
@@ -1707,6 +1762,8 @@ def _dispatch(args, parser) -> int:
         )
     if args.command == "freebmd":
         return freebmd(args.person_id, args.manifest, args.database, args.timeout)
+    if args.command == "usgenweb":
+        return usgenweb(args.person_id, args.manifest, args.database, args.timeout)
     parser.error(f"unknown command {args.command}")
     return 2
 

@@ -2,8 +2,9 @@
 # hosted on the USGenWeb Archives.
 #
 # This manifest is the source descriptor. It declares where the data lives and
-# how a claim maps into the canonical tables. The adapter reads this file and
-# does the work; nothing here hardcodes a URL in code.
+# how a claim maps into the canonical tables. The adapter in
+# src/genealogy/usgenweb.py reads this file and does the work; nothing here
+# hardcodes a URL in code.
 #
 # Access choice: scraping the USGenWeb Archives project pages, not a bulk
 # download or an API. The project has no formal API and no bulk export; the
@@ -37,6 +38,13 @@ licence:
     page does not state a clear licence for downstream redistribution. Treat
     as needs-check until a human confirms the terms.
 schema:
+  # The archives search returns a link and a title, not the burial line the
+  # name sits in, so a hit is a lead to open and read, never evidence. Declared
+  # rather than defaulted: a reader of this file should not have to know the
+  # adapter's default to know what the source asserts.
+  mention_predicate: name_lead
+  confidence: inferred
+  method: usgenweb_archives_search_match
   entity:
     - {name: cemetery_name, type: string}
     - {name: county, type: string}
@@ -57,5 +65,31 @@ joins:
       records the equivalence and names who asserted it.
 provenance:
   required: true
-  record_pointer: USGenWeb project page URL, carried as the assertion's
+  record_pointer: USGenWeb Archives transcription URL, carried as the assertion's
     source_record_id so the citation is clickable
+search:
+  # The USGenWeb Archives search CGI: a keyless GET that returns a
+  # server-rendered HTML results page. The adapter builds the query from
+  # params; nothing about the form lives in Python. The URL lives here rather
+  # than in acquisition.urls because a bare request returns the search form,
+  # so the nightly probe could learn only that the page exists.
+  form_url: http://www.usgwarchives.net/search/search.cgi/search.htm
+  params:
+    cmd: "Search!"
+    form: extended
+    q: "{name}"
+  record_kind: transcription_page
+  # The response is HTML, not JSON, so the generic engine's results_path does
+  # not apply. The adapter keeps the anchors that point back into the archive
+  # proper: files under a two-letter state directory. Navigation links (Home,
+  # Search) do not match and are dropped. The pattern below is written against
+  # the shape the adapter's tests pin; the live results page has not been
+  # captured offline, so the first real run is the check on it.
+  results:
+    link_host: usgwarchives.net
+    link_path_regex: "^/[a-z]{2}/"
+  row_cap: 20
+  delay_seconds: 2
+  timeout_seconds: 30
+  retries: 1
+  user_agent: "origin-tree/0.1 (genealogy data layer; non-commercial research; contact: project maintainer)"
