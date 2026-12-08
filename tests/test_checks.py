@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import checks  # noqa: E402
 import checks.docs  # noqa: E402  (loaded for the docs-site gate tests below)
+import checks.manifests  # noqa: E402  (the manifest gates themselves are exercised below)
 
 
 @pytest.fixture
@@ -423,3 +424,22 @@ def test_docs_nav_paths_walk_nested_sections() -> None:
 def test_this_repo_passes_the_docs_site_gate_it_ships() -> None:
     """Integration, unpatched: the real nav names every docs page and the site builds."""
     checks.docs.check_docs_site()
+
+
+@pytest.mark.parametrize(
+    "gate",
+    [
+        checks.manifests.check_search_blocks_declare_contract,
+        checks.manifests.check_manifests_well_formed,
+        checks.manifests.check_manifests_declare_licence,
+        checks.manifests.check_mention_predicates_render,
+    ],
+    ids=lambda gate: gate.__name__,
+)
+def test_this_repo_passes_the_manifest_gates_it_ships(gate) -> None:
+    """Integration, unpatched: the refactored gates fire over the real catalog.
+
+    A model test cannot catch the wiring; a gate pointed at the wrong model, or at none, still
+    passes. Each gate runs here against sources/.
+    """
+    gate()

@@ -10,7 +10,19 @@ from __future__ import annotations
 
 import pytest
 
-from genealogy.manifest import URL_TYPES, problems, query_url, urls_of
+from genealogy.manifest import (
+    URL_TYPES,
+    Acquisition,
+    Licence,
+    ManifestIdentity,
+    MentionRule,
+    NewLicence,
+    SearchBlock,
+    WellFormedManifest,
+    problems,
+    query_url,
+    urls_of,
+)
 
 
 def manifest(*entries: object, **extra: object) -> dict:
@@ -110,3 +122,126 @@ def test_problems_is_empty_for_a_good_manifest_and_names_the_fault_otherwise() -
     found = problems(manifest("https://example.org/api"))
     assert len(found) == 1
     assert "mapping" in found[0]
+
+
+# Each rule that used to be hand-coded in scripts/checks now lives on a model. These pin the
+# rule at the model, which is where a gate reads it, so the two cannot drift apart.
+
+
+def _search_block(**overrides: object) -> dict:
+    block: dict = {
+        "url": "https://example.test/search",
+        "params": {"q": "{name}", "limit": "{row_cap}"},
+        "results_path": "results",
+        "record_kind": "page",
+        "fields": {"record_key": "id", "title": "title", "url": "url"},
+    }
+    block.update(overrides)
+    return block
+
+
+def test_acquisition_refuses_an_empty_url_list_without_a_note() -> None:
+    # urls: [] is how a source says its records are only readable in a reading room; the note
+    # is what turns the omission into a stated fact.
+    with pytest.raises(ValueError, match="nothing says why"):
+        Acquisition.model_validate({"method": "manual", "urls": []})
+    Acquisition.model_validate({"method": "manual", "urls": [], "note": "reading room"})
+
+
+def test_acquisition_refuses_a_url_template() -> None:
+    with pytest.raises(ValueError, match="URL template"):
+        Acquisition.model_validate(
+            {"method": "api", "urls": [{"url": "https://x.test/{id}", "type": "api"}]}
+        )
+
+
+def test_acquisition_refuses_two_queryable_urls() -> None:
+    entries = [
+        {"url": "https://x.test/api", "type": "api"},
+        {"url": "https://x.test/q", "type": "query_endpoint"},
+    ]
+    with pytest.raises(ValueError, match="2 queryable URLs"):
+        Acquisition.model_validate({"method": "api", "urls": entries})
+
+
+def test_search_block_refuses_a_missing_contract_key() -> None:
+    block = _search_block()
+    del block["results_path"]
+    with pytest.raises(ValueError, match="results_path"):
+        SearchBlock.model_validate(block)
+
+
+def test_search_block_refuses_a_placeholder_the_engine_does_not_substitute() -> None:
+    with pytest.raises(ValueError, match=r"\{nmae\}"):
+        SearchBlock.model_validate(_search_block(params={"q": "{nmae}"}))
+
+
+def test_search_block_refuses_a_result_with_no_link() -> None:
+    block = _search_block()
+    del block["fields"]["url"]
+    with pytest.raises(ValueError, match=r"neither fields\.url nor search\.url_template"):
+        SearchBlock.model_validate(block)
+
+
+def test_search_block_refuses_an_unknown_response_format() -> None:
+    with pytest.raises(ValueError, match="response_format"):
+        SearchBlock.model_validate(_search_block(response_format="xml"))
+
+
+def test_a_form_driven_search_block_skips_the_engine_contract() -> None:
+    # FreeBMD posts a multipart form and has its own adapter; the generic engine never reads it.
+    SearchBlock.model_validate({"form_url": "https://example.test/search.pl"})
+
+
+def test_licence_refuses_an_unknown_status() -> None:
+    with pytest.raises(ValueError):
+        Licence.model_validate({"status": "maybe"})
+
+
+def test_new_licence_requires_evidence_for_a_needs_check_status() -> None:
+    with pytest.raises(ValueError, match="neither quotes"):
+        NewLicence.model_validate({"status": "needs-check", "note": "research use"})
+    NewLicence.model_validate(
+        {"status": "needs-check", "note": "No explicit licence is published."}
+    )
+
+
+def test_manifest_id_must_match_the_filename_when_one_is_known() -> None:
+    ManifestIdentity.model_validate({"id": "roll_book"}, context={"filename": "roll-book"})
+    with pytest.raises(ValueError, match="hyphens replaced by underscores"):
+        ManifestIdentity.model_validate({"id": "land_roll"}, context={"filename": "roll-book"})
+
+
+def test_manifest_id_without_a_filename_context_is_not_compared() -> None:
+    ManifestIdentity.model_validate({"id": "anything"})
+
+
+def test_well_formed_manifest_requires_acquisition_urls() -> None:
+    data = {
+        "id": "x",
+        "title": "X",
+        "kind": "source",
+        "provider": "P",
+        "acquisition": {"method": "manual"},
+        "licence": {"status": "open"},
+    }
+    with pytest.raises(ValueError, match=r"acquisition\.urls is missing"):
+        WellFormedManifest.model_validate(data)
+
+
+def test_mention_rule_refuses_mentioned_in_from_the_generic_engine() -> None:
+    # The engine matches a name in the source's index without reading the record, so its hits
+    # are leads; a manifest that claims a mention contradicts what the hit is.
+    with pytest.raises(ValueError, match="name_lead"):
+        MentionRule.model_validate(
+            {
+                "schema": {"mention_predicate": "mentioned_in"},
+                "search": {"endpoint": "https://example.test/search"},
+            }
+        )
+
+
+def test_mention_rule_refuses_a_predicate_the_report_cannot_label() -> None:
+    with pytest.raises(ValueError, match="no label"):
+        MentionRule.model_validate({"schema": {"mention_predicate": "nonsense"}})
+    MentionRule.model_validate({"schema": {"mention_predicate": "name_lead"}})
